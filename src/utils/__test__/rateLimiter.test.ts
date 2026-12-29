@@ -487,6 +487,48 @@ describe("Rate Limiter", () => {
 
         vi.useRealTimers();
       });
+
+      it("should settle queued caller and keep draining queue when onRateLimitApproached throws", async () => {
+        vi.useFakeTimers();
+        try {
+          let calls = 0;
+          const limiter = new RateLimiter({
+            profile: RateLimitProfile.STANDARD,
+            requestsPerSecond: 1,
+            onRateLimitApproached: () => {
+              calls++;
+              if (calls === 2) {
+                throw new Error("callback failure");
+              }
+            },
+          });
+
+          // First slot succeeds synchronously
+          await limiter.waitForNextSlot();
+
+          // Second and third requests are queued across subsequent windows
+          const secondPromise = limiter.waitForNextSlot();
+          let thirdResolved = false;
+          const thirdPromise = limiter.waitForNextSlot().then(() => {
+            thirdResolved = true;
+          });
+
+          // Attach catch handler before advancing timer so no unhandled rejection fires
+          const secondError = secondPromise.catch((err: unknown) => err);
+          await vi.advanceTimersByTimeAsync(1000);
+          const caught = await secondError;
+          expect(caught).toBeInstanceOf(Error);
+          expect((caught as Error).message).toBe("callback failure");
+
+          // Remaining queued caller still acquires the next window cleanly
+          await vi.advanceTimersByTimeAsync(1000);
+          await thirdPromise;
+          expect(thirdResolved).toBe(true);
+          expect(limiter.getStatus().queueSize).toBe(0);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
     });
 
     describe("Time Window Updates", () => {
