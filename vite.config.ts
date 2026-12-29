@@ -26,6 +26,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    setupFiles: ["./tests/setup/offlineGuard.ts"],
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     exclude: ["node_modules", "dist", "coverage", "scripts"],
     coverage: {
@@ -229,7 +230,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["examples/**/*"],
+        files: ["examples/**/*", "playground/**/*"],
         rules: {
           "no-console": "off",
           "node/no-process-env": "off",

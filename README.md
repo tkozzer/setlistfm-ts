@@ -45,7 +45,7 @@ console.log(
 
 - **[API Reference](./docs/api-reference.md)** — Full endpoint coverage matrix, client methods, all 14 standalone endpoint functions, types, errors, validation schemas, and utilities
 - **[Guides & Migration](./docs/guides.md)** — Authentication, rate limiting, pagination, error handling, runtime support, and breaking changes since `0.5.0`
-- **[Examples](./examples/README.md)** — Verified TypeScript examples across all 6 API resource groups
+- **[Examples & Local Playground](./examples/README.md)** — Offline synthetic playground (`pnpm playground`) and 19 verified TypeScript examples across all 6 API resource groups
 - **[Contributing](./CONTRIBUTING.md)** — Local Vite+ (`vp`), `pnpm`, and TypeScript development workflow
 - **[Releasing](./docs/releasing.md)** — Version reconciliation, npm Trusted Publishing (OIDC), and release checklist
 - **[Security](./SECURITY.md)** — Vulnerability reporting and API-key handling policy

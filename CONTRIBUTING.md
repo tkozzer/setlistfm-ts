@@ -32,6 +32,7 @@ pnpm type-check:publish   # Type-check published src only with tsc
 pnpm test:coverage        # Run tests with V8 coverage thresholds (95/90/95/95)
 pnpm build:dev            # Development build with sourcemaps
 pnpm build:verify         # Production build + isolated package consumer check
+pnpm playground           # Offline-first local developer playground (synthetic fixtures)
 pnpm check                # Run vp check + type-check + type-check:publish
 ```
 
@@ -39,7 +40,7 @@ pnpm check                # Run vp check + type-check + type-check:publish
 
 - **Zero runtime dependencies:** Use native platform primitives (`fetch`, `URL`, `URLSearchParams`, `AbortController`, ES2022).
 - **Type safety:** Keep canonical domain types in [`src/shared/types.ts`](./src/shared/types.ts) and prefer `type` over `interface`.
-- **Testing:** Import test APIs from `"vite-plus/test"`, add unit tests alongside source files, and cover HTTP/encoding/error behavior in [`src/__test__/contract.test.ts`](./src/__test__/contract.test.ts). Never use real API keys or live setlist.fm API calls in automated tests.
+- **Testing:** Import test APIs from `"vite-plus/test"`, add unit tests alongside source files, and cover HTTP/encoding/error regressions in [`src/__test__/contract.test.ts`](./src/__test__/contract.test.ts) and [`tests/contract/offlineRegression.test.ts`](./tests/contract/offlineRegression.test.ts) using the original synthetic fixtures in [`tests/fixtures/`](./tests/fixtures/syntheticData.ts). All Vitest runs load [`tests/setup/offlineGuard.ts`](./tests/setup/offlineGuard.ts), which fails closed on any non-loopback network call.
 - **Documentation:** Keep one authoritative home per fact ([API Reference](./docs/api-reference.md), [Guides](./docs/guides.md), [Examples](./examples/README.md), [Releasing](./docs/releasing.md)).
 - **Conventional Commits:** Use `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:`, and `feat!:` / `BREAKING CHANGE:` for breaking changes.
 

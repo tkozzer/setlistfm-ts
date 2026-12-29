@@ -25,7 +25,12 @@ setlistfm-ts/
 │   ├── shared/                    # error.ts, metadata.ts, pagination.ts, types.ts, validation.ts
 │   └── utils/                     # http.ts (native fetch), rateLimiter.ts, logger.ts
 ├── tests/
+│   ├── setup/offlineGuard.ts      # Fail-closed test guard blocking non-loopback outbound fetch
+│   ├── fixtures/                  # Original synthetic API v1.0 dataset + mock fetch & loopback HTTP server
+│   ├── contract/                  # Deterministic offline regression suite
 │   └── buildVerification.test.ts  # dist + isolated pnpm pack ESM/CJS/strict tsc consumer test
+├── playground/
+│   └── cli.ts                     # Offline-first local developer & agent playground (opt-in bounded live mode)
 ├── docs/
 │   ├── api-reference.md           # Authoritative reference for all public exports & endpoints
 │   ├── guides.md                  # Auth, rate limiting, pagination, errors, runtime & migration
@@ -59,6 +64,7 @@ pnpm type-check           # TypeScript checks across src, examples, tests, confi
 pnpm type-check:publish   # Strict publish-target type-check (src only)
 pnpm test:coverage        # V8 coverage with enforced thresholds (95/90/95/95)
 pnpm build:verify         # Production vp pack + isolated package ESM/CJS/tsc consumer test
+pnpm playground -- --json # Offline synthetic playground (human or agent JSON output)
 pnpm check                # vp check + type-check + type-check:publish
 ```
 
