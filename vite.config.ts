@@ -52,6 +52,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "setlistfm-ts": path.resolve(import.meta.dirname, "./src/index.ts"),
       "@": path.resolve(import.meta.dirname, "./src"),
       "@shared": path.resolve(import.meta.dirname, "./src/shared"),
       "@utils": path.resolve(import.meta.dirname, "./src/utils"),

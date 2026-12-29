@@ -7,8 +7,10 @@
  * @module tests/contract/releaseWorkflow
  */
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -243,7 +245,33 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
       expect(readFallbackVersion(".")).toBe("0.8.0");
       expect(hasDatedChangelogEntry("0.8.0", ".")).toBe(true);
       expect(checkGitTagExists("0.8.0", ".")).toBe(false);
-      expect(checkGitTagExists("0.7.1", ".")).toBe(true);
+
+      // Verify tag detection in a self-contained temp repo so shallow CI clones stay deterministic
+      const tempRepo = mkdtempSync(join(tmpdir(), "setlistfm-tag-check-"));
+      try {
+        execFileSync("git", ["init"], { cwd: tempRepo, stdio: "ignore" });
+        execFileSync(
+          "git",
+          [
+            "-c",
+            "user.name=Test User",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "init",
+          ],
+          { cwd: tempRepo, stdio: "ignore" },
+        );
+        execFileSync("git", ["tag", "v0.7.1"], { cwd: tempRepo, stdio: "ignore" });
+        expect(checkGitTagExists("0.7.1", tempRepo)).toBe(true);
+        expect(checkGitTagExists("0.8.0", tempRepo)).toBe(false);
+      } finally {
+        rmSync(tempRepo, { recursive: true, force: true });
+      }
 
       // Valid bump with changelog, no tag collision, and not yet on npm passes
       expect(
