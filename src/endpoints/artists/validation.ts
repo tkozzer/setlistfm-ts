@@ -5,81 +5,83 @@
  * @module artists
  */
 
-import { MbidSchema, NonEmptyStringSchema, PaginationSchema } from "@shared/validation";
+import type { Artist } from "@shared/types";
+import type { Schema } from "@shared/validation";
+import type { Artists, GetArtistSetlistsParams, SearchArtistsParams } from "./types";
 
-import { z } from "zod";
+import {
+  createIntegerSchema,
+  createObjectSchema,
+  createPaginatedSchema,
+  createSchema,
+  fail,
+  MbidSchema,
+  NonEmptyStringSchema,
+  ok,
+  PageNumberSchema,
+  PaginationSchema,
+  RequiredUrlSchema,
+  StringSchema,
+} from "@shared/validation";
+
+const ArtistSortSchema: Schema<"sortName" | "relevance"> = createSchema(input =>
+  input === "sortName" || input === "relevance"
+    ? ok(input)
+    : fail("Sort must be either 'sortName' or 'relevance'"),
+);
+
+const PositiveTmidSchema = createIntegerSchema({
+  typeMessage: "Ticketmaster ID must be a number",
+  intMessage: "Ticketmaster ID must be an integer",
+  min: 1,
+  minMessage: "Ticketmaster ID must be positive",
+});
 
 /**
  * Schema for artist search parameters.
  */
-export const SearchArtistsParamsSchema = PaginationSchema.extend({
-  /** The artist's name */
-  artistName: NonEmptyStringSchema.optional(),
-  /** The artist's Musicbrainz Identifier (mbid) */
-  artistMbid: MbidSchema.optional(),
-  /** The artist's Ticketmaster Identifier (deprecated) */
-  artistTmid: z
-    .number()
-    .int("Ticketmaster ID must be an integer")
-    .positive("Ticketmaster ID must be positive")
-    .optional(),
-  /** Sort order for results */
-  sort: z.enum(["sortName", "relevance"]).optional(),
-}).refine(
-  data => data.artistName || data.artistMbid || data.artistTmid,
-  "At least one of artistName, artistMbid, or artistTmid must be provided",
+export const SearchArtistsParamsSchema: Schema<SearchArtistsParams> = createObjectSchema<SearchArtistsParams>(
+  {
+    p: { schema: PageNumberSchema, optional: true },
+    artistName: { schema: NonEmptyStringSchema, optional: true },
+    artistMbid: { schema: MbidSchema, optional: true },
+    artistTmid: { schema: PositiveTmidSchema, optional: true },
+    sort: { schema: ArtistSortSchema, optional: true },
+  },
+  {
+    objectMessage: "Search parameters must be an object",
+    refine: data =>
+      data.artistName || data.artistMbid || data.artistTmid !== undefined
+        ? null
+        : "At least one of artistName, artistMbid, or artistTmid must be provided",
+  },
 );
 
 /**
  * Schema for get artist setlists parameters.
  */
-export const GetArtistSetlistsParamsSchema = PaginationSchema;
+export const GetArtistSetlistsParamsSchema: Schema<GetArtistSetlistsParams> = PaginationSchema;
 
 /**
  * Schema for validating artist MBID parameter.
  */
-export const ArtistMbidParamSchema = MbidSchema;
+export const ArtistMbidParamSchema: Schema<string> = MbidSchema;
 
 /**
  * Schema for artist response validation.
  */
-export const ArtistSchema = z.object({
-  /** MusicBrainz identifier */
-  mbid: MbidSchema,
-  /** Artist name */
-  name: NonEmptyStringSchema,
-  /** Sort name for the artist */
-  sortName: NonEmptyStringSchema,
-  /** Disambiguation string */
-  disambiguation: z.string().optional(),
-  /** URL to setlist.fm page */
-  url: z.string().url().optional(),
-});
+export const ArtistSchema: Schema<Artist> = createObjectSchema<Artist>(
+  {
+    mbid: { schema: MbidSchema },
+    name: { schema: NonEmptyStringSchema },
+    sortName: { schema: NonEmptyStringSchema },
+    disambiguation: { schema: StringSchema, optional: true },
+    url: { schema: RequiredUrlSchema, optional: true },
+  },
+  { objectMessage: "Artist must be an object" },
+);
 
 /**
  * Schema for artists collection response validation.
  */
-export const ArtistsSchema = z.object({
-  /** Array of artist objects */
-  artist: z.array(ArtistSchema),
-  /** Total number of matching artists */
-  total: z.number().int().min(0),
-  /** Current page number */
-  page: z.number().int().min(1),
-  /** Number of items per page */
-  itemsPerPage: z.number().int().min(1),
-});
-
-/**
- * Schema for setlists collection response validation.
- */
-export const SetlistsSchema = z.object({
-  /** Array of setlist objects */
-  setlist: z.array(z.any()), // Will be replaced with proper Setlist schema when available
-  /** Total number of setlists */
-  total: z.number().int().min(0),
-  /** Current page number */
-  page: z.number().int().min(1),
-  /** Number of items per page */
-  itemsPerPage: z.number().int().min(1),
-});
+export const ArtistsSchema: Schema<Artists> = createPaginatedSchema("artist", ArtistSchema, "Artists response");

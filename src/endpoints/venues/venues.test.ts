@@ -290,7 +290,9 @@ describe("getVenue", () => {
       const genericError = {
         statusCode: 500,
         message: "Internal Server Error",
-        response: { data: { error: "Server error" } },
+        response: {
+          data: { error: "Server error" },
+        },
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(genericError);
 
@@ -324,7 +326,9 @@ describe("getVenue", () => {
     it("should handle errors without message", async () => {
       const errorWithoutMessage = {
         statusCode: 503,
-        response: { data: { error: "Service unavailable" } },
+        response: {
+          data: { error: "Service unavailable" },
+        },
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
@@ -692,7 +696,9 @@ describe("getVenueSetlists", () => {
       const genericError = {
         statusCode: 500,
         message: "Internal Server Error",
-        response: { data: { error: "Server error" } },
+        response: {
+          data: { error: "Server error" },
+        },
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(genericError);
 
@@ -726,7 +732,9 @@ describe("getVenueSetlists", () => {
     it("should handle errors without message", async () => {
       const errorWithoutMessage = {
         statusCode: 503,
-        response: { data: { error: "Service unavailable" } },
+        response: {
+          data: { error: "Service unavailable" },
+        },
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
@@ -999,7 +1007,18 @@ describe("searchVenues", () => {
     it("should accept valid country codes", async () => {
       vi.mocked(mockHttpClient.get).mockResolvedValue(mockVenues);
 
-      const validCountryCodes = ["US", "GB", "DE", "FR", "JP", "AU", "CA", "IT", "ES", "NL"];
+      const validCountryCodes = [
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "JP",
+        "AU",
+        "CA",
+        "IT",
+        "ES",
+        "NL",
+      ];
 
       for (const country of validCountryCodes) {
         vi.mocked(mockHttpClient.get).mockClear();
@@ -1014,7 +1033,13 @@ describe("searchVenues", () => {
     it("should accept valid cityIds", async () => {
       vi.mocked(mockHttpClient.get).mockResolvedValue(mockVenues);
 
-      const validCityIds = ["5128581", "2643743", "1", "123456789", "0"];
+      const validCityIds = [
+        "5128581",
+        "2643743",
+        "1",
+        "123456789",
+        "0",
+      ];
 
       for (const cityId of validCityIds) {
         vi.mocked(mockHttpClient.get).mockClear();
@@ -1095,7 +1120,9 @@ describe("searchVenues", () => {
       const genericError = {
         statusCode: 500,
         message: "Internal Server Error",
-        response: { data: { error: "Server error" } },
+        response: {
+          data: { error: "Server error" },
+        },
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(genericError);
 
@@ -1129,7 +1156,9 @@ describe("searchVenues", () => {
     it("should handle errors without message", async () => {
       const errorWithoutMessage = {
         statusCode: 503,
-        response: { data: { error: "Service unavailable" } },
+        response: {
+          data: { error: "Service unavailable" },
+        },
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
@@ -1145,7 +1174,13 @@ describe("validation schemas", () => {
     it("should validate correct venue IDs", async () => {
       const { VenueIdParamSchema } = await import("./validation.js");
 
-      const validIds = ["6bd6ca6e", "12345678", "abcdef01", "00000000", "ffffffff"];
+      const validIds = [
+        "6bd6ca6e",
+        "12345678",
+        "abcdef01",
+        "00000000",
+        "ffffffff",
+      ];
 
       for (const id of validIds) {
         expect(() => VenueIdParamSchema.parse(id)).not.toThrow();
@@ -1320,9 +1355,24 @@ describe("validation schemas", () => {
       const { VenuesSchema } = await import("./validation.js");
 
       const invalidResponses = [
-        { venue: [], total: -1, page: 1, itemsPerPage: 20 }, // Negative total
-        { venue: [], total: 0, page: 0, itemsPerPage: 20 }, // Invalid page
-        { venue: [], total: 0, page: 1, itemsPerPage: 0 }, // Invalid itemsPerPage
+        {
+          venue: [],
+          total: -1,
+          page: 1,
+          itemsPerPage: 20,
+        }, // Negative total
+        {
+          venue: [],
+          total: 0,
+          page: 0,
+          itemsPerPage: 20,
+        }, // Invalid page
+        {
+          venue: [],
+          total: 0,
+          page: 1,
+          itemsPerPage: 0,
+        }, // Invalid itemsPerPage
         { total: 0, page: 1, itemsPerPage: 20 }, // Missing venue array
         { venue: [], page: 1, itemsPerPage: 20 }, // Missing total
         { venue: [], total: 0, itemsPerPage: 20 }, // Missing page

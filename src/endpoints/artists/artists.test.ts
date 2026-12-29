@@ -763,6 +763,7 @@ describe("getArtistSetlists", () => {
         venue: {
           id: "venue123",
           name: "Abbey Road Studios",
+          url: "https://www.setlist.fm/venue/abbey-road-studios-london-england-venue123.html",
           city: {
             id: "london-uk",
             name: "London",
@@ -779,6 +780,7 @@ describe("getArtistSetlists", () => {
         sets: {
           set: [],
         },
+        url: "https://www.setlist.fm/setlist/the-beatles/2023/abbey-road-studios-london-england-setlist123.html",
       },
     ],
     total: 150,
@@ -1099,7 +1101,7 @@ describe("getArtistSetlists", () => {
                 },
                 {
                   name: "Encore",
-                  encore: true,
+                  encore: 1,
                   song: [
                     {
                       name: "Hey Jude",

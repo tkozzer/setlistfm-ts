@@ -5,51 +5,41 @@
  * @module artists
  */
 
-import type { Artist, PaginationParams, Setlist } from "@shared/types";
+import type { Artist, PaginationMetadata, PaginationParams, Setlist } from "@shared/types";
+
+export type { Artist };
 
 /**
- * Parameters for searching artists via GET /1.0/search/artists.
+ * Parameters for searching artists via `GET /1.0/search/artists`.
  */
 export type SearchArtistsParams = PaginationParams & {
   /** The artist's name */
   artistName?: string;
-  /** The artist's Musicbrainz Identifier (mbid) */
+  /** The artist's MusicBrainz Identifier (mbid) */
   artistMbid?: string;
-  /** The artist's Ticketmaster Identifier (deprecated) */
+  /** The artist's Ticketmaster Identifier (deprecated on setlist.fm API) */
   artistTmid?: number;
-  /** The sort of the result, either sortName (default) or relevance */
+  /** The sort of the result, either `sortName` (default) or `relevance` */
   sort?: "sortName" | "relevance";
 };
 
 /**
- * Parameters for retrieving setlists for a specific artist via GET /1.0/artist/{mbid}/setlists.
+ * Parameters for retrieving setlists for a specific artist via `GET /1.0/artist/{mbid}/setlists`.
  */
 export type GetArtistSetlistsParams = PaginationParams;
 
 /**
  * Represents a paginated response containing artists from the search endpoint.
  */
-export type Artists = {
+export type Artists = PaginationMetadata & {
   /** Array of artist objects */
   artist: Artist[];
-  /** Total number of matching artists */
-  total: number;
-  /** Current page number (starts at 1) */
-  page: number;
-  /** Number of items per page */
-  itemsPerPage: number;
 };
 
 /**
  * Represents a paginated response containing setlists for an artist.
  */
-export type Setlists = {
+export type Setlists = PaginationMetadata & {
   /** Array of setlist objects */
   setlist: Setlist[];
-  /** Total number of setlists */
-  total: number;
-  /** Current page number (starts at 1) */
-  page: number;
-  /** Number of items per page */
-  itemsPerPage: number;
 };

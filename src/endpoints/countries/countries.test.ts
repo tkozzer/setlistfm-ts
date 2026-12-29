@@ -188,25 +188,33 @@ describe("countries types and validation", () => {
       const invalidResponses = [
         { country: [] }, // missing required fields
         {
-          country: [{ code: "US", name: "United States" }],
+          country: [
+            { code: "US", name: "United States" },
+          ],
           total: -1, // negative total
           page: 1,
           itemsPerPage: 20,
         },
         {
-          country: [{ code: "US", name: "United States" }],
+          country: [
+            { code: "US", name: "United States" },
+          ],
           total: 1,
           page: 0, // page less than 1
           itemsPerPage: 20,
         },
         {
-          country: [{ code: "US", name: "United States" }],
+          country: [
+            { code: "US", name: "United States" },
+          ],
           total: 1,
           page: 1,
           itemsPerPage: 0, // itemsPerPage less than 1
         },
         {
-          country: [{ code: "usa", name: "United States" }], // invalid country
+          country: [
+            { code: "usa", name: "United States" },
+          ], // invalid country
           total: 1,
           page: 1,
           itemsPerPage: 20,

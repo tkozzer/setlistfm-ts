@@ -12,6 +12,7 @@ export { searchArtists } from "./searchArtists";
 
 // Export all artist types
 export type {
+  Artist,
   Artists,
   GetArtistSetlistsParams,
   SearchArtistsParams,
@@ -25,5 +26,5 @@ export {
   ArtistsSchema,
   GetArtistSetlistsParamsSchema,
   SearchArtistsParamsSchema,
-  SetlistsSchema,
 } from "./validation";
+export { SetlistsSchema } from "@endpoints/setlists/validation";

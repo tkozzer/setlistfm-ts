@@ -19,7 +19,9 @@ type Setlist = {
   artist: Artist; // The setlist's artist
   venue: Venue; // The setlist's venue
   tour?: Tour; // The setlist's tour (optional)
-  set: Set[]; // All sets of this setlist
+  sets: {
+    set: Set[]; // All sets of this setlist
+  };
   info?: string; // Additional information on the concert
   url: string; // The attribution URL to setlist.fm
   id: string; // Unique identifier for the setlist
@@ -55,7 +57,7 @@ type Song = {
   with?: Artist; // Guest artist that joined for this song
   cover?: Artist; // Original artist if different from performer
   info?: string; // Special incidents or additional information
-  tape: boolean; // Whether the song came from tape
+  tape?: boolean; // Whether the song came from tape
 };
 
 /**
@@ -208,8 +210,12 @@ try {
   if (setlist.set[0]?.song) {
     console.log("Songs:");
     setlist.set[0].song.forEach((song, index) => {
-      const guestInfo = song.with ? ` (with ${song.with.name})` : "";
-      const coverInfo = song.cover ? ` (${song.cover.name} cover)` : "";
+      const guestInfo = song.with
+        ? ` (with ${song.with.name})`
+        : "";
+      const coverInfo = song.cover
+        ? ` (${song.cover.name} cover)`
+        : "";
       const tapeInfo = song.tape ? " [TAPE]" : "";
 
       console.log(`${index + 1}. ${song.name}${guestInfo}${coverInfo}${tapeInfo}`);

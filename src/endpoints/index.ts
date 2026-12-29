@@ -5,7 +5,7 @@
  * @module endpoints
  */
 
-// Export artists (excluding conflicting Setlists types exported from setlists)
+// Export artists (excluding Setlists exported from setlists)
 export {
   ArtistMbidParamSchema,
   ArtistSchema,
@@ -23,7 +23,7 @@ export type {
   SearchArtistsParams,
 } from "./artists";
 
-// Export cities (excluding conflicting Country types exported from countries)
+// Export cities (excluding Country/Countries exported from countries)
 export {
   CitiesSchema,
   CityGeoIdParamSchema,
@@ -41,11 +41,82 @@ export type {
   SearchCitiesParams,
 } from "./cities";
 
-// Export countries (primary source for Country types)
-export * from "./countries";
+// Export countries
+export {
+  CountriesSchema,
+  CountryCodeSchema,
+  CountrySchema,
+  searchCountries,
+  SearchCountriesParamsSchema,
+} from "./countries";
 
-// Export setlists (primary source for Setlists types)
-export * from "./setlists";
+export type {
+  Countries,
+  Country,
+  SearchCountriesParams,
+} from "./countries";
+
+// Export setlists
+export {
+  getSetlist,
+  GetSetlistParamsSchema,
+  LastUpdatedSchema,
+  searchSetlists,
+  SearchSetlistsParamsSchema,
+  SetlistDateSchema,
+  SetlistIdSchema,
+  SetlistSchema,
+  SetlistsSchema,
+  SetSchema,
+  SongSchema,
+  TourSchema,
+  VersionIdSchema,
+} from "./setlists";
+
+export type {
+  GetSetlistParams,
+  SearchSetlistsParams,
+  Set,
+  Setlist,
+  Setlists,
+  Song,
+  Tour,
+} from "./setlists";
+
+// Export users
+export {
+  getUser,
+  getUserAttended,
+  GetUserAttendedParamsSchema,
+  getUserEdited,
+  GetUserEditedParamsSchema,
+  UserIdParamSchema,
+  UserSchema,
+} from "./users";
+
+export type {
+  GetUserAttendedParams,
+  GetUserEditedParams,
+  GetUserParams,
+  User,
+  UserId,
+} from "./users";
 
 // Export venues
-export * from "./venues";
+export {
+  getVenue,
+  getVenueSetlists,
+  GetVenueSetlistsParamsSchema,
+  searchVenues,
+  SearchVenuesParamsSchema,
+  VenueIdParamSchema,
+  VenueSchema,
+  VenuesSchema,
+} from "./venues";
+
+export type {
+  GetVenueSetlistsParams,
+  SearchVenuesParams,
+  Venue,
+  Venues,
+} from "./venues";

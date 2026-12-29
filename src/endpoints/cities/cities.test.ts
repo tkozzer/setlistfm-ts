@@ -748,7 +748,12 @@ describe("searchCities", () => {
         { name: "Test", country: "US" },
         { country: "US", state: "California" },
         { state: "California", stateCode: "CA" },
-        { name: "Test", country: "US", state: "California", stateCode: "CA" },
+        {
+          name: "Test",
+          country: "US",
+          state: "California",
+          stateCode: "CA",
+        },
         { name: "Test", p: 2 },
         { country: "US", p: 3 },
       ];

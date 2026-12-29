@@ -5,172 +5,92 @@
  * @module client
  */
 
-import type {
-  Artists,
-  Setlists as ArtistSetlists,
-  // Artist types
-  SearchArtistsParams,
-} from "./endpoints/artists";
-
-import type {
-  Cities,
-  City,
-  // City types
-  SearchCitiesParams,
-} from "./endpoints/cities";
-
-import type {
-  Countries,
-} from "./endpoints/countries";
-
-import type {
-  // Setlist types
-  SearchSetlistsParams,
-  Setlist,
-  Setlists,
-} from "./endpoints/setlists";
-
-import type {
-  // Venue types
-  SearchVenuesParams,
-  Venue,
-  Venues,
-} from "./endpoints/venues";
-
+import type { Artists, SearchArtistsParams } from "./endpoints/artists";
+import type { Cities, City, SearchCitiesParams } from "./endpoints/cities";
+import type { Countries } from "./endpoints/countries";
+import type { SearchSetlistsParams, Setlist, Setlists } from "./endpoints/setlists";
+import type { User } from "./endpoints/users";
+import type { SearchVenuesParams, Venue, Venues } from "./endpoints/venues";
 import type { Artist } from "./shared/types";
+import type { HttpClient } from "./utils/http";
+import type { RateLimitStatus } from "./utils/rateLimiter";
 
 /**
  * Public interface for the SetlistFM client.
  *
- * This interface defines all the methods available to users of the SDK,
- * providing type-safe access to all setlist.fm API endpoints.
+ * Exposes strongly typed methods for all callable setlist.fm REST API v1.0 endpoints
+ * (artists, setlists, venues, cities, countries, and users).
  */
 export type SetlistFMClientPublic = {
   // Artist methods
 
-  /**
-   * Searches for artists based on provided criteria.
-   *
-   * @param {SearchArtistsParams} params - Search parameters for finding artists.
-   * @returns {Promise<Artists>} A promise that resolves to a paginated list of artists.
-   */
+  /** Searches for artists based on provided criteria (`GET /1.0/search/artists`). */
   searchArtists: (params: SearchArtistsParams) => Promise<Artists>;
 
-  /**
-   * Gets detailed information about a specific artist.
-   *
-   * @param {string} mbid - MusicBrainz ID of the artist.
-   * @returns {Promise<Artist>} A promise that resolves to the artist details.
-   */
+  /** Gets detailed information about a specific artist (`GET /1.0/artist/{mbid}`). */
   getArtist: (mbid: string) => Promise<Artist>;
 
-  /**
-   * Gets setlists for a specific artist.
-   *
-   * @param {string} mbid - MusicBrainz ID of the artist.
-   * @param {number} [page] - Page number for pagination (optional).
-   * @returns {Promise<ArtistSetlists>} A promise that resolves to a paginated list of setlists.
-   */
-  getArtistSetlists: (mbid: string, page?: number) => Promise<ArtistSetlists>;
+  /** Gets paginated setlists for a specific artist (`GET /1.0/artist/{mbid}/setlists`). */
+  getArtistSetlists: (mbid: string, page?: number) => Promise<Setlists>;
 
   // Setlist methods
 
-  /**
-   * Gets a specific setlist by its ID.
-   *
-   * @param {string} id - The setlist ID.
-   * @returns {Promise<Setlist>} A promise that resolves to the setlist details.
-   */
+  /** Gets a specific setlist by its ID (`GET /1.0/setlist/{setlistId}`). */
   getSetlist: (id: string) => Promise<Setlist>;
 
-  /**
-   * Searches for setlists based on provided criteria.
-   *
-   * @param {SearchSetlistsParams} params - Search parameters for finding setlists.
-   * @returns {Promise<Setlists>} A promise that resolves to a paginated list of setlists.
-   */
+  /** Searches for setlists based on provided criteria (`GET /1.0/search/setlists`). */
   searchSetlists: (params: SearchSetlistsParams) => Promise<Setlists>;
 
   // Venue methods
 
-  /**
-   * Gets detailed information about a specific venue.
-   *
-   * @param {string} id - The venue ID.
-   * @returns {Promise<Venue>} A promise that resolves to the venue details.
-   */
+  /** Gets detailed information about a specific venue (`GET /1.0/venue/{venueId}`). */
   getVenue: (id: string) => Promise<Venue>;
 
-  /**
-   * Searches for venues based on provided criteria.
-   *
-   * @param {SearchVenuesParams} params - Search parameters for finding venues.
-   * @returns {Promise<Venues>} A promise that resolves to a paginated list of venues.
-   */
-  searchVenues: (params: SearchVenuesParams) => Promise<Venues>;
+  /** Searches for venues based on provided criteria (`GET /1.0/search/venues`). */
+  searchVenues: (params?: SearchVenuesParams) => Promise<Venues>;
 
-  /**
-   * Gets setlists for a specific venue.
-   *
-   * @param {string} id - The venue ID.
-   * @returns {Promise<Setlists>} A promise that resolves to a paginated list of setlists.
-   */
-  getVenueSetlists: (id: string) => Promise<Setlists>;
+  /** Gets paginated setlists for a specific venue (`GET /1.0/venue/{venueId}/setlists`). */
+  getVenueSetlists: (id: string, page?: number) => Promise<Setlists>;
 
   // City methods
 
-  /**
-   * Searches for cities based on provided criteria.
-   *
-   * @param {SearchCitiesParams} params - Search parameters for finding cities.
-   * @returns {Promise<Cities>} A promise that resolves to a paginated list of cities.
-   */
-  searchCities: (params: SearchCitiesParams) => Promise<Cities>;
+  /** Searches for cities based on provided criteria (`GET /1.0/search/cities`). */
+  searchCities: (params?: SearchCitiesParams) => Promise<Cities>;
 
-  /**
-   * Gets a city by its GeoNames ID.
-   *
-   * @param {string} geoId - The GeoNames ID of the city.
-   * @returns {Promise<City>} A promise that resolves to the city details.
-   */
+  /** Gets a city by its GeoNames ID (`GET /1.0/city/{geoId}`). */
   getCityByGeoId: (geoId: string) => Promise<City>;
 
   // Country methods
 
-  /**
-   * Gets a list of all available countries.
-   *
-   * @returns {Promise<Countries>} A promise that resolves to a paginated list of countries.
-   */
+  /** Gets a list of all available countries (`GET /1.0/search/countries`). */
   searchCountries: () => Promise<Countries>;
+
+  // User methods
+
+  /**
+   * Gets a user profile by userId (`GET /1.0/user/{userId}`).
+   *
+   * @deprecated Deprecated on the setlist.fm API: always returns a result even if the user does not exist.
+   */
+  getUser: (userId: string) => Promise<User>;
+
+  /** Gets paginated setlists of concerts attended by a user (`GET /1.0/user/{userId}/attended`). */
+  getUserAttended: (userId: string, page?: number) => Promise<Setlists>;
+
+  /** Gets paginated setlists edited by a user (`GET /1.0/user/{userId}/edited`). */
+  getUserEdited: (userId: string, page?: number) => Promise<Setlists>;
 
   // Utility methods
 
-  /**
-   * Updates the language for subsequent API requests.
-   *
-   * @param {string} language - Language code for internationalization.
-   */
+  /** Updates the `Accept-Language` header for subsequent API requests. */
   setLanguage: (language: string) => void;
 
-  /**
-   * Gets the base URL being used for API requests.
-   *
-   * @returns {string} The base URL of the setlist.fm API.
-   */
+  /** Gets the base URL being used for API requests. */
   getBaseUrl: () => string;
 
-  /**
-   * Gets the underlying HTTP client for advanced usage.
-   *
-   * @returns {HttpClient} The HTTP client instance.
-   */
-  getHttpClient: () => any; // Using 'any' to avoid exposing internal HttpClient type
+  /** Gets the underlying HTTP client for advanced usage. */
+  getHttpClient: () => HttpClient;
 
-  /**
-   * Gets the current rate limit status.
-   *
-   * @returns {object} Rate limit status information.
-   */
-  getRateLimitStatus: () => any; // Using 'any' to avoid exposing internal rate limit types
+  /** Gets the current rate limit status snapshot. */
+  getRateLimitStatus: () => RateLimitStatus;
 };
