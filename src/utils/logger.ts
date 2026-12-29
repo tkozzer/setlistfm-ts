@@ -48,9 +48,9 @@ export class Logger {
    * Logs an error message.
    *
    * @param {string} message - The message to log.
-   * @param {...any} args - Additional arguments to log.
+   * @param {...unknown} args - Additional arguments to log.
    */
-  error(message: string, ...args: any[]): void {
+  error(message: string, ...args: unknown[]): void {
     if (this.config.level >= LogLevel.ERROR) {
       this.log("ERROR", message, ...args);
     }
@@ -60,9 +60,9 @@ export class Logger {
    * Logs a warning message.
    *
    * @param {string} message - The message to log.
-   * @param {...any} args - Additional arguments to log.
+   * @param {...unknown} args - Additional arguments to log.
    */
-  warn(message: string, ...args: any[]): void {
+  warn(message: string, ...args: unknown[]): void {
     if (this.config.level >= LogLevel.WARN) {
       this.log("WARN", message, ...args);
     }
@@ -72,9 +72,9 @@ export class Logger {
    * Logs an info message.
    *
    * @param {string} message - The message to log.
-   * @param {...any} args - Additional arguments to log.
+   * @param {...unknown} args - Additional arguments to log.
    */
-  info(message: string, ...args: any[]): void {
+  info(message: string, ...args: unknown[]): void {
     if (this.config.level >= LogLevel.INFO) {
       this.log("INFO", message, ...args);
     }
@@ -84,9 +84,9 @@ export class Logger {
    * Logs a debug message.
    *
    * @param {string} message - The message to log.
-   * @param {...any} args - Additional arguments to log.
+   * @param {...unknown} args - Additional arguments to log.
    */
-  debug(message: string, ...args: any[]): void {
+  debug(message: string, ...args: unknown[]): void {
     if (this.config.level >= LogLevel.DEBUG) {
       this.log("DEBUG", message, ...args);
     }
@@ -145,9 +145,9 @@ export class Logger {
    *
    * @param {string} level - The log level string.
    * @param {string} message - The message to log.
-   * @param {...any} args - Additional arguments to log.
+   * @param {...unknown} args - Additional arguments to log.
    */
-  private log(level: string, message: string, ...args: any[]): void {
+  private log(level: string, message: string, ...args: unknown[]): void {
     const timestamp = this.config.includeTimestamp ? new Date().toISOString() : null;
 
     const location = this.getCallerLocation();

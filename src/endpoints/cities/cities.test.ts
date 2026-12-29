@@ -60,7 +60,7 @@ describe("getCityByGeoId", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -159,11 +159,13 @@ describe("getCityByGeoId", () => {
     });
 
     it("should throw ValidationError for null geoId", async () => {
-      await expect(getCityByGeoId(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
+      await expect(getCityByGeoId(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for undefined geoId", async () => {
-      await expect(getCityByGeoId(mockHttpClient, undefined as any)).rejects.toThrow(
+      await expect(getCityByGeoId(mockHttpClient, undefined as unknown as string)).rejects.toThrow(
         ValidationError,
       );
     });
@@ -372,7 +374,7 @@ describe("searchCities", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -514,23 +516,23 @@ describe("searchCities", () => {
     });
 
     it("should throw ValidationError for null parameters", async () => {
-      await expect(searchCities(mockHttpClient, { name: null as any })).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        searchCities(mockHttpClient, { name: null as unknown as string }),
+      ).rejects.toThrow(ValidationError);
 
-      await expect(searchCities(mockHttpClient, { country: null as any })).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        searchCities(mockHttpClient, { country: null as unknown as string }),
+      ).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for non-string parameters", async () => {
-      await expect(searchCities(mockHttpClient, { name: 123 as any })).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        searchCities(mockHttpClient, { name: 123 as unknown as string }),
+      ).rejects.toThrow(ValidationError);
 
-      await expect(searchCities(mockHttpClient, { p: "not-a-number" as any })).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        searchCities(mockHttpClient, { p: "not-a-number" as unknown as number }),
+      ).rejects.toThrow(ValidationError);
     });
 
     it("should accept valid pagination values", async () => {

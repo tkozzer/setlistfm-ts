@@ -275,7 +275,7 @@ describe("searchCountries", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -391,13 +391,19 @@ describe("searchCountries", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchCountries(mockHttpClient, params as any)).rejects.toThrow(
-          ValidationError,
-        );
+        await expect(
+          searchCountries(
+            mockHttpClient,
+            params as unknown as Parameters<typeof searchCountries>[1],
+          ),
+        ).rejects.toThrow(ValidationError);
 
-        await expect(searchCountries(mockHttpClient, params as any)).rejects.toThrow(
-          "Invalid search parameters",
-        );
+        await expect(
+          searchCountries(
+            mockHttpClient,
+            params as unknown as Parameters<typeof searchCountries>[1],
+          ),
+        ).rejects.toThrow("Invalid search parameters");
       }
     });
 
@@ -405,17 +411,22 @@ describe("searchCountries", () => {
       const invalidTypes = ["string", 123, null, [], true];
 
       for (const invalid of invalidTypes) {
-        await expect(searchCountries(mockHttpClient, invalid as any)).rejects.toThrow(
-          ValidationError,
-        );
+        await expect(
+          searchCountries(
+            mockHttpClient,
+            invalid as unknown as Parameters<typeof searchCountries>[1],
+          ),
+        ).rejects.toThrow(ValidationError);
       }
     });
 
     it("should validate parameters before making HTTP request", async () => {
       // Should not call httpClient.get for invalid parameters
-      await expect(searchCountries(mockHttpClient, { invalid: "param" } as any)).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        searchCountries(mockHttpClient, { invalid: "param" } as unknown as Parameters<
+          typeof searchCountries
+        >[1]),
+      ).rejects.toThrow(ValidationError);
 
       expect(mockHttpClient.get).not.toHaveBeenCalled();
     });
