@@ -428,9 +428,18 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
 
   describe("Workflow YAML Security & Lifecycle Invariants", () => {
     it("should enforce minimal triggers, OIDC least privilege, protected environment, and zero static npm tokens", () => {
-      const ciYaml = readFileSync(resolve(".github/workflows/ci.yml"), "utf-8");
-      const releaseYaml = readFileSync(resolve(".github/workflows/release.yml"), "utf-8");
-      const dependabotYaml = readFileSync(resolve(".github/dependabot.yml"), "utf-8");
+      const ciYaml = readFileSync(resolve(".github/workflows/ci.yml"), "utf-8").replace(
+        /\r\n/g,
+        "\n",
+      );
+      const releaseYaml = readFileSync(resolve(".github/workflows/release.yml"), "utf-8").replace(
+        /\r\n/g,
+        "\n",
+      );
+      const dependabotYaml = readFileSync(resolve(".github/dependabot.yml"), "utf-8").replace(
+        /\r\n/g,
+        "\n",
+      );
 
       // CI runs on PRs to preview/main (no duplicate push triggers) and SHA-pins all actions
       expect(ciYaml).toContain("branches: [preview, main]");

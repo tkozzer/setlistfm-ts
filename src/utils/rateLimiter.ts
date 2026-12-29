@@ -43,6 +43,8 @@ export type RateLimitConfig = {
 type QueuedRequest = {
   /** Releases the caller once a slot is reserved */
   resolve: () => void;
+  /** Settles the caller if slot acquisition or callbacks throw */
+  reject: (error: Error) => void;
   /** Detaches any abort listener registered for this entry */
   cleanup: () => void;
 };
@@ -281,6 +283,10 @@ export class RateLimiter {
           settled = true;
           resolve();
         },
+        reject: (error: Error) => {
+          settled = true;
+          reject(error);
+        },
         cleanup: () => {
           if (signal) {
             signal.removeEventListener("abort", onAbort);
@@ -467,8 +473,12 @@ export class RateLimiter {
           const entry = this.state.requestQueue.shift();
           if (entry) {
             entry.cleanup();
-            this.recordRequest();
-            entry.resolve();
+            try {
+              this.recordRequest();
+              entry.resolve();
+            } catch (error) {
+              entry.reject(error instanceof Error ? error : new Error(String(error)));
+            }
           }
         } else {
           const waitMs = Math.max(1, this.getRetryAfter());
