@@ -5,17 +5,65 @@
  * @module shared
  */
 
-// Error handling
-export * from "./error";
+// Error handling (public error classes and response mapper)
+export {
+  AuthenticationError,
+  createErrorFromResponse,
+  NotFoundError,
+  RateLimitError,
+  ServerError,
+  SetlistFMAPIError,
+  SetlistFMError,
+  TimeoutError,
+  ValidationError,
+} from "./error";
 
 // Metadata utilities
-export * from "./metadata";
+export {
+  createResponseMetadata,
+  getLibraryInfo,
+} from "./metadata";
+export type {
+  LibraryInfo,
+  ResponseMetadata,
+} from "./metadata";
 
 // Pagination utilities
-export * from "./pagination";
+export {
+  delay,
+  extractPaginationInfo,
+  getNextPageParams,
+  getPrevPageParams,
+  validatePaginationParams,
+} from "./pagination";
+export type {
+  ExtendedPaginationParams,
+  PaginationInfo,
+} from "./pagination";
 
 // Core type definitions
 export * from "./types";
 
-// Validation utilities
-export * from "./validation";
+// Public validation schemas and helpers
+export {
+  CountryCodeSchema,
+  DateRangeSchema,
+  DateSchema,
+  ExtendedPaginationSchema,
+  LanguageSchema,
+  MbidSchema,
+  NonEmptyStringSchema,
+  OptionalStringSchema,
+  PaginationSchema,
+  safeValidate,
+  SchemaError,
+  SortOrderSchema,
+  UrlSchema,
+  validateWithSchema,
+} from "./validation";
+export type {
+  ParseableSchema,
+  SafeParseResult,
+  Schema,
+  SchemaIssue,
+} from "./validation";

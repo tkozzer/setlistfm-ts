@@ -1,26 +1,34 @@
 /**
  * @file validation.test.ts
- * @description Test suite for shared validation utilities.
+ * @description Test suite for zero-dependency native validation utilities and shared schemas.
  * @author tkozzer
  * @module validation
  */
 
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 
 import { ValidationError } from "../error";
 import {
+  CountryCodeSchema,
+  createSchema,
   DateRangeSchema,
   DateSchema,
   ExtendedPaginationSchema,
+  fail,
+  isValidCalendarDate,
+  isValidUtcDateTime,
   LanguageSchema,
   MbidSchema,
   NonEmptyStringSchema,
+  ok,
   OptionalStringSchema,
   PaginationSchema,
   safeValidate,
+  SchemaError,
   SortOrderSchema,
   UrlSchema,
+  validateArray,
+  validateInteger,
   validateWithSchema,
 } from "../validation";
 
@@ -38,386 +46,255 @@ describe("shared validation schemas", () => {
       }
     });
 
-    it("should reject invalid MBID formats", () => {
+    it("should reject invalid MBID formats and non-strings", () => {
       const invalidMbids = [
         "",
         "invalid-mbid",
-        "b10bbbfc-cf9e-42e0-be17", // too short
-        "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d-extra", // too long
-        "g10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", // invalid character
+        "b10bbbfc-cf9e-42e0-be17",
+        "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d-extra",
+        "g10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+        123,
+        null,
       ];
 
       for (const mbid of invalidMbids) {
-        expect(() => MbidSchema.parse(mbid)).toThrow();
+        expect(() => MbidSchema.parse(mbid)).toThrow(SchemaError);
       }
     });
   });
 
-  describe("PaginationSchema", () => {
+  describe("CountryCodeSchema", () => {
+    it("should accept valid ISO 3166-1 alpha-2 codes and reject invalid ones", () => {
+      expect(CountryCodeSchema.parse("US")).toBe("US");
+      expect(CountryCodeSchema.parse("GB")).toBe("GB");
+      expect(() => CountryCodeSchema.parse("us")).toThrow(SchemaError);
+      expect(() => CountryCodeSchema.parse("USA")).toThrow(SchemaError);
+      expect(() => CountryCodeSchema.parse(12)).toThrow(SchemaError);
+    });
+  });
+
+  describe("PaginationSchema & ExtendedPaginationSchema", () => {
     it("should validate correct pagination params", () => {
-      const validParams = [
+      for (const params of [
         {},
         { p: 1 },
         { p: 5 },
         { p: 100 },
-      ];
-
-      for (const params of validParams) {
+      ]) {
         expect(() => PaginationSchema.parse(params)).not.toThrow();
       }
-    });
-
-    it("should reject invalid pagination params", () => {
-      const invalidParams = [
-        { p: 0 },
-        { p: -1 },
-        { p: 1.5 },
-        { p: "1" },
-      ];
-
-      for (const params of invalidParams) {
-        expect(() => PaginationSchema.parse(params)).toThrow();
-      }
-    });
-  });
-
-  describe("ExtendedPaginationSchema", () => {
-    it("should validate correct extended pagination params", () => {
-      const validParams = [
+      for (const params of [
         {},
         { p: 1 },
         { p: 5, itemsPerPage: 20 },
-        { itemsPerPage: 50 },
-        { p: 1, itemsPerPage: 100 },
-      ];
-
-      for (const params of validParams) {
+        { itemsPerPage: 100 },
+      ]) {
         expect(() => ExtendedPaginationSchema.parse(params)).not.toThrow();
       }
     });
 
-    it("should reject invalid extended pagination params", () => {
-      const invalidParams = [
+    it("should reject invalid pagination params", () => {
+      for (const params of [
+        null,
+        "bad",
+        { p: 0 },
+        { p: -1 },
+        { p: 1.5 },
+        { p: "1" },
+        { p: Number.NaN },
+      ]) {
+        expect(() => PaginationSchema.parse(params)).toThrow(SchemaError);
+      }
+      for (const params of [
         { p: 0 },
         { itemsPerPage: 0 },
         { itemsPerPage: -1 },
-        { itemsPerPage: 101 }, // exceeds max
+        { itemsPerPage: 101 },
         { itemsPerPage: 1.5 },
-        { p: "1" },
         { itemsPerPage: "20" },
-      ];
-
-      for (const params of invalidParams) {
-        expect(() => ExtendedPaginationSchema.parse(params)).toThrow();
+      ]) {
+        expect(() => ExtendedPaginationSchema.parse(params)).toThrow(SchemaError);
       }
     });
   });
 
-  describe("LanguageSchema", () => {
-    it("should validate correct language codes", () => {
-      const validLanguages = [
-        "en",
-        "es",
-        "fr",
-        "de",
-        "it",
-      ];
-
-      for (const lang of validLanguages) {
-        expect(() => LanguageSchema.parse(lang)).not.toThrow();
+  describe("LanguageSchema & SortOrderSchema", () => {
+    it("should validate language codes", () => {
+      for (const lang of ["en", "es", "fr", "de", "it"]) {
+        expect(LanguageSchema.parse(lang)).toBe(lang);
+      }
+      for (const lang of ["", "e", "eng", "EN", "e1", "e-", 12]) {
+        expect(() => LanguageSchema.parse(lang)).toThrow(SchemaError);
       }
     });
 
-    it("should reject invalid language codes", () => {
-      const invalidLanguages = [
+    it("should validate sort orders", () => {
+      expect(SortOrderSchema.parse("asc")).toBe("asc");
+      expect(SortOrderSchema.parse("desc")).toBe("desc");
+      for (const order of ["", "ASC", "up", 1]) {
+        expect(() => SortOrderSchema.parse(order)).toThrow(SchemaError);
+      }
+    });
+  });
+
+  describe("DateSchema & DateRangeSchema & calendar helpers", () => {
+    it("should validate strict YYYY-MM-DD dates and reject rolled-over dates", () => {
+      for (const date of ["2023-01-01", "2024-02-29", "1990-06-15"]) {
+        expect(DateSchema.parse(date)).toBe(date);
+      }
+
+      for (const date of [
         "",
-        "e", // too short
-        "eng", // too long
-        "EN", // uppercase
-        "e1", // contains number
-        "e-", // contains special character
-      ];
-
-      for (const lang of invalidLanguages) {
-        expect(() => LanguageSchema.parse(lang)).toThrow();
+        "2023-1-1",
+        "2023/01/01",
+        "2023-13-01",
+        "2023-02-30",
+        "2023-02-29",
+        20230101,
+      ]) {
+        expect(() => DateSchema.parse(date)).toThrow(SchemaError);
       }
-    });
-  });
 
-  describe("SortOrderSchema", () => {
-    it("should validate correct sort orders", () => {
-      const validSortOrders = ["asc", "desc"];
-
-      for (const order of validSortOrders) {
-        expect(() => SortOrderSchema.parse(order)).not.toThrow();
-      }
+      expect(isValidCalendarDate(2024, 2, 29)).toBe(true);
+      expect(isValidCalendarDate(2025, 0, 1)).toBe(false);
+      expect(isValidUtcDateTime(2025, 3, 9, 2, 30, 0)).toBe(true);
+      expect(isValidUtcDateTime(2025, 3, 9, 24, 0, 0)).toBe(false);
+      expect(isValidUtcDateTime(2025, 2, 30, 12, 0, 0)).toBe(false);
     });
 
-    it("should reject invalid sort orders", () => {
-      const invalidSortOrders = [
-        "",
-        "ascending",
-        "descending",
-        "ASC",
-        "DESC",
-        "up",
-        "down",
-      ];
-
-      for (const order of invalidSortOrders) {
-        expect(() => SortOrderSchema.parse(order)).toThrow();
-      }
-    });
-  });
-
-  describe("DateSchema", () => {
-    it("should validate correct date formats", () => {
-      const validDates = [
-        "2023-01-01",
-        "2023-12-31",
-        "1990-06-15",
-      ];
-
-      for (const date of validDates) {
-        expect(() => DateSchema.parse(date)).not.toThrow();
-      }
-    });
-
-    it("should reject invalid date formats", () => {
-      const invalidDates = [
-        "",
-        "2023-1-1", // wrong format (should be 2023-01-01)
-        "23-01-01", // wrong format (should be 2023-01-01)
-        "2023/01/01", // wrong separator
-        "not-a-date",
-        "2023-13-01", // invalid month
-      ];
-
-      for (const date of invalidDates) {
-        expect(() => DateSchema.parse(date)).toThrow();
-      }
-    });
-
-    it("should handle edge case dates that JavaScript auto-corrects", () => {
-      // JavaScript Date constructor auto-corrects 2023-02-30 to 2023-03-02
-      // This is technically valid behavior, so our schema accepts it
-      expect(() => DateSchema.parse("2023-02-30")).not.toThrow();
-
-      // But invalid months like 13 should still fail
-      expect(() => DateSchema.parse("2023-13-01")).toThrow("Date must be a valid date");
-    });
-  });
-
-  describe("DateRangeSchema", () => {
-    it("should validate correct date ranges", () => {
-      const validRanges = [
+    it("should validate date ranges", () => {
+      for (const range of [
         {},
         { from: "2023-01-01" },
         { to: "2023-12-31" },
-        { from: "2023-01-01", to: "2023-12-31" },
-        { from: "2023-06-15", to: "2023-06-15" }, // same date
-      ];
-
-      for (const range of validRanges) {
+        { from: "2023-06-15", to: "2023-06-15" },
+      ]) {
         expect(() => DateRangeSchema.parse(range)).not.toThrow();
       }
-    });
 
-    it("should reject invalid date ranges", () => {
-      const invalidRanges = [
-        { from: "2023-12-31", to: "2023-01-01" }, // start after end
-      ];
-
-      for (const range of invalidRanges) {
-        expect(() => DateRangeSchema.parse(range)).toThrow();
+      for (const range of [
+        null,
+        { from: "bad" },
+        { to: "bad" },
+        { from: "2023-12-31", to: "2023-01-01" },
+      ]) {
+        expect(() => DateRangeSchema.parse(range)).toThrow(SchemaError);
       }
     });
   });
 
-  describe("NonEmptyStringSchema", () => {
-    it("should validate non-empty strings", () => {
-      const validStrings = [
-        "hello",
-        "  trimmed  ", // should be trimmed
-        "123",
-      ];
+  describe("String & URL & utility helpers", () => {
+    it("should validate NonEmptyStringSchema and OptionalStringSchema", () => {
+      expect(NonEmptyStringSchema.parse("  hello  ")).toBe("hello");
+      expect(() => NonEmptyStringSchema.parse("")).toThrow(SchemaError);
+      expect(() => NonEmptyStringSchema.parse("   ")).toThrow(SchemaError);
+      expect(() => NonEmptyStringSchema.parse(123)).toThrow(SchemaError);
 
-      for (const str of validStrings) {
-        expect(() => NonEmptyStringSchema.parse(str)).not.toThrow();
-      }
+      expect(OptionalStringSchema.parse(undefined)).toBeUndefined();
+      expect(OptionalStringSchema.parse("  hi  ")).toBe("hi");
+      expect(OptionalStringSchema.parse("   ")).toBe("");
+      expect(() => OptionalStringSchema.parse(42)).toThrow(SchemaError);
     });
 
-    it("should reject empty strings", () => {
-      const invalidStrings = [
-        "",
-        "   ", // only whitespace
-      ];
-
-      for (const str of invalidStrings) {
-        expect(() => NonEmptyStringSchema.parse(str)).toThrow();
-      }
-    });
-  });
-
-  describe("OptionalStringSchema", () => {
-    it("should validate optional strings", () => {
-      const validValues = [
-        undefined,
-        "hello",
-        "  trimmed  ", // should be trimmed
-        "",
-        "   ", // whitespace should be trimmed to empty
-      ];
-
-      for (const value of validValues) {
-        expect(() => OptionalStringSchema.parse(value)).not.toThrow();
-      }
-    });
-
-    it("should trim whitespace in optional strings", () => {
-      const result = OptionalStringSchema.parse("  hello  ");
-      expect(result).toBe("hello");
-    });
-
-    it("should handle undefined correctly", () => {
-      const result = OptionalStringSchema.parse(undefined);
-      expect(result).toBeUndefined();
-    });
-  });
-
-  describe("UrlSchema", () => {
-    it("should validate correct URLs", () => {
-      const validUrls = [
-        undefined,
-        "https://example.com",
-        "http://example.com",
-        "https://subdomain.example.com/path?query=value",
-        "ftp://ftp.example.com",
-      ];
-
-      for (const url of validUrls) {
-        expect(() => UrlSchema.parse(url)).not.toThrow();
-      }
-    });
-
-    it("should reject invalid URLs", () => {
-      const invalidUrls = [
-        "not-a-url",
-        "example.com", // missing protocol
-        "http://", // incomplete
-        "ftp", // incomplete protocol
-      ];
-
-      for (const url of invalidUrls) {
-        expect(() => UrlSchema.parse(url)).toThrow();
-      }
-    });
-
-    it("should accept some URLs that might seem questionable but are technically valid", () => {
-      // These are technically valid URLs according to the URL specification
-      const technicallyValidUrls = [
-        "javascript:alert('xss')", // Valid protocol
-        "data:text/plain;base64,SGVsbG8=", // Data URLs
-      ];
-
-      for (const url of technicallyValidUrls) {
-        expect(() => UrlSchema.parse(url)).not.toThrow();
-      }
-    });
-
-    it("should handle empty string for optional URL", () => {
-      // Empty string should fail because it's not a valid URL
+    it("should validate UrlSchema", () => {
+      expect(UrlSchema.parse(undefined)).toBeUndefined();
+      expect(UrlSchema.parse("https://example.com/path?q=1")).toBe("https://example.com/path?q=1");
       expect(() => UrlSchema.parse("")).toThrow("Must be a valid URL");
+      expect(() => UrlSchema.parse("not-a-url")).toThrow("Must be a valid URL");
+      expect(() => UrlSchema.parse(123)).toThrow("Must be a valid URL");
+    });
+
+    it("should validate arrays and integers with default messages", () => {
+      expect(validateArray("not-array", NonEmptyStringSchema).success).toBe(false);
+      expect(validateArray(["ok", ""], NonEmptyStringSchema).success).toBe(false);
+      expect(validateArray(["a", "b"], NonEmptyStringSchema)).toEqual(ok(["a", "b"]));
+
+      expect(validateInteger(5, { typeMessage: "t", intMessage: "i", min: 10 }).success).toBe(false);
+      expect(validateInteger(50, { typeMessage: "t", intMessage: "i", max: 10 }).success).toBe(false);
+      expect(new SchemaError([]).message).toBe("Validation failed");
     });
   });
 });
 
 describe("validation utility functions", () => {
+  const testSchema = NonEmptyStringSchema;
+
   describe("validateWithSchema", () => {
-    const testSchema = z.string().min(1);
-
     it("should return validated data for valid input", () => {
-      const result = validateWithSchema(testSchema, "valid", "test string");
-      expect(result).toBe("valid");
+      expect(validateWithSchema(testSchema, "valid", "test string")).toBe("valid");
     });
 
-    it("should throw ValidationError for invalid input", () => {
+    it("should throw ValidationError for SchemaError failures", () => {
       expect(() => validateWithSchema(testSchema, "", "test string"))
         .toThrow(ValidationError);
 
-      expect(() => validateWithSchema(testSchema, "", "test string"))
-        .toThrow("Invalid test string");
+      expect(() => validateWithSchema(PaginationSchema, { p: 0 }, "pagination"))
+        .toThrow("Invalid pagination: Page number must be greater than 0");
     });
 
-    it("should include field path in ValidationError", () => {
-      const objectSchema = z.object({ name: z.string().min(1) });
+    it("should support structural external validators exposing issues or errors", () => {
+      const issuesSchema = {
+        parse(): string {
+          throw Object.assign(new Error("External"), {
+            issues: [
+              {
+                path: ["name"],
+                message: "External issue",
+              },
+            ],
+          });
+        },
+      };
+      expect(() => validateWithSchema(issuesSchema, {}, "payload"))
+        .toThrow("Invalid payload: External issue");
 
-      expect(() => validateWithSchema(objectSchema, { name: "" }, "user data"))
-        .toThrow(ValidationError);
+      const errorsSchema = {
+        parse(): string {
+          throw Object.assign(new Error("External"), {
+            errors: [
+              { path: [], message: "External error" },
+            ],
+          });
+        },
+      };
+      expect(() => validateWithSchema(errorsSchema, {}, "payload"))
+        .toThrow("Invalid payload: External error");
     });
 
-    it("should handle nested object errors with path", () => {
-      const nestedSchema = z.object({
-        user: z.object({
-          name: z.string().min(1),
-        }),
-      });
+    it("should handle empty SchemaError issues and re-throw non-schema errors", () => {
+      const emptySchemaError = {
+        parse(): string {
+          throw new SchemaError([]);
+        },
+      };
+      expect(() => validateWithSchema(emptySchemaError, {}, "empty"))
+        .toThrow("Invalid empty: Validation failed");
 
-      try {
-        validateWithSchema(nestedSchema, { user: { name: "" } }, "nested data");
-      }
-      catch (error) {
-        expect(error).toBeInstanceOf(ValidationError);
-        // The path should be extracted for nested fields
-      }
-    });
-
-    it("should re-throw non-ZodError errors", () => {
-      const errorSchema = z.string().transform(() => {
+      const customSchema = createSchema<string>(() => {
         throw new Error("Custom error");
       });
-
-      expect(() => validateWithSchema(errorSchema, "test", "context"))
+      expect(() => validateWithSchema(customSchema, "test", "context"))
         .toThrow("Custom error");
     });
   });
 
   describe("safeValidate", () => {
-    const testSchema = z.string().min(1);
+    it("should return success or SchemaError failure", () => {
+      const validResult = safeValidate(testSchema, "valid");
+      expect(validResult).toEqual({ success: true, data: "valid" });
 
-    it("should return success for valid input", () => {
-      const result = safeValidate(testSchema, "valid");
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data).toBe("valid");
-      }
-    });
-
-    it("should return error for invalid input", () => {
-      const result = safeValidate(testSchema, "");
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBeInstanceOf(z.ZodError);
-      }
-    });
-
-    it("should handle complex validation scenarios", () => {
-      const complexSchema = z.object({
-        email: z.string().email(),
-        age: z.number().min(18),
-      });
-
-      const validResult = safeValidate(complexSchema, {
-        email: "test@example.com",
-        age: 25,
-      });
-      expect(validResult.success).toBe(true);
-
-      const invalidResult = safeValidate(complexSchema, {
-        email: "invalid-email",
-        age: 16,
-      });
+      const invalidResult = safeValidate(testSchema, "");
       expect(invalidResult.success).toBe(false);
+      if (!invalidResult.success) {
+        expect(invalidResult.error).toBeInstanceOf(SchemaError);
+      }
+
+      const customFail = createSchema<string>(() => fail("Bad value", ["field"]));
+      const res = safeValidate(customFail, "x");
+      expect(res.success).toBe(false);
+      if (!res.success) {
+        expect(res.error.issues[0].path).toEqual(["field"]);
+      }
     });
   });
 });

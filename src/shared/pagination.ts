@@ -5,7 +5,7 @@
  * @module pagination
  */
 
-import type { PaginatedResponse, PaginationParams } from "./types";
+import type { PaginationMetadata, PaginationParams } from "./types";
 
 /**
  * Extended pagination parameters with additional options.
@@ -36,13 +36,15 @@ export type PaginationInfo = {
 };
 
 /**
- * Extracts pagination information from an API response.
+ * Extracts pagination information from any paginated setlist.fm API response.
  *
- * @param {PaginatedResponse<any>} response - The paginated API response.
- * @returns {PaginationInfo} Pagination metadata.
+ * @param {PaginationMetadata} response - Any paginated API response (`Artists`, `Setlists`, `Cities`, `Venues`, `Countries`, or `PaginatedResponse`).
+ * @returns {PaginationInfo} Normalized pagination metadata.
  */
-export function extractPaginationInfo(response: PaginatedResponse<any>): PaginationInfo {
-  const totalPages = Math.ceil(response.total / response.itemsPerPage);
+export function extractPaginationInfo(response: PaginationMetadata): PaginationInfo {
+  const totalPages = response.itemsPerPage > 0
+    ? Math.ceil(response.total / response.itemsPerPage)
+    : 0;
 
   return {
     currentPage: response.page,
@@ -104,11 +106,11 @@ export function delay(ms: number): Promise<void> {
  */
 export function validatePaginationParams(params: PaginationParams): void {
   if (params.p !== undefined) {
-    if (params.p < 1) {
-      throw new Error("Page number must be greater than 0");
-    }
     if (!Number.isInteger(params.p)) {
       throw new TypeError("Page number must be an integer");
+    }
+    if (params.p < 1) {
+      throw new Error("Page number must be greater than 0");
     }
   }
 }
