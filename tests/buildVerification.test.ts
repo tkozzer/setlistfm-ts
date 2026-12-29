@@ -58,27 +58,39 @@ describe("Build & Package Consumer Verification", () => {
     it("should pack cleanly and work in an external ESM, CJS, and strict TypeScript consumer", async () => {
       const workDir = await mkdtemp(join(tmpdir(), "setlistfm-ts-consumer-"));
       try {
-        // 1. Pack actual tarball into temp dir (skipping prepack since dist is already built)
+        // 1. Pack actual tarball with pnpm into temp dir (resolves catalog: specs cleanly;
+        //    skip prepack because dist/ is already built by build:verify)
+        const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
         const { stdout: packStdout } = await execFileAsync(
-          "npm",
-          ["pack", "--ignore-scripts", "--pack-destination", workDir],
-          { cwd: repoRoot },
+          pnpmBin,
+          ["pack", "--config.ignore-scripts=true", "--pack-destination", workDir],
+          { cwd: repoRoot, shell: process.platform === "win32" },
         );
-        const tgzName = packStdout.trim().split("\n").pop()!.trim();
-        const tgzPath = join(workDir, tgzName);
+        const tgzLine = packStdout
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.endsWith(".tgz"))
+          .pop();
+        expect(tgzLine).toBeTruthy();
+        const tgzPath = resolve(workDir, tgzLine!);
 
         // 2. Unpack tarball into node_modules/setlistfm-ts of an isolated consumer project
         const pkgDir = join(workDir, "node_modules", "setlistfm-ts");
         await mkdir(pkgDir, { recursive: true });
         await execFileAsync("tar", ["-xzf", tgzPath, "-C", pkgDir, "--strip-components=1"]);
 
-        // Confirm zero runtime dependencies in packed package.json
+        // Confirm zero runtime dependencies and resolved catalog: specs in packed package.json
         const packedPkg = JSON.parse(await readFile(join(pkgDir, "package.json"), "utf-8")) as {
           dependencies?: Record<string, string>;
+          devDependencies?: Record<string, string>;
           type?: string;
         };
         expect(packedPkg.dependencies ?? {}).toEqual({});
         expect(packedPkg.type).toBe("module");
+        for (const depRange of Object.values(packedPkg.devDependencies ?? {})) {
+          expect(depRange.startsWith("catalog:")).toBe(false);
+        }
 
         // 3. Test real Node.js ESM import with zero warnings
         const esmScript = join(workDir, "consume.mjs");
@@ -188,10 +200,12 @@ export async function verifyTypes(): Promise<void> {
 `,
         );
 
-        const tscBin = resolve(repoRoot, "node_modules/.bin/tsc");
-        const tscRun = await execFileAsync(tscBin, ["-p", join(workDir, "tsconfig.json")], {
-          cwd: workDir,
-        });
+        const tscEntry = resolve(repoRoot, "node_modules/typescript/lib/tsc.js");
+        const tscRun = await execFileAsync(
+          process.execPath,
+          [tscEntry, "-p", join(workDir, "tsconfig.json")],
+          { cwd: workDir },
+        );
         expect(tscRun.stdout.trim()).toBe("");
         expect(tscRun.stderr.trim()).toBe("");
       } finally {

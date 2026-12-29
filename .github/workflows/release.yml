@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate and dry-run pack without publishing to npm"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Release Candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version: "24"
+          cache: true
+          cache-toolchain: true
+          run-install: true
+
+      - name: Verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          PKG_VERSION="$(node -p 'require("./package.json").version')"
+          if [ "$TAG_NAME" != "v${PKG_VERSION}" ]; then
+            echo "Tag ${TAG_NAME} does not match package.json version v${PKG_VERSION}" >&2
+            exit 1
+          fi
+
+      - name: Format, lint, and type-check (Vite+)
+        run: vp check
+
+      - name: TypeScript type-check
+        run: |
+          pnpm type-check
+          pnpm type-check:publish
+
+      - name: Unit & contract tests with coverage
+        run: pnpm test:coverage
+
+      - name: Build & isolated package consumer verification
+        run: pnpm build:verify
+
+      - name: Dependency audit (high+)
+        run: pnpm audit --audit-level=high
+
+  publish:
+    name: Publish to npm (OIDC Provenance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: verify
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version: "24"
+          cache: true
+          cache-toolchain: true
+          run-install: true
+
+      - name: Build production package
+        run: pnpm build:minified
+
+      - name: Dry-run package tarball
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: pnpm pack --dry-run
+
+      - name: Publish to npm with Trusted Publishing (OIDC)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+        run: pnpm publish --access public --provenance --no-git-checks --ignore-scripts

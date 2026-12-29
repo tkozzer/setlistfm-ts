@@ -41,7 +41,11 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "dev": "vp pack --watch --no-minify --sourcemap",
@@ -65,7 +69,7 @@
     "check": "vp check && pnpm type-check && pnpm type-check:publish",
     "check:fix": "vp check --fix",
     "prepack": "pnpm build:minified",
-    "prepublishOnly": "vp check && pnpm type-check:publish && pnpm test && pnpm build:verify"
+    "prepublishOnly": "pnpm check && pnpm test && pnpm build:verify"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

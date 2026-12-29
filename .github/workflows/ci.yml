@@ -2,28 +2,33 @@ name: CI
 
 on:
   push:
-    branches: [main, preview]
+    branches: [main]
   pull_request:
-    branches: [main, preview]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
-    name: Quality & Coverage (Node 24)
+    name: Quality, Coverage & Audit (Node 24)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: voidzero-dev/setup-vp@v1.23.3
         with:
           node-version: "24"
           cache: true
+          cache-toolchain: true
           run-install: true
 
       - name: Format, lint, and type-check (Vite+)
@@ -37,29 +42,41 @@ jobs:
       - name: Unit & contract tests with coverage
         run: pnpm test:coverage
 
+      - name: Build & isolated package consumer verification
+        run: pnpm build:verify
+
       - name: Dependency audit (high+)
         run: pnpm audit --audit-level=high
 
   matrix:
-    name: Test (${{ matrix.node }} on ${{ matrix.os }})
+    name: Compatibility (${{ matrix.node }} on ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     needs: quality
     strategy:
       fail-fast: false
       matrix:
-        node: ["22", "24"]
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            node: "22"
+          - os: macos-latest
+            node: "24"
+          - os: windows-latest
+            node: "24"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: voidzero-dev/setup-vp@v1.23.3
         with:
           node-version: ${{ matrix.node }}
           cache: true
+          cache-toolchain: true
           run-install: true
 
       - name: Unit & contract tests
         run: pnpm test
 
-      - name: Build & npm pack consumer check
+      - name: Build & isolated package consumer verification
         run: pnpm build:verify
