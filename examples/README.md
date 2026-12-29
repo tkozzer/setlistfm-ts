@@ -1,216 +1,83 @@
-# SetlistFM TypeScript Client Examples
+# Examples & Local Playground
 
-This directory contains comprehensive examples demonstrating all endpoints of the setlistfm-ts library with the new type-safe client and automatic rate limiting protection.
+Runnable TypeScript examples covering all 6 setlist.fm API v1.0 resource groups (`artists`, `cities`, `countries`, `setlists`, `users`, and `venues`), plus an offline-first local developer playground backed by original synthetic fixtures.
 
-## Quick Start
+## Local Offline Playground (No API Key Required)
 
-### Run All Examples Automatically
-
-Use the provided bash script to run all examples with proper delays and rate limiting:
+The local playground ([`playground/cli.ts`](../playground/cli.ts)) defaults to fictional synthetic fixtures over a local `127.0.0.1` loopback HTTP server (or in-memory mock `fetch`), making it safe for both interactive human exploration and agent workflows (`--json`):
 
 ```bash
-# Run from project root directory
+# Default offline overview across all 6 resource groups
+pnpm playground
+
+# List scenarios, supported endpoints, and synthetic IDs
+pnpm playground -- --list
+
+# Run a specific scenario or single endpoint (with optional --json for agents/scripts)
+pnpm playground -- --scenario pagination --json
+pnpm playground -- --scenario errors --json
+pnpm playground -- --endpoint getUserAttended --id synth-listener --page 1 --json
+pnpm playground -- --transport fetch --endpoint getSetlist --id b000002
+```
+
+### Deliberate Opt-In Live Mode (Local Dev Only)
+
+Live requests to `api.setlist.fm` are **disabled by default** and never bundled for browsers or logged. To run a single bounded live check later with your own authorized local API key, you must opt in explicitly via process environment variables and an explicit `--endpoint`:
+
+```bash
+SETLISTFM_ALLOW_LIVE=1 node --env-file=.env --import vite-plus/register playground/cli.ts \
+  --live --endpoint searchCountries --max-requests 1
+```
+
+- Requires `--live`, `SETLISTFM_ALLOW_LIVE=1`, `SETLISTFM_API_KEY` (process environment only — never pass keys on the CLI or commit `.env`), and an explicit `--endpoint`.
+- Forces `RateLimitProfile.STANDARD` and a hard cap (`--max-requests`, default `2`, maximum `5`).
+
+## Running Standalone Examples Locally
+
+Requires **Node.js `>=22.18.0`** (for native TypeScript stripping and `--env-file`) and a valid [setlist.fm API key](https://www.setlist.fm/settings/api).
+
+```bash
+# 1. Build dist/ so Node resolves the "setlistfm-ts" package self-reference
+vp pack
+
+# 2. Configure your local .env (gitignored; never commit real keys)
+echo "SETLISTFM_API_KEY=your-api-key-here" > .env
+
+# 3. Run any single example
+node --env-file=.env examples/artists/basicArtistLookup.ts
+
+# Or run all 19 examples sequentially
 ./examples/run-all-examples.sh
 ```
 
-This script will:
+> [!NOTE]
+> Automated tests run strictly offline behind [`tests/setup/offlineGuard.ts`](../tests/setup/offlineGuard.ts), which fails closed on any non-loopback `fetch`. See [`src/__test__/contract.test.ts`](../src/__test__/contract.test.ts) and [`tests/contract/offlineRegression.test.ts`](../tests/contract/offlineRegression.test.ts) for synthetic contract and regression tests.
 
-- ✅ Run all 18 example scripts across 5 endpoint categories
-- 🕐 Include appropriate delays (1s between scripts, 10s between categories)
-- ⏰ Apply 60-second timeouts per script to prevent hanging
-- 🎨 Provide colorized output with progress indicators
-- 📊 Show execution summary and timing information
-- 🔒 Demonstrate rate limiting protection throughout
+## Available Examples (19)
 
-### Manual Execution
+| Resource  | File                                                                       | Demonstrates                                                                 |
+| --------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Artists   | [`artists/basicArtistLookup.ts`](./artists/basicArtistLookup.ts)           | `getArtist` by MBID and error handling                                       |
+| Artists   | [`artists/searchArtists.ts`](./artists/searchArtists.ts)                   | `searchArtists` with sorting, pagination, and `NotFoundError`                |
+| Artists   | [`artists/getArtistSetlists.ts`](./artists/getArtistSetlists.ts)           | `getArtistSetlists(mbid, page)` pagination and year summaries                |
+| Artists   | [`artists/completeExample.ts`](./artists/completeExample.ts)               | End-to-end artist discovery and setlist statistics                           |
+| Cities    | [`cities/basicCityLookup.ts`](./cities/basicCityLookup.ts)                 | `getCityByGeoId` lookup and optional state handling                          |
+| Cities    | [`cities/searchCities.ts`](./cities/searchCities.ts)                       | `searchCities` filters, pagination, and 404 empty-result handling            |
+| Cities    | [`cities/completeExample.ts`](./cities/completeExample.ts)                 | Multi-city lookup and geographic analysis                                    |
+| Countries | [`countries/basicCountriesLookup.ts`](./countries/basicCountriesLookup.ts) | `searchCountries` retrieval and code lookups                                 |
+| Countries | [`countries/countriesAnalysis.ts`](./countries/countriesAnalysis.ts)       | Country distribution and city integration                                    |
+| Countries | [`countries/completeExample.ts`](./countries/completeExample.ts)           | Complete country validation and reporting workflow                           |
+| Setlists  | [`setlists/basicSetlistLookup.ts`](./setlists/basicSetlistLookup.ts)       | `getSetlist` details, sets, encores, and songs                               |
+| Setlists  | [`setlists/searchSetlists.ts`](./setlists/searchSetlists.ts)               | `searchSetlists` by artist, year, date, venue, and tour                      |
+| Setlists  | [`setlists/advancedAnalysis.ts`](./setlists/advancedAnalysis.ts)           | Song frequency, cover, guest, and temporal analysis                          |
+| Setlists  | [`setlists/completeExample.ts`](./setlists/completeExample.ts)             | Full setlist discovery workflow                                              |
+| Users     | [`users/userActivity.ts`](./users/userActivity.ts)                         | `getUserAttended`, `getUserEdited`, `extractPaginationInfo`, `NotFoundError` |
+| Venues    | [`venues/basicVenueLookup.ts`](./venues/basicVenueLookup.ts)               | `getVenue` details and coordinates                                           |
+| Venues    | [`venues/searchVenues.ts`](./venues/searchVenues.ts)                       | `searchVenues` by city, state, country, and name                             |
+| Venues    | [`venues/getVenueSetlists.ts`](./venues/getVenueSetlists.ts)               | `getVenueSetlists(venueId, page)` multi-page history                         |
+| Venues    | [`venues/completeExample.ts`](./venues/completeExample.ts)                 | Venue comparison across major music cities                                   |
 
-You can also run individual examples manually:
+## Further Reading
 
-```bash
-# From project root
-pnpm dlx tsx examples/artists/basicArtistLookup.ts
-pnpm dlx tsx examples/venues/searchVenues.ts
-# etc.
-```
-
-## Prerequisites
-
-Before running any examples:
-
-1. **API Key**: Get a free API key from [setlist.fm](https://api.setlist.fm/docs/1.0/index.html)
-2. **Environment Setup**: Create a `.env` file in the project root:
-
-```env
-SETLISTFM_API_KEY=your-api-key-here
-```
-
-## Examples Overview
-
-### 🎤 Artists (4 examples)
-
-- `basicArtistLookup.ts` - Search and lookup individual artists
-- `searchArtists.ts` - Comprehensive artist search patterns
-- `getArtistSetlists.ts` - Retrieve artist setlists with pagination
-- `completeExample.ts` - Full artist analysis workflow
-
-### 🏙️ Cities (3 examples)
-
-- `basicCityLookup.ts` - Search cities and get details by GeoID
-- `searchCities.ts` - Advanced city search with geographic filters
-- `completeExample.ts` - Multi-country city analysis workflow
-
-### 🌍 Countries (3 examples)
-
-- `basicCountriesLookup.ts` - Search countries and get country codes
-- `countriesAnalysis.ts` - Statistical analysis of countries and venues
-- `completeExample.ts` - Global music scene analysis
-
-### 🎵 Setlists (4 examples)
-
-- `basicSetlistLookup.ts` - Individual setlist lookup and details
-- `searchSetlists.ts` - Search setlists with various criteria
-- `advancedAnalysis.ts` - Deep dive setlist data analysis
-- `completeExample.ts` - Complete setlist research workflow
-
-### 🏛️ Venues (4 examples)
-
-- `basicVenueLookup.ts` - Find and lookup venue details
-- `searchVenues.ts` - Comprehensive venue search functionality
-- `getVenueSetlists.ts` - Venue performance history analysis
-- `completeExample.ts` - Multi-phase venue analysis workflow
-
-## Key Features Demonstrated
-
-### 🔒 Rate Limiting Protection
-
-All examples showcase the automatic rate limiting features:
-
-- **STANDARD profile**: 2 requests/second, 1440 requests/day (default)
-- **Real-time monitoring**: Shows current usage vs. limits
-- **Automatic protection**: Prevents accidental API abuse
-- **Queue management**: Handles request throttling automatically
-
-### 🎯 Type-Safe Client API
-
-Examples demonstrate the new clean syntax:
-
-```typescript
-// Before: Manual HTTP client extraction
-const httpClient = client.getHttpClient();
-const artists = await searchArtists(httpClient, params);
-
-// After: Direct type-safe methods
-const artists = await client.searchArtists(params);
-```
-
-### 📊 Comprehensive Coverage
-
-- **18 total examples** covering all major endpoint patterns
-- **Production-ready workflows** for real applications
-- **Error handling** and edge case management
-- **Data analysis techniques** for insights
-- **Geographic filtering** and international support
-
-## Script Configuration
-
-The `run-all-examples.sh` script can be customized by editing these variables:
-
-```bash
-DELAY_BETWEEN_SCRIPTS=1      # seconds between individual scripts
-DELAY_BETWEEN_CATEGORIES=10  # seconds between endpoint categories
-TIMEOUT_DURATION=60          # timeout per script in seconds
-```
-
-## Expected Behavior
-
-### Rate Limiting Demonstrations
-
-Many examples will intentionally hit rate limits to demonstrate protection:
-
-- 429 errors are **expected behavior** showing protection working
-- Examples include real-time rate limit status monitoring
-- Queue activation demonstrates when limits are reached
-
-### Example Output
-
-You'll see colorized output including:
-
-- 📊 Rate limiting status throughout execution
-- 🔍 Search operations and data discovery
-- ✅ Successful API calls and data retrieval
-- 📈 Statistical analysis and insights
-- ⚠️ Rate limiting demonstrations (2/2 requests, queue status)
-- 🎨 Formatted data presentation
-
-### Performance Data
-
-From testing with rate limiting protection:
-
-- **Artists**: ~2-4 minutes per complete workflow
-- **Cities**: ~1-3 minutes per analysis
-- **Countries**: ~2-5 minutes for global analysis
-- **Setlists**: ~3-6 minutes for deep analysis
-- **Venues**: ~4-8 minutes for comprehensive workflows
-- **Total runtime**: ~15-30 minutes for all examples
-
-## Troubleshooting
-
-### API Key Issues
-
-```bash
-❌ Error: .env file not found in project root
-```
-
-- Ensure `.env` file exists in project root (not examples folder)
-- Verify your API key is correct: `SETLISTFM_API_KEY=your-key-here`
-
-### Rate Limiting (Expected)
-
-```bash
-⚠️ Warning: Script completed with issues
-```
-
-- This often indicates rate limiting protection working correctly
-- Examples demonstrate hitting 2/2 requests per second limit
-- Wait between test runs or consider PREMIUM profile for higher limits
-
-### Script Permissions
-
-```bash
-chmod +x examples/run-all-examples.sh
-```
-
-### Long-Running Examples
-
-- Some examples analyze thousands of records and may take several minutes
-- The 60-second timeout can be increased for deeper analysis
-- Rate limiting naturally extends execution time
-
-## Learning Path
-
-**Recommended order for manual exploration:**
-
-1. **Start with basics**: Run `basicArtistLookup.ts` to understand fundamentals
-2. **Try search patterns**: Explore `searchArtists.ts` for comprehensive searching
-3. **Learn analysis**: Study `advancedAnalysis.ts` for data processing techniques
-4. **Experience workflows**: Run `completeExample.ts` files for production patterns
-5. **Test everything**: Use `./run-all-examples.sh` for comprehensive testing
-
-## Use Cases
-
-These examples demonstrate patterns for:
-
-- **Music discovery apps** - Search artists, venues, and events
-- **Concert tracking** - Monitor artist tours and venue histories
-- **Data analysis** - Analyze music industry trends and patterns
-- **Fan applications** - Discover concert history and setlist data
-- **Market research** - Study venue distribution and activity patterns
-- **Geographic analysis** - Understand global music scene distribution
-
-## API Documentation
-
-- [Setlist.fm API Documentation](https://api.setlist.fm/docs/1.0/index.html)
-- [TypeScript Client Documentation](../README.md)
-- [Rate Limiting Guide](../docs/rate-limiting.md)
-
-The examples showcase production-ready patterns for building music applications with automatic rate limiting protection and full type safety. Happy exploring! 🎵
+- [API Reference](../docs/api-reference.md)
+- [Guides — Authentication, Rate Limiting, Pagination & Errors](../docs/guides.md)

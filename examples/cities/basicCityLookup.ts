@@ -1,11 +1,11 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicCityLookup.ts
  * @description Basic example of looking up a city by GeoNames geoId.
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Example: Basic city lookup by GeoNames geoId
@@ -27,7 +27,9 @@ async function basicCityLookup(): Promise<void> {
     // Display rate limiting information
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`📊 Rate Limiting: ${rateLimitStatus.profile.toUpperCase()} profile`);
-    console.log(`📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`);
+    console.log(
+      `📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`,
+    );
 
     // Example 1: Search for Paris and then lookup a specific one
     console.log("🔍 Example 1: Search and lookup workflow");
@@ -41,9 +43,9 @@ async function basicCityLookup(): Promise<void> {
 
     if (parisSearch.cities.length > 0) {
       // Find Paris, France (should be in the results)
-      const parisFrance = parisSearch.cities.find(city =>
-        city.country.code === "FR" && city.name === "Paris",
-      ) || parisSearch.cities[0]; // Fallback to first result
+      const parisFrance =
+        parisSearch.cities.find((city) => city.country.code === "FR" && city.name === "Paris") ||
+        parisSearch.cities[0]; // Fallback to first result
 
       console.log(`\n📋 Using Paris from search results:`);
       console.log(`Name: ${parisFrance.name}`);
@@ -64,7 +66,9 @@ async function basicCityLookup(): Promise<void> {
 
     // Display updated rate limiting status
     const updatedStatus = client.getRateLimitStatus();
-    console.log(`\n📊 Rate Limiting Status: ${updatedStatus.requestsThisSecond}/${updatedStatus.secondLimit} requests this second`);
+    console.log(
+      `\n📊 Rate Limiting Status: ${updatedStatus.requestsThisSecond}/${updatedStatus.secondLimit} requests this second`,
+    );
 
     // Example 2: Search for London and get the UK one
     console.log("\n🔍 Example 2: Finding London, UK");
@@ -78,9 +82,9 @@ async function basicCityLookup(): Promise<void> {
 
     if (londonSearch.cities.length > 0) {
       // Try to find London, UK specifically
-      const londonUK = londonSearch.cities.find(city =>
-        city.country.code === "GB"
-        && (city.name === "London" || city.name.includes("London")),
+      const londonUK = londonSearch.cities.find(
+        (city) =>
+          city.country.code === "GB" && (city.name === "London" || city.name.includes("London")),
       );
 
       if (londonUK) {
@@ -93,9 +97,10 @@ async function basicCityLookup(): Promise<void> {
         // Get detailed information
         const londonDetails = await client.getCityByGeoId(londonUK.id);
         console.log(`\n✅ London, UK details:`);
-        console.log(`Coordinates: ${londonDetails.coords.lat}°N, ${Math.abs(londonDetails.coords.long)}°W`);
-      }
-      else {
+        console.log(
+          `Coordinates: ${londonDetails.coords.lat}°N, ${Math.abs(londonDetails.coords.long)}°W`,
+        );
+      } else {
         console.log("\n📋 London, UK not found, using first London result:");
         const firstLondon = londonSearch.cities[0];
         console.log(`Name: ${firstLondon.name}, ${firstLondon.state}, ${firstLondon.country.name}`);
@@ -117,11 +122,13 @@ async function basicCityLookup(): Promise<void> {
 
     if (nySearch.cities.length > 0) {
       // Find New York City specifically
-      const newYorkCity = nySearch.cities.find(city =>
-        city.country.code === "US"
-        && city.stateCode === "NY"
-        && (city.name === "New York" || city.name.includes("New York")),
-      ) || nySearch.cities[0]; // Fallback to first result
+      const newYorkCity =
+        nySearch.cities.find(
+          (city) =>
+            city.country.code === "US" &&
+            city.stateCode === "NY" &&
+            (city.name === "New York" || city.name.includes("New York")),
+        ) || nySearch.cities[0]; // Fallback to first result
 
       console.log(`\n📋 Found New York:`);
       console.log(`Name: ${newYorkCity.name}`);
@@ -146,10 +153,9 @@ async function basicCityLookup(): Promise<void> {
     console.log(`✅ Found ${laSearch.total} cities named "Los Angeles"`);
 
     if (laSearch.cities.length > 0) {
-      const losAngeles = laSearch.cities.find(city =>
-        city.country.code === "US"
-        && city.stateCode === "CA",
-      ) || laSearch.cities[0];
+      const losAngeles =
+        laSearch.cities.find((city) => city.country.code === "US" && city.stateCode === "CA") ||
+        laSearch.cities[0];
 
       console.log(`\n📋 Found Los Angeles:`);
       console.log(`Name: ${losAngeles.name}`);
@@ -167,12 +173,13 @@ async function basicCityLookup(): Promise<void> {
     const finalStatus = client.getRateLimitStatus();
     console.log(`\n📊 Final Rate Limiting Status:`);
     console.log(`Profile: ${finalStatus.profile.toUpperCase()}`);
-    console.log(`Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`);
+    console.log(
+      `Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`,
+    );
     console.log(`Requests today: ${finalStatus.requestsThisDay}/${finalStatus.dayLimit}`);
 
     console.log("\n✅ Basic city lookup examples completed successfully!");
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error looking up city:", error);
 
     if (error instanceof Error) {
@@ -182,8 +189,8 @@ async function basicCityLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
-  basicCityLookup();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void basicCityLookup();
 }
 
 export { basicCityLookup };

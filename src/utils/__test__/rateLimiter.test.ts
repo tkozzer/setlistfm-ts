@@ -7,7 +7,7 @@
 
 import { getProfileSettings, RateLimiter, RateLimitProfile } from "@utils/rateLimiter";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 describe("Rate Limiter", () => {
   beforeEach(() => {
@@ -41,7 +41,9 @@ describe("Rate Limiter", () => {
 
     it("should throw error for unknown profile", () => {
       // Test the default case in the switch statement
-      expect(() => getProfileSettings("unknown" as any)).toThrow("Unknown rate limit profile: unknown");
+      expect(() => getProfileSettings("unknown" as any)).toThrow(
+        "Unknown rate limit profile: unknown",
+      );
     });
   });
 
@@ -244,8 +246,7 @@ describe("Rate Limiter", () => {
         // Try to exceed limit
         try {
           await limiter.waitForNextSlot();
-        }
-        catch (error) {
+        } catch (error) {
           expect(onExceeded).toHaveBeenCalled();
           expect(error).toBeInstanceOf(Error);
           expect((error as Error).message).toContain("Rate limit exceeded");
@@ -344,7 +345,7 @@ describe("Rate Limiter", () => {
         vi.useRealTimers();
       });
 
-      it("should handle multiple queued requests", async () => {
+      it("should handle multiple queued requests across separate rate-limit windows", async () => {
         vi.useFakeTimers();
 
         const limiter = new RateLimiter({
@@ -357,16 +358,51 @@ describe("Rate Limiter", () => {
         limiter.recordRequest();
 
         // Queue multiple requests
+        let firstDone = false;
+        let secondDone = false;
+        const p1 = limiter.waitForNextSlot().then(() => {
+          firstDone = true;
+        });
+        const p2 = limiter.waitForNextSlot().then(() => {
+          secondDone = true;
+        });
+
+        // After 1 second, only the first queued request may run (1 req/sec)
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(firstDone).toBe(true);
+        expect(secondDone).toBe(false);
+
+        // After a second window, the second queued request resolves
+        await vi.advanceTimersByTimeAsync(1000);
+        await Promise.all([p1, p2]);
+        expect(secondDone).toBe(true);
+
+        vi.useRealTimers();
+      });
+
+      it("should reserve slots atomically for concurrent waitForNextSlot calls", async () => {
+        vi.useFakeTimers();
+
+        const limiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 2,
+        });
+
+        let resolved = 0;
         const promises = [
-          limiter.waitForNextSlot(),
-          limiter.waitForNextSlot(),
+          limiter.waitForNextSlot().then(() => resolved++),
+          limiter.waitForNextSlot().then(() => resolved++),
+          limiter.waitForNextSlot().then(() => resolved++),
+          limiter.waitForNextSlot().then(() => resolved++),
         ];
 
-        // Advance time to process queue
-        vi.advanceTimersByTime(2000);
+        await Promise.resolve();
+        expect(resolved).toBe(2);
+        expect(limiter.getStatus().queueSize).toBe(2);
 
-        // Both should resolve
-        await expect(Promise.all(promises)).resolves.toEqual([undefined, undefined]);
+        await vi.advanceTimersByTimeAsync(1000);
+        await Promise.all(promises);
+        expect(resolved).toBe(4);
 
         vi.useRealTimers();
       });

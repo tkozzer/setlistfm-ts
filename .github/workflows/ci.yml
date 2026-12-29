@@ -1,164 +1,109 @@
-# .github/workflows/ci.yml
-name: 🔄 CI
+name: CI
 
 on:
   pull_request:
     branches: [preview, main]
-  schedule:
-    - cron: "0 2 * * *" # nightly at 02 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.base_ref || 'manual' }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
-# ###############################################################################
-# 🚀  Quick checks – lint, type‑check, fast unit tests (Node 22, Linux)
-# ###############################################################################
 jobs:
-  quick-checks:
-    name: 🚀 Quick Checks
+  # Enforces dev -> preview -> main: only same-repo preview PRs with a valid,
+  # synchronized, unpublished SemVer bump may target main.
+  release-pr-guard:
+    name: Release Branch & Version Guard
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Need full history for .github automation tests
+          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup-node-pnpm
+      - name: Verify preview -> main branch policy and version bump
+        env:
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/releaseGuard.mjs ci-release-pr
+
+  # Fast single-runner offline gate for preview PRs; also runs on verified
+  # preview -> main PRs (adding dev-dependency audit on release PRs).
+  quality:
+    name: Quality & Offline Gate
+    needs: release-pr-guard
+    if: always() && (needs.release-pr-guard.result == 'success' || needs.release-pr-guard.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
         with:
-          node-version: 22.x
-          run-install: "true"
+          persist-credentials: false
 
-      - run: pnpm lint
-      - run: pnpm type-check
-      - run: pnpm vitest run src/
+      - uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version: "24"
+          cache: true
+          cache-toolchain: true
+          run-install: true
 
-  # ###############################################################################
-  # 🧪  Test matrix – multi‑OS / multi‑Node
-  # ###############################################################################
-  test-matrix:
-    name: 🧪 Test (${{ matrix.node }} on ${{ matrix.os }})
+      - name: Format, lint, and type-check (Vite+)
+        run: vp check
+
+      - name: TypeScript type-check
+        run: |
+          pnpm type-check
+          pnpm type-check:publish
+
+      - name: Offline unit, contract & regression tests with coverage
+        run: pnpm test:coverage
+
+      - name: Build & isolated pnpm pack consumer verification
+        run: pnpm build:verify
+
+      - name: Dependency audit (release PR gate)
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: pnpm audit --audit-level=high
+
+  # Cross-OS & Node 22 compatibility matrix runs ONLY on verified preview -> main
+  # release PRs (avoids macOS/Windows runner overhead on day-to-day preview PRs).
+  matrix:
+    name: Compatibility (${{ matrix.node }} on ${{ matrix.os }})
+    needs: [release-pr-guard, quality]
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    needs: quick-checks
-
     strategy:
       fail-fast: false
       matrix:
-        node: [18.x, 20.x, 22.x]
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        exclude:
-          - os: windows-latest
-            node: 18.x
+        include:
+          - os: ubuntu-latest
+            node: "22"
           - os: macos-latest
-            node: 18.x
-
+            node: "24"
+          - os: windows-latest
+            node: "24"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup-node-pnpm
+      - uses: voidzero-dev/setup-vp@v1.23.3
         with:
           node-version: ${{ matrix.node }}
-          run-install: "true"
+          cache: true
+          cache-toolchain: true
+          run-install: true
 
-      - run: pnpm vitest run src/
-      - run: pnpm type-check
+      - name: Offline unit, contract & regression tests
+        run: pnpm test
 
-  # ###############################################################################
-  # 📊  Coverage job (Node 22, Linux)
-  # ###############################################################################
-  coverage:
-    name: 📊 Coverage & Quality
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: quick-checks
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          node-version: 22.x
-          run-install: "true"
-
-      - run: pnpm vitest run --coverage --coverage.reporter=json-summary src/
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: coverage-reports
-          path: coverage/
-          retention-days: 30
-
-      - name: 📊 Coverage Summary
-        run: |
-          echo '## 📊 Coverage Summary' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Reports uploaded as artifact.' >> "$GITHUB_STEP_SUMMARY"
-          if [ -f coverage/coverage-summary.json ]; then
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-  # ###############################################################################
-  # 🏗️  Build verification (Node 22, Linux)
-  # ###############################################################################
-  build-verification:
-    name: 🏗️ Build Verification
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: quick-checks
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          node-version: 22.x
-          run-install: "true"
-
-      - run: pnpm build:all
-      - run: pnpm vitest run tests/
-      - run: pnpm build:analyze
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-artifacts
-          path: dist/
-          retention-days: 7
-
-      - name: 🏗️ Build Summary
-        run: |
-          echo '## 🏗️ Build Summary' >> "$GITHUB_STEP_SUMMARY"
-          ls -la dist/               >> "$GITHUB_STEP_SUMMARY"
-
-  # ###############################################################################
-  # ✅  Success gate – marks the check green only if every upstream job succeeded
-  # ###############################################################################
-  ci-success:
-    name: ✅ CI Success
-    runs-on: ubuntu-latest
-
-    # 1) We still need the results of these jobs, so keep the `needs` block.
-    needs:
-      - quick-checks
-      - test-matrix
-      - coverage
-      - build-verification
-
-    # 2) `always()` ensures the job itself runs even if an upstream job failed,
-    #    so we can inspect their results.  The rest of the expression blocks the
-    #    *steps* if any result ≠ 'success', which turns the job red / failed.
-    if: >
-      ${{
-        always() &&
-        needs.quick-checks.result == 'success' &&
-        needs.test-matrix.result == 'success' &&
-        needs.coverage.result == 'success' &&
-        needs.build-verification.result == 'success'
-      }}
-
-    steps:
-      - name: All jobs passed
-        run: |
-          echo '✅ All CI jobs completed successfully!' >> "$GITHUB_STEP_SUMMARY"
+      - name: Build & isolated pnpm pack consumer verification
+        run: pnpm build:verify

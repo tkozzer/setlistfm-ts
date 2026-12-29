@@ -1,11 +1,12 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file searchVenues.ts
  * @description Comprehensive example of searching venues with various parameters.
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
+import { createSetlistFMClient } from "setlistfm-ts";
+import type { Venue } from "setlistfm-ts";
 
 /**
  * Example: Comprehensive venue search functionality
@@ -27,7 +28,9 @@ async function searchVenuesExample(): Promise<void> {
     // Display rate limiting information
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`📊 Rate Limiting: ${rateLimitStatus.profile.toUpperCase()} profile`);
-    console.log(`📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`);
+    console.log(
+      `📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`,
+    );
 
     // Example 1: Search by venue name
     console.log("🔍 Example 1: Search by venue name");
@@ -39,11 +42,15 @@ async function searchVenuesExample(): Promise<void> {
     });
 
     console.log(`✅ Found ${arenaSearch.total} venues with "Arena" in the name`);
-    console.log(`📄 Page ${arenaSearch.page} of ${Math.ceil(arenaSearch.total / arenaSearch.itemsPerPage)} (${arenaSearch.itemsPerPage} per page)`);
+    console.log(
+      `📄 Page ${arenaSearch.page} of ${Math.ceil(arenaSearch.total / arenaSearch.itemsPerPage)} (${arenaSearch.itemsPerPage} per page)`,
+    );
 
     // Display rate limiting status after first request
     const afterExample1 = client.getRateLimitStatus();
-    console.log(`📊 Rate Limiting Status: ${afterExample1.requestsThisSecond}/${afterExample1.secondLimit} requests this second\n`);
+    console.log(
+      `📊 Rate Limiting Status: ${afterExample1.requestsThisSecond}/${afterExample1.secondLimit} requests this second\n`,
+    );
 
     if (arenaSearch.venue.length > 0) {
       console.log("📋 First 5 Arena venues:");
@@ -69,7 +76,9 @@ async function searchVenuesExample(): Promise<void> {
 
     // Display rate limiting status after second request
     const afterExample2 = client.getRateLimitStatus();
-    console.log(`📊 Rate Limiting Status: ${afterExample2.requestsThisSecond}/${afterExample2.secondLimit} requests this second\n`);
+    console.log(
+      `📊 Rate Limiting Status: ${afterExample2.requestsThisSecond}/${afterExample2.secondLimit} requests this second\n`,
+    );
 
     if (londonSearch.venue.length > 0) {
       console.log("📋 London venues:");
@@ -96,17 +105,20 @@ async function searchVenuesExample(): Promise<void> {
 
     // Display rate limiting status after third request (hitting per-second limit)
     const afterExample3 = client.getRateLimitStatus();
-    console.log(`📊 Rate Limiting Status: ${afterExample3.requestsThisSecond}/${afterExample3.secondLimit} requests this second`);
+    console.log(
+      `📊 Rate Limiting Status: ${afterExample3.requestsThisSecond}/${afterExample3.secondLimit} requests this second`,
+    );
     if (afterExample3.requestsThisSecond >= (afterExample3.secondLimit || 2)) {
-      console.log(`⚠️  Rate limit reached (${afterExample3.requestsThisSecond}/${afterExample3.secondLimit}), subsequent requests will be queued\n`);
-    }
-    else {
+      console.log(
+        `⚠️  Rate limit reached (${afterExample3.requestsThisSecond}/${afterExample3.secondLimit}), subsequent requests will be queued\n`,
+      );
+    } else {
       console.log();
     }
 
     if (californiaSearch.venue.length > 0) {
       // Group venues by city
-      const venuesByCity = new Map<string, any[]>();
+      const venuesByCity = new Map<string, Venue[]>();
       californiaSearch.venue.forEach((venue) => {
         const cityName = venue.city?.name || "Unknown City";
         if (!venuesByCity.has(cityName)) {
@@ -152,12 +164,14 @@ async function searchVenuesExample(): Promise<void> {
 
       // Show venues from both pages
       console.log("\n📋 Stadium venues (pages 1-2):");
-      [...stadiumSearch1.venue.slice(0, 3), ...stadiumSearch2.venue.slice(0, 2)].forEach((venue, index) => {
-        console.log(`${index + 1}. ${venue.name}`);
-        if (venue.city) {
-          console.log(`   📍 ${venue.city.name}, ${venue.city.country.name}`);
-        }
-      });
+      [...stadiumSearch1.venue.slice(0, 3), ...stadiumSearch2.venue.slice(0, 2)].forEach(
+        (venue, index) => {
+          console.log(`${index + 1}. ${venue.name}`);
+          if (venue.city) {
+            console.log(`   📍 ${venue.city.name}, ${venue.city.country.name}`);
+          }
+        },
+      );
     }
 
     // Example 5: Search by city geoId
@@ -219,8 +233,7 @@ async function searchVenuesExample(): Promise<void> {
         console.log(`${index + 1}. ${venue.name}`);
         if (venue.city) {
           console.log(`   📍 ${venue.city.name}, ${venue.city.country.name}`);
-        }
-        else {
+        } else {
           console.log("   📍 City information not available");
         }
       });
@@ -255,14 +268,18 @@ async function searchVenuesExample(): Promise<void> {
 
       // Display rate limiting status during international comparison
       const duringComparison = client.getRateLimitStatus();
-      console.log(`   📊 Rate Limiting: ${duringComparison.requestsThisSecond}/${duringComparison.secondLimit} requests this second`);
+      console.log(
+        `   📊 Rate Limiting: ${duringComparison.requestsThisSecond}/${duringComparison.secondLimit} requests this second`,
+      );
     }
 
     // Final rate limiting status
     const finalStatus = client.getRateLimitStatus();
     console.log(`\n📊 Final Rate Limiting Status:`);
     console.log(`Profile: ${finalStatus.profile.toUpperCase()}`);
-    console.log(`Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`);
+    console.log(
+      `Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`,
+    );
     console.log(`Requests today: ${finalStatus.requestsThisDay}/${finalStatus.dayLimit}`);
 
     // Summary statistics
@@ -276,8 +293,7 @@ async function searchVenuesExample(): Promise<void> {
     console.log(`- Festival venues: ${festivalSearch.total}`);
 
     console.log("\n✅ Comprehensive venue search examples completed successfully!");
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error searching venues:", error);
 
     if (error instanceof Error) {
@@ -287,8 +303,8 @@ async function searchVenuesExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
-  searchVenuesExample();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void searchVenuesExample();
 }
 
 export { searchVenuesExample };

@@ -10,10 +10,10 @@ A setlist represents a concert's set of performed songs, including artist, venue
 
 | Name         | Data Type                              | Description                                                                                                                                        |
 |--------------|----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| artist       | [artist](json_Artist.html)             | The setlist's artist                                                                                                                               |
-| venue        | [venue](json_Venue.html)               | The setlist's venue                                                                                                                                |
-| tour         | [tour](json_Tour.html)                 | The setlist's tour                                                                                                                                 |
-| set          | array of [set](json_Set.html)          | All sets of this setlist                                                                                                                           |
+| artist       | [artist](./artist.md)             | The setlist's artist                                                                                                                               |
+| venue        | [venue](./venue.md)               | The setlist's venue                                                                                                                                |
+| tour         | [tour](./tour.md)                 | The setlist's tour                                                                                                                                 |
+| set          | array of [set](./set.md)          | All sets of this setlist                                                                                                                           |
 | info         | string                                 | Additional information on the concert. See the [setlist.fm guidelines](https://www.setlist.fm/guidelines) for allowed content.                     |
 | url          | string                                 | The attribution URL to which you must link wherever you use data from this setlist in your application                                             |
 | id           | string                                 | Unique identifier for the setlist                                                                                                                  |

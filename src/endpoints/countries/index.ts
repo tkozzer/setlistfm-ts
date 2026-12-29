@@ -6,16 +6,10 @@
  */
 
 // Export functions
-export {
-  searchCountries,
-} from "./searchCountries";
+export { searchCountries } from "./searchCountries";
 
 // Export types
-export type {
-  Countries,
-  Country,
-  SearchCountriesParams,
-} from "./types";
+export type { Countries, Country, SearchCountriesParams } from "./types";
 
 // Export validation schemas
 export {

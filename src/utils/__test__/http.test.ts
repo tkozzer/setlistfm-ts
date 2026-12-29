@@ -1,509 +1,419 @@
 /**
  * @file http.test.ts
- * @description Tests for HTTP client utilities.
+ * @description Unit tests for the zero-dependency native Fetch HTTP client.
  * @author tkozzer
  * @module utils/http
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  AuthenticationError,
+  NotFoundError,
+  RateLimitError,
+  ServerError,
+  SetlistFMAPIError,
+  SetlistFMError,
+  TimeoutError,
+  ValidationError,
+} from "@shared/error";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { API_BASE_URL, DEFAULT_TIMEOUT, HttpClient, SetlistFMError } from "../http";
+import { API_BASE_URL, DEFAULT_TIMEOUT, HttpClient } from "../http";
 import { RateLimitProfile } from "../rateLimiter";
 
-// Create a shared test configuration with required rate limiting
-const defaultTestConfig = {
-  apiKey: "test-key",
-  userAgent: "test-app",
-  rateLimit: {
-    profile: RateLimitProfile.STANDARD,
-  },
-};
-
-// Helper function to create test config with rate limiting
-function createTestConfig(overrides: any = {}) {
-  return {
-    apiKey: "test-key",
-    userAgent: "test-app",
-    rateLimit: {
-      profile: RateLimitProfile.STANDARD,
+function createJsonResponse(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+): Response {
+  return new Response(body === undefined ? "" : JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      ...headers,
     },
-    ...overrides,
-  };
+  });
 }
 
-// Create mock functions that we'll reuse
-const mockGet = vi.fn();
-const mockInterceptorsUse = vi.fn();
-const mockAxiosInstance = {
-  get: mockGet,
-  defaults: {
-    headers: {} as Record<string, any>,
-    baseURL: API_BASE_URL,
-  },
-  interceptors: {
-    response: {
-      use: mockInterceptorsUse,
-    },
-  },
-};
-
-// Mock axios with proper create method
-vi.mock("axios", () => ({
-  default: {
-    create: vi.fn(() => mockAxiosInstance),
-  },
-}));
-
-describe("HTTP Client", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    // Reset the mock headers object
-    mockAxiosInstance.defaults.headers = {};
-    // Reset baseURL for each test
-    mockAxiosInstance.defaults.baseURL = API_BASE_URL;
-  });
-
+describe("HTTP Client (native fetch)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  describe("Constants", () => {
-    it("should export correct API base URL", () => {
+  describe("Constants & Configuration", () => {
+    it("should export expected constants", () => {
       expect(API_BASE_URL).toBe("https://api.setlist.fm/rest/1.0");
-    });
-
-    it("should export correct default timeout", () => {
       expect(DEFAULT_TIMEOUT).toBe(10000);
     });
-  });
 
-  describe("SetlistFMError", () => {
-    it("should create error with message only", () => {
-      const error = new SetlistFMError("Test error");
+    it("should validate required configuration fields", () => {
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "   ",
+            userAgent: "test-app",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
 
-      expect(error).toBeInstanceOf(Error);
-      expect(error.name).toBe("SetlistFMError");
-      expect(error.message).toBe("Test error");
-      expect(error.statusCode).toBeUndefined();
-      expect(error.response).toBeUndefined();
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
+
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            timeout: -1,
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
+
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            language: "INVALID",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
+
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            baseUrl: "not-a-url",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
+
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            baseUrl: "ftp://api.setlist.fm/rest/1.0",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
     });
 
-    it("should create error with status code", () => {
-      const error = new SetlistFMError("Test error", 404);
-
-      expect(error.message).toBe("Test error");
-      expect(error.statusCode).toBe(404);
-      expect(error.response).toBeUndefined();
-    });
-
-    it("should create error with all parameters", () => {
-      const response = { error: "Server error" };
-      const error = new SetlistFMError("Test error", 500, response);
-
-      expect(error.message).toBe("Test error");
-      expect(error.statusCode).toBe(500);
-      expect(error.response).toEqual(response);
-    });
-  });
-
-  describe("HttpClient Configuration", () => {
-    it("should create client with minimal config", () => {
-      const client = new HttpClient(defaultTestConfig);
-
-      expect(client).toBeInstanceOf(HttpClient);
-      expect(client.getBaseUrl()).toBe(API_BASE_URL);
-    });
-
-    it("should create client with all config options", () => {
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        timeout: 5000,
+    it("should normalize baseUrl, support timeout: 0, language updates, and rate limiter access", () => {
+      const mockFetch = vi.fn<typeof fetch>();
+      const client = new HttpClient({
+        apiKey: "  test-key  ",
+        userAgent: "  test-app  ",
+        baseUrl: "https://api.setlist.fm/rest/1.0///",
+        timeout: 0,
         language: "es",
-        rateLimit: {
-          profile: RateLimitProfile.STANDARD,
-        },
-      };
+        rateLimit: { profile: RateLimitProfile.STANDARD },
+        fetch: mockFetch,
+      });
 
-      const client = new HttpClient(config);
-
-      expect(client).toBeInstanceOf(HttpClient);
-      expect(client.getBaseUrl()).toBe(API_BASE_URL);
-    });
-
-    it("should create client with rate limiting", () => {
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        rateLimit: {
-          profile: RateLimitProfile.STANDARD,
-        },
-      };
-
-      const client = new HttpClient(config);
-
-      expect(client.getRateLimiter()).toBeDefined();
-      expect(client.getRateLimitStatus()).toBeDefined();
-    });
-
-    it("should create client without rate limiting", () => {
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        rateLimit: {
-          profile: RateLimitProfile.DISABLED,
-        },
-      };
-
-      const client = new HttpClient(config);
-
-      expect(client.getRateLimiter()).toBeDefined();
-      expect(client.getRateLimitStatus()).toBeDefined();
-    });
-  });
-
-  describe("HttpClient Methods", () => {
-    const config = {
-      apiKey: "test-key",
-      userAgent: "test-app",
-      rateLimit: {
-        profile: RateLimitProfile.STANDARD,
-      },
-    };
-
-    it("should have get method", () => {
-      const client = new HttpClient(config);
-
-      expect(typeof client.get).toBe("function");
-    });
-
-    it("should have setLanguage method and properly set language header", () => {
-      const client = new HttpClient(config);
-
-      expect(typeof client.setLanguage).toBe("function");
-
-      // Test that setLanguage actually sets the Accept-Language header
+      expect(client.getBaseUrl()).toBe("https://api.setlist.fm/rest/1.0");
+      expect(client.getLanguage()).toBe("es");
       client.setLanguage("fr");
-      expect(mockAxiosInstance.defaults.headers["Accept-Language"]).toBe("fr");
-
-      // Test with another language
-      client.setLanguage("de");
-      expect(mockAxiosInstance.defaults.headers["Accept-Language"]).toBe("de");
+      expect(client.getLanguage()).toBe("fr");
+      expect(() => client.setLanguage("FR")).toThrow(ValidationError);
+      expect(client.getRateLimiter()).toBeDefined();
+      expect(client.getRateLimitStatus().profile).toBe(RateLimitProfile.STANDARD);
     });
 
-    it("should have getBaseUrl method", () => {
-      const client = new HttpClient(config);
-
-      expect(typeof client.getBaseUrl).toBe("function");
-      expect(client.getBaseUrl()).toBe(API_BASE_URL);
-    });
-
-    it("should handle baseURL fallback correctly when baseURL is undefined", () => {
-      // Set baseURL to undefined to test the fallback
-      (mockAxiosInstance.defaults as any).baseURL = undefined;
-
-      const client = new HttpClient(config);
-
-      // This tests the fallback logic: || API_BASE_URL
-      const baseUrl = client.getBaseUrl();
-      expect(baseUrl).toBe(API_BASE_URL);
-    });
-
-    it("should handle baseURL fallback correctly when baseURL is null", () => {
-      // Set baseURL to null to test the fallback
-      (mockAxiosInstance.defaults as any).baseURL = null;
-
-      const client = new HttpClient(config);
-
-      // This tests the fallback logic: || API_BASE_URL
-      const baseUrl = client.getBaseUrl();
-      expect(baseUrl).toBe(API_BASE_URL);
-    });
-
-    it("should handle baseURL fallback correctly when baseURL is empty string", () => {
-      // Set baseURL to empty string to test the fallback
-      mockAxiosInstance.defaults.baseURL = "";
-
-      const client = new HttpClient(config);
-
-      // This tests the fallback logic: || API_BASE_URL
-      const baseUrl = client.getBaseUrl();
-      expect(baseUrl).toBe(API_BASE_URL);
-    });
-
-    it("should return actual baseURL when it exists", () => {
-      // Set a custom baseURL
-      const customBaseURL = "https://custom.api.com";
-      mockAxiosInstance.defaults.baseURL = customBaseURL;
-
-      const client = new HttpClient(config);
-
-      // Should return the actual baseURL, not the fallback
-      const baseUrl = client.getBaseUrl();
-      expect(baseUrl).toBe(customBaseURL);
-    });
-
-    it("should have rate limiter methods", () => {
-      const client = new HttpClient(config);
-
-      expect(typeof client.getRateLimiter).toBe("function");
-      expect(typeof client.getRateLimitStatus).toBe("function");
-    });
-
-    it("should call setupResponseInterceptor during construction", () => {
-      // This test ensures the setupResponseInterceptor method is called
-      const client = new HttpClient(config);
-
-      // Verify that the interceptor was set up
-      expect(mockInterceptorsUse).toHaveBeenCalledTimes(1);
-      expect(client).toBeInstanceOf(HttpClient);
-    });
-
-    it("should test response interceptor success handler", () => {
-      const _client = new HttpClient(config);
-
-      // Get the success handler that was passed to interceptors.response.use
-      const successHandler = mockInterceptorsUse.mock.calls[0][0];
-
-      // Create a mock response
-      const mockResponse = {
-        data: { test: "data" },
-        status: 200,
-        statusText: "OK",
-        headers: {},
-        config: {},
-      };
-
-      // Test that the success handler returns the response unchanged
-      const result = successHandler(mockResponse);
-      expect(result).toBe(mockResponse);
+    it("should throw SetlistFMError if fetch is unavailable", () => {
+      const originalFetch = globalThis.fetch;
+      vi.stubGlobal("fetch", undefined);
+      try {
+        expect(
+          () =>
+            new HttpClient({
+              apiKey: "key",
+              userAgent: "app",
+              rateLimit: { profile: RateLimitProfile.DISABLED },
+            }),
+        ).toThrow(SetlistFMError);
+      } finally {
+        vi.stubGlobal("fetch", originalFetch);
+      }
     });
   });
 
-  describe("HttpClient with Rate Limiting", () => {
-    it("should properly initialize with STANDARD profile", () => {
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        rateLimit: {
-          profile: RateLimitProfile.STANDARD,
-        },
-      };
+  describe("Requests, Headers & Query Parameters", () => {
+    it("should build URL, serialize query params, and send required headers", async () => {
+      const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(createJsonResponse({ ok: true }));
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app/1.0",
+        language: "en",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
 
-      const client = new HttpClient(config);
-      const rateLimiter = client.getRateLimiter();
-      const status = client.getRateLimitStatus();
+      const result = await client.get<{ ok: boolean }>("search/artists", {
+        artistName: "The Beatles",
+        p: 2,
+        sort: undefined,
+      });
 
-      expect(rateLimiter).toBeDefined();
-      expect(status).toBeDefined();
-      expect(status?.secondLimit).toBe(2);
-      expect(status?.dayLimit).toBe(1440);
+      expect(result).toEqual({ ok: true });
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url).toBe("https://api.setlist.fm/rest/1.0/search/artists?artistName=The+Beatles&p=2");
+      expect(init?.method).toBe("GET");
+      expect(init?.redirect).toBe("manual");
+      expect(init?.headers).toEqual({
+        "x-api-key": "secret-key",
+        Accept: "application/json",
+        "User-Agent": "my-app/1.0",
+        "Accept-Language": "en",
+      });
     });
 
-    it("should properly initialize with PREMIUM profile", () => {
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        rateLimit: {
-          profile: RateLimitProfile.PREMIUM,
-        },
-      };
+    it("should omit empty query string when all params are undefined", async () => {
+      const mockFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(createJsonResponse({ country: [] }));
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app/1.0",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
 
-      const client = new HttpClient(config);
-      const status = client.getRateLimitStatus();
-
-      expect(status?.secondLimit).toBe(16);
-      expect(status?.dayLimit).toBe(50000);
-    });
-
-    it("should properly initialize with custom rate limits", () => {
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        rateLimit: {
-          profile: RateLimitProfile.STANDARD,
-          requestsPerSecond: 5,
-          requestsPerDay: 5000,
-        },
-      };
-
-      const client = new HttpClient(config);
-      const status = client.getRateLimitStatus();
-
-      expect(status?.secondLimit).toBe(5);
-      expect(status?.dayLimit).toBe(5000);
+      await client.get("/search/countries", { unused: undefined });
+      expect(mockFetch.mock.calls[0][0]).toBe("https://api.setlist.fm/rest/1.0/search/countries");
     });
   });
 
-  describe("HttpClient GET method and Error Handling - Full Coverage", () => {
-    it("should handle successful GET request without rate limiting", async () => {
-      mockGet.mockResolvedValue({ data: { success: true } });
+  describe("Redirect Safety", () => {
+    it("should follow same-origin redirects and block cross-origin redirects", async () => {
+      const mockFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/artist/canonical" },
+          }),
+        )
+        .mockResolvedValueOnce(createJsonResponse({ name: "Canonical" }));
 
-      const client = new HttpClient(createTestConfig());
-      const result = await client.get("/test");
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
 
-      expect(result).toEqual({ success: true });
-      expect(mockGet).toHaveBeenCalledWith("/test", {});
+      const data = await client.get<{ name: string }>("/artist/alias");
+      expect(data.name).toBe("Canonical");
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(mockFetch.mock.calls[1][0]).toBe("https://api.setlist.fm/rest/1.0/artist/canonical");
+
+      mockFetch.mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://evil.example/capture" },
+        }),
+      );
+
+      await expect(client.get("/artist/evil")).rejects.toThrow(
+        "Cross-origin redirect blocked to prevent API key exposure",
+      );
+      expect(mockFetch).toHaveBeenCalledTimes(3);
     });
 
-    it("should handle successful GET request with parameters", async () => {
-      mockGet.mockResolvedValue({ data: { results: [] } });
+    it("should handle redirects without location, invalid location, and redirect loops", async () => {
+      const mockFetch = vi.fn<typeof fetch>();
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
 
-      const client = new HttpClient(createTestConfig());
-      const params = { page: 1, limit: 10 };
-      const result = await client.get("/search", params);
+      // Redirect without Location header falls through to non-ok error handling
+      mockFetch.mockResolvedValueOnce(new Response("Redirect without location", { status: 302 }));
+      await expect(client.get("/artist/no-loc")).rejects.toThrow(SetlistFMAPIError);
 
-      expect(result).toEqual({ results: [] });
-      expect(mockGet).toHaveBeenCalledWith("/search", { params });
+      // Invalid redirect location
+      mockFetch.mockResolvedValueOnce(
+        new Response(null, {
+          status: 301,
+          headers: { location: "http://[::1" },
+        }),
+      );
+      await expect(client.get("/artist/bad-loc")).rejects.toThrow(
+        "Invalid redirect location header",
+      );
+
+      // Redirect loop exceeding cap (4 consecutive 302s)
+      mockFetch
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/a" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/b" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/c" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/d" },
+          }),
+        );
+      await expect(client.get("/artist/loop")).rejects.toThrow("Too many redirects");
+    });
+  });
+
+  describe("Error Mapping, Payloads & Cancellation", () => {
+    it("should map HTTP error codes and parse Setlist.fm message/error/status/text payloads", async () => {
+      const mockFetch = vi.fn<typeof fetch>();
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
+
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ code: 404, status: "Not Found", message: "not found" }, 404),
+      );
+      await expect(client.get("/artist/123")).rejects.toBeInstanceOf(NotFoundError);
+
+      mockFetch.mockResolvedValueOnce(createJsonResponse({ error: "Invalid key" }, 401));
+      await expect(client.get("/artist/123")).rejects.toBeInstanceOf(AuthenticationError);
+
+      mockFetch.mockResolvedValueOnce(createJsonResponse({ status: "Forbidden" }, 403));
+      const forbiddenErr = (await client.get("/artist/123").catch((e) => e)) as AuthenticationError;
+      expect(forbiddenErr).toBeInstanceOf(AuthenticationError);
+      expect(forbiddenErr.statusCode).toBe(403);
+      expect(forbiddenErr.message).toBe("Forbidden");
+
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ message: "Too many" }, 429, { "retry-after": "2" }),
+      );
+      const rateErr = (await client.get("/search/artists").catch((e) => e)) as RateLimitError;
+      expect(rateErr).toBeInstanceOf(RateLimitError);
+      expect(rateErr.retryAfter).toBe(2000);
+
+      const futureDate = new Date(Date.now() + 5000).toUTCString();
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ message: "Too many" }, 429, { "retry-after": futureDate }),
+      );
+      const dateRateErr = (await client.get("/search/artists").catch((e) => e)) as RateLimitError;
+      expect(dateRateErr).toBeInstanceOf(RateLimitError);
+      expect(dateRateErr.retryAfter).toBeGreaterThanOrEqual(0);
+
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ message: "Too many" }, 429, { "retry-after": "invalid" }),
+      );
+      const invalidRateErr = (await client
+        .get("/search/artists")
+        .catch((e) => e)) as RateLimitError;
+      expect(invalidRateErr.retryAfter).toBeUndefined();
+
+      mockFetch.mockResolvedValueOnce(
+        new Response("Gateway down", { status: 502, statusText: "Bad Gateway" }),
+      );
+      const serverErr = (await client.get("/search/artists").catch((e) => e)) as ServerError;
+      expect(serverErr).toBeInstanceOf(ServerError);
+      expect(serverErr.statusCode).toBe(502);
+      expect(serverErr.message).toBe("Gateway down");
+
+      mockFetch.mockResolvedValueOnce(new Response("", { status: 500, statusText: "" }));
+      const emptyErr = (await client.get("/search/artists").catch((e) => e)) as ServerError;
+      expect(emptyErr).toBeInstanceOf(ServerError);
+      expect(emptyErr.message).toBe("Request failed with status code 500");
     });
 
-    it("should handle successful GET request without parameters", async () => {
-      mockGet.mockResolvedValue({ data: { data: "test" } });
+    it("should reject empty or invalid JSON on 200 responses", async () => {
+      const mockFetch = vi.fn<typeof fetch>();
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
 
-      const client = new HttpClient(createTestConfig());
-      const result = await client.get("/test");
+      mockFetch.mockResolvedValueOnce(new Response("", { status: 200 }));
+      await expect(client.get("/artist/123")).rejects.toThrow("Empty response received from API");
 
-      expect(result).toEqual({ data: "test" });
-      expect(mockGet).toHaveBeenCalledWith("/test", {});
+      mockFetch.mockResolvedValueOnce(new Response("not-json", { status: 200 }));
+      await expect(client.get("/artist/123")).rejects.toThrow(
+        "Invalid JSON response received from API",
+      );
     });
 
-    it("should handle successful GET request with rate limiting and record request", async () => {
-      mockGet.mockResolvedValue({ data: { data: "test" } });
+    it("should handle timeouts, external AbortSignal, and network errors", async () => {
+      const mockFetch = vi.fn<typeof fetch>();
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app",
+        timeout: 30,
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
 
-      const config = {
-        apiKey: "test-key",
-        userAgent: "test-app",
-        rateLimit: {
-          profile: RateLimitProfile.STANDARD,
-        },
-      };
+      // Simulated slow request aborted by client timeout
+      mockFetch.mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      );
+      await expect(client.get("/artist/slow")).rejects.toBeInstanceOf(TimeoutError);
 
-      const client = new HttpClient(config);
-      const rateLimiter = client.getRateLimiter()!;
+      // Already aborted external signal
+      const preAborted = new AbortController();
+      preAborted.abort();
+      mockFetch.mockImplementationOnce((_url, init) => {
+        if (init?.signal?.aborted) {
+          return Promise.reject(new DOMException("Aborted", "AbortError"));
+        }
+        return Promise.resolve(createJsonResponse({}));
+      });
+      await expect(
+        client.get("/artist/aborted", undefined, { signal: preAborted.signal }),
+      ).rejects.toThrow("Request was aborted");
 
-      // Mock the rate limiter methods
-      const waitSpy = vi.spyOn(rateLimiter, "waitForNextSlot").mockResolvedValue(undefined);
-      const recordSpy = vi.spyOn(rateLimiter, "recordRequest").mockImplementation(() => {});
+      // External signal aborted mid-flight
+      const midAbort = new AbortController();
+      mockFetch.mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+            setTimeout(() => midAbort.abort(), 5);
+          }),
+      );
+      await expect(
+        client.get("/artist/mid-abort", undefined, { signal: midAbort.signal, timeout: 5000 }),
+      ).rejects.toThrow("Request was aborted");
 
-      const result = await client.get("/test");
+      // Generic network error & non-Error throw
+      mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
+      await expect(client.get("/artist/net")).rejects.toThrow("fetch failed");
 
-      expect(result).toEqual({ data: "test" });
-      expect(waitSpy).toHaveBeenCalled();
-      expect(recordSpy).toHaveBeenCalled(); // This covers lines 134-138
-      expect(mockGet).toHaveBeenCalledWith("/test", {});
-
-      waitSpy.mockRestore();
-      recordSpy.mockRestore();
-    });
-
-    it("should handle error with response data.error", async () => {
-      const _client = new HttpClient(createTestConfig());
-
-      // Get the error handler that was passed to interceptors.response.use
-      const errorHandler = mockInterceptorsUse.mock.calls[0][1];
-
-      // Simulate axios error with response
-      const axiosError = {
-        response: {
-          status: 404,
-          data: { error: "Resource not found" },
-        },
-        message: "Request failed",
-      };
-
-      expect(() => errorHandler(axiosError)).toThrow(SetlistFMError);
-      try {
-        errorHandler(axiosError);
-      }
-      catch (error: any) {
-        expect(error.message).toBe("Resource not found");
-        expect(error.statusCode).toBe(404);
-      }
-    });
-
-    it("should handle error with response but no data.error (fallback to error.message)", async () => {
-      const _client = new HttpClient(createTestConfig());
-
-      // Get the error handler that was passed to interceptors.response.use
-      const errorHandler = mockInterceptorsUse.mock.calls[0][1];
-
-      // Simulate axios error with response but no data.error
-      const axiosError = {
-        response: {
-          status: 500,
-          data: {},
-        },
-        message: "Internal Server Error",
-      };
-
-      expect(() => errorHandler(axiosError)).toThrow(SetlistFMError);
-      try {
-        errorHandler(axiosError);
-      }
-      catch (error: any) {
-        expect(error.message).toBe("Internal Server Error");
-        expect(error.statusCode).toBe(500);
-      }
-    });
-
-    it("should handle request error (no response received)", async () => {
-      const _client = new HttpClient(createTestConfig());
-
-      // Get the error handler that was passed to interceptors.response.use
-      const errorHandler = mockInterceptorsUse.mock.calls[0][1];
-
-      // Simulate axios timeout error (request made but no response)
-      const axiosError = {
-        request: { timeout: true },
-        message: "timeout of 10000ms exceeded",
-      };
-
-      expect(() => errorHandler(axiosError)).toThrow(SetlistFMError);
-      try {
-        errorHandler(axiosError);
-      }
-      catch (error: any) {
-        expect(error.message).toBe("No response received from API");
-      }
-    });
-
-    it("should handle generic network error", async () => {
-      const _client = new HttpClient(createTestConfig());
-
-      // Get the error handler that was passed to interceptors.response.use
-      const errorHandler = mockInterceptorsUse.mock.calls[0][1];
-
-      // Simulate generic axios error (neither response nor request)
-      const axiosError = {
-        message: "Network Error",
-      };
-
-      expect(() => errorHandler(axiosError)).toThrow(SetlistFMError);
-      try {
-        errorHandler(axiosError);
-      }
-      catch (error: any) {
-        expect(error.message).toBe("Network Error");
-      }
-    });
-
-    it("should configure axios instance correctly with all options", () => {
-      const _client = new HttpClient(createTestConfig({
-        timeout: 5000,
-        language: "es",
-      }));
-
-      // We can't directly test axios.create call params with our current mock setup
-      // But we can test that the client was created successfully
-      expect(_client).toBeInstanceOf(HttpClient);
-    });
-
-    it("should configure axios instance with default timeout when not provided", () => {
-      const _client = new HttpClient(createTestConfig());
-
-      // We can't directly test axios.create call params with our current mock setup
-      // But we can test that the client was created successfully
-      expect(_client).toBeInstanceOf(HttpClient);
+      mockFetch.mockRejectedValueOnce("unknown-failure");
+      await expect(client.get("/artist/unknown")).rejects.toThrow("No response received from API");
     });
   });
 });

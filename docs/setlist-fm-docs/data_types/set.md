@@ -12,7 +12,7 @@ A setlist consists of different (at least one) sets. Sets can either be sets as 
 |--------|------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
 | name   | string                            | The description/name of the set. E.g. "Acoustic set" or "Paul McCartney solo"                                              |
 | encore | number                            | If the set is an encore, this is the number of the encore, starting with 1 for the first encore, 2 for the second, etc.      |
-| song   | array of [song](json_Song.html)   | This set's songs                                                                                                             |
+| song   | array of [song](./song.md)   | This set's songs                                                                                                             |
 
 ## Example
 

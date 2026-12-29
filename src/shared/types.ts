@@ -1,6 +1,6 @@
 /**
  * @file types.ts
- * @description Core type definitions for the setlist.fm API.
+ * @description Canonical core type definitions for the setlist.fm REST API v1.0.
  * @author tkozzer
  * @module types
  */
@@ -36,14 +36,19 @@ export type SetlistId = string;
 export type VersionId = string;
 
 /**
- * Represents coordinates for geographical locations.
+ * Represents geographical coordinates for a city or location.
  */
 export type Coordinates = {
-  /** Latitude in decimal degrees */
+  /** Latitude in decimal degrees (-90 to 90) */
   lat: number;
-  /** Longitude in decimal degrees */
+  /** Longitude in decimal degrees (-180 to 180) */
   long: number;
 };
+
+/**
+ * Alias for {@link Coordinates} matching the setlist.fm API `coords` type name.
+ */
+export type Coords = Coordinates;
 
 /**
  * Represents a country in the setlist.fm API.
@@ -56,20 +61,20 @@ export type Country = {
 };
 
 /**
- * Represents a city in the setlist.fm API.
+ * Represents a city where venues are located (sourced from GeoNames.org).
  */
 export type City = {
-  /** GeoNames identifier */
+  /** Unique GeoNames identifier for the city */
   id: GeoId;
-  /** Name of the city */
+  /** Localized name of the city (e.g., "Munich" or "München") */
   name: string;
-  /** State or province (if applicable) */
+  /** Name of the city's state or province (omitted by the API for some locations) */
   state?: string;
-  /** State code (if applicable) */
+  /** Code of the city's state or province (omitted by the API for some locations) */
   stateCode?: string;
   /** Country information */
   country: Country;
-  /** Geographical coordinates */
+  /** Geographical coordinates of the city center */
   coords: Coordinates;
 };
 
@@ -79,32 +84,32 @@ export type City = {
 export type Artist = {
   /** MusicBrainz identifier */
   mbid: MBID;
-  /** Artist name */
+  /** Artist display name */
   name: string;
-  /** Sort name for the artist (e.g., "Beatles, The" or "Springsteen, Bruce") */
+  /** Sort name for the artist (e.g., "Beatles, The") */
   sortName: string;
-  /** Disambiguation string to distinguish between artists with same names */
+  /** Disambiguation string to distinguish artists with identical names */
   disambiguation?: string;
-  /** URL to the artist's setlists on setlist.fm */
+  /** Attribution URL to the artist's setlists page on setlist.fm */
   url?: string;
 };
 
 /**
- * Represents a venue in the setlist.fm API.
+ * Represents a concert venue in the setlist.fm API.
  */
 export type Venue = {
-  /** Venue identifier */
+  /** Unique venue identifier */
   id: VenueId;
   /** Venue name */
   name: string;
-  /** City where the venue is located */
-  city: City;
-  /** URL to setlist.fm page */
-  url?: string;
+  /** City where the venue is located (omitted if unavailable) */
+  city?: City;
+  /** Attribution URL to the venue page on setlist.fm */
+  url: string;
 };
 
 /**
- * Represents a tour in the setlist.fm API.
+ * Represents a tour a setlist was part of.
  */
 export type Tour = {
   /** Tour name */
@@ -112,83 +117,83 @@ export type Tour = {
 };
 
 /**
- * Represents a song in a setlist.
+ * Represents a song performed in a setlist.
  */
 export type Song = {
-  /** Song name */
+  /** Song title */
   name: string;
-  /** Artist who originally performed the song (for covers) */
+  /** Guest artist that joined the stage for this song */
+  with?: Artist;
+  /** Original artist if this song is a cover */
   cover?: Artist;
-  /** Additional info about the song */
+  /** Additional performance info (e.g., segue marker, debut, acoustic) */
   info?: string;
-  /** Whether this is a tape/recording */
+  /** Whether the song was played from tape rather than performed live */
   tape?: boolean;
 };
 
 /**
- * Represents a set in a setlist (e.g., main set, encore).
+ * Represents a set within a setlist (e.g., main set or encore).
  */
 export type Set = {
-  /** Name of the set (e.g., "Encore", "Set 1") */
+  /** Optional name or description of the set */
   name?: string;
-  /** Songs in this set */
+  /** Encore number starting at 1, if this set is an encore */
+  encore?: number;
+  /** Songs performed in this set */
   song: Song[];
-  /** Whether this is an encore */
-  encore?: boolean;
 };
 
 /**
- * Represents a complete setlist.
+ * Represents a complete setlist from the setlist.fm API.
  */
 export type Setlist = {
-  /** Setlist identifier */
+  /** Unique setlist identifier */
   id: SetlistId;
-  /** Version identifier */
+  /** Unique version identifier for this revision */
   versionId: VersionId;
-  /** Date of the event (YYYY-MM-DD format) */
+  /** Concert date in `dd-MM-yyyy` format */
   eventDate: string;
-  /** Last update timestamp */
+  /** Last update timestamp in `yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ` format */
   lastUpdated: string;
   /** Artist who performed */
   artist: Artist;
-  /** Venue where the performance took place */
+  /** Venue where the concert took place */
   venue: Venue;
   /** Tour information (if applicable) */
   tour?: Tour;
-  /** Sets in the setlist */
+  /** Sets container wrapping the array of sets */
   sets: {
-    /** Array of sets */
+    /** Array of sets performed */
     set: Set[];
   };
-  /** Additional info about the setlist */
+  /** Additional concert notes */
   info?: string;
-  /** URL to setlist.fm page */
-  url?: string;
+  /** Attribution URL on setlist.fm */
+  url: string;
 };
 
 /**
- * Represents a setlist.fm user.
+ * Represents a setlist.fm user returned by `GET /1.0/user/{userId}`.
  */
 export type User = {
-  /** User identifier */
+  /** Unique user identifier */
   userId: UserId;
-  /** Username */
-  username: string;
-  /** Full name */
+  /** User's full name */
   fullname?: string;
-  /** Last FM username */
+  /** Last.fm profile URL or username */
   lastFm?: string;
-  /** MySpace username */
+  /** MySpace profile URL or username */
   mySpace?: string;
-  /** Twitter username */
+  /** Twitter profile URL or handle */
   twitter?: string;
-  /** Flickr username */
+  /** Flickr profile URL or username */
   flickr?: string;
-  /** Website URL */
+  /** Personal website URL */
   website?: string;
-  /** About text */
+  /** Profile biography / about text */
   about?: string;
-  /** URL to setlist.fm page */
+  /** URL to the user's profile on setlist.fm */
   url?: string;
 };
 
@@ -201,15 +206,23 @@ export type PaginationParams = {
 };
 
 /**
- * Represents a paginated response from the API.
+ * Common pagination metadata fields included on paginated setlist.fm responses.
  */
-export type PaginatedResponse<T> = {
-  /** Current page number */
+export type PaginationMetadata = {
+  /** Current page number (1-based) */
   page: number;
-  /** Total number of items */
+  /** Total number of matching items */
   total: number;
-  /** Items per page */
+  /** Number of items returned per page */
   itemsPerPage: number;
+  /** Optional response resource type discriminator returned by the API */
+  type?: string;
+};
+
+/**
+ * Generic paginated response wrapper.
+ */
+export type PaginatedResponse<T> = PaginationMetadata & {
   /** The data items */
   data: T;
 };
