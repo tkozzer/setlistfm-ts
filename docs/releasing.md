@@ -85,7 +85,7 @@ In **Settings -> Rules -> Rulesets** (target branch `main`):
   - `Release Branch & Version Guard`
   - `Quality & Offline Gate`
   - `Compatibility (22 on ubuntu-latest)`
-  - `Compatibility (24 on macos-latest)`
+  - `Compatibility (24 on macos-26-intel)`
   - `Compatibility (24 on windows-latest)`
 - Note: Use **Create a merge commit** or **Squash and merge** for `preview -> main` so `merge_commit_sha` matches `github.sha` on `main`.
 

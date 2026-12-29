@@ -449,6 +449,7 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
       );
       expect(ciYaml).toContain("persist-credentials: false");
       expect(ciYaml).toContain("github.base_ref == 'main'");
+      expect(ciYaml).toContain("os: macos-26-intel");
 
       // Every GitHub Action in ci.yml and release.yml must be pinned to a 40-char commit SHA
       for (const yaml of [ciYaml, releaseYaml]) {
