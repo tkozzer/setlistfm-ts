@@ -62,8 +62,10 @@ setlistfm-ts/
 
 - Strict TypeScript (`vp check`, `pnpm type-check`, and `pnpm type-check:publish`), avoid `any` in production code.
 - Import test APIs from `"vite-plus/test"` (never `"vitest"` directly).
-- Prefer `type` over `interface`, double quotes, 2-space indentation, semicolons, named exports, and JSDoc on exported files/functions/types.
-- Maintain one home per fact in documentation (`README.md` minimal; details in `docs/api-reference.md`, `docs/guides.md`, `docs/releasing.md`, `CONTRIBUTING.md`, `examples/README.md`).
+- Prefer `type` over `interface`, double quotes, 2-space indentation, semicolons, and named exports.
+- Start TypeScript source files with concise file-header JSDoc (`@file`, `@description`, `@author`, `@module`), add JSDoc on exported APIs/types (documenting actual thrown SDK error classes), and keep inline comments focused on _why_ rather than _what_.
+- Maintain one home per fact in documentation (`README.md` minimal; details in `docs/api-reference.md`, `docs/guides.md`, `docs/releasing.md`, `CONTRIBUTING.md`, `examples/README.md`). Use real `"setlistfm-ts"` imports, valid relative links, `oxlint-disable` (never `eslint-disable`), and avoid referencing removed tools (`axios`, `zod`, `dotenv`, `tsx`, `rollup`, `eslint`).
+- Use Conventional Commits (`<type>(<scope>): <imperative summary>`, max 72 chars; plain Markdown, `BREAKING CHANGE:` when applicable).
 - Percent-encode all path parameters with `encodeURIComponent` and serialize query parameters via `URLSearchParams`.
 - Never expose real API keys or run live Setlist.fm API calls in automated tests; all test runs enforce `tests/setup/offlineGuard.ts`.
 
