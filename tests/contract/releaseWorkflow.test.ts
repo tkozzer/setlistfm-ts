@@ -424,12 +424,23 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
       const releaseYaml = readFileSync(resolve(".github/workflows/release.yml"), "utf-8");
       const dependabotYaml = readFileSync(resolve(".github/dependabot.yml"), "utf-8");
 
-      // CI runs on PRs to preview/main (no duplicate push triggers) and pins setup-vp
+      // CI runs on PRs to preview/main (no duplicate push triggers) and SHA-pins all actions
       expect(ciYaml).toContain("branches: [preview, main]");
       expect(ciYaml).not.toMatch(/^\s*push:/m);
-      expect(ciYaml).toContain("voidzero-dev/setup-vp@v1.23.3");
+      expect(ciYaml).toContain(
+        "voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3",
+      );
       expect(ciYaml).toContain("persist-credentials: false");
       expect(ciYaml).toContain("github.base_ref == 'main'");
+
+      // Every GitHub Action in ci.yml and release.yml must be pinned to a 40-char commit SHA
+      for (const yaml of [ciYaml, releaseYaml]) {
+        const usesMatches = [...yaml.matchAll(/uses:\s*([^\s#]+)/g)];
+        expect(usesMatches.length).toBeGreaterThan(0);
+        for (const match of usesMatches) {
+          expect(match[1]).toMatch(/^[^@]+@[0-9a-f]{40}$/);
+        }
+      }
 
       // Release runs on main push (verified merged preview -> main PR) + safe dry_run default
       expect(releaseYaml).toContain("branches: [main]");
@@ -439,9 +450,13 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
       expect(releaseYaml).toContain("cancel-in-progress: false");
       expect(releaseYaml).toContain("environment: npm");
       expect(releaseYaml).toContain("id-token: write");
+      expect(releaseYaml).toContain("sha256sum -c -");
       expect(releaseYaml).toContain(
-        "pnpm publish --access public --provenance --no-git-checks --ignore-scripts",
+        'npm publish "./release-artifact/$TARBALL_NAME" --access public --provenance --ignore-scripts',
       );
+      // Keep third-party setup actions completely out of the OIDC-enabled publish job
+      const publishSection = releaseYaml.slice(releaseYaml.indexOf("\n  publish:\n"));
+      expect(publishSection).not.toContain("voidzero-dev/setup-vp");
       expect(releaseYaml).not.toContain("NPM_TOKEN");
       expect(releaseYaml).not.toContain("NODE_AUTH_TOKEN");
       expect(releaseYaml).not.toContain("SETLISTFM_API_KEY");

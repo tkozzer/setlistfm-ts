@@ -406,6 +406,87 @@ describe("Rate Limiter", () => {
 
         vi.useRealTimers();
       });
+
+      it("should reject pre-aborted callers immediately without consuming a slot", async () => {
+        const limiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 1,
+        });
+
+        const preAbortedError = new AbortController();
+        preAbortedError.abort(new Error("caller canceled"));
+        await expect(limiter.waitForNextSlot(preAbortedError.signal)).rejects.toThrow(
+          "caller canceled",
+        );
+
+        const preAbortedString = new AbortController();
+        preAbortedString.abort("custom string reason");
+        await expect(limiter.waitForNextSlot(preAbortedString.signal)).rejects.toThrow(
+          "custom string reason",
+        );
+
+        const preAbortedDefault = new AbortController();
+        preAbortedDefault.abort("");
+        await expect(limiter.waitForNextSlot(preAbortedDefault.signal)).rejects.toThrow(
+          "The operation was aborted",
+        );
+
+        // Zero slots consumed; next request still proceeds immediately
+        expect(limiter.getStatus().requestsThisSecond).toBe(0);
+        expect(limiter.canMakeRequest()).toBe(true);
+      });
+
+      it("should promptly remove aborted queued requests without consuming a slot or delaying later callers", async () => {
+        vi.useFakeTimers();
+
+        const limiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 1,
+          requestsPerDay: 1,
+          maxQueueSize: 2,
+        });
+
+        // Exhaust daily quota (next slot would be ~24h away)
+        limiter.recordRequest();
+
+        const cancelFirst = new AbortController();
+        const firstPromise = limiter.waitForNextSlot(cancelFirst.signal);
+        expect(limiter.getStatus().queueSize).toBe(1);
+
+        // Aborting immediately rejects without waiting for next UTC day and clears idle timer
+        cancelFirst.abort(new Error("stop waiting"));
+        await expect(firstPromise).rejects.toThrow("stop waiting");
+        expect(limiter.getStatus().queueSize).toBe(0);
+
+        // Now verify a second-limited queue with two callers: aborting the first frees both queue slot & window slot
+        const secondLimiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 1,
+          maxQueueSize: 1,
+        });
+        secondLimiter.recordRequest();
+
+        const abortQueued = new AbortController();
+        const canceledPromise = secondLimiter.waitForNextSlot(abortQueued.signal);
+        expect(secondLimiter.getStatus().queueSize).toBe(1);
+
+        abortQueued.abort();
+        await expect(canceledPromise).rejects.toThrow();
+        expect(secondLimiter.getStatus().queueSize).toBe(0);
+
+        // Because the canceled entry was removed, a new caller fits in maxQueueSize=1 and takes the very next window
+        let nextResolved = false;
+        const nextPromise = secondLimiter.waitForNextSlot().then(() => {
+          nextResolved = true;
+        });
+
+        await vi.advanceTimersByTimeAsync(1000);
+        await nextPromise;
+        expect(nextResolved).toBe(true);
+        expect(secondLimiter.getStatus().requestsThisSecond).toBe(1);
+
+        vi.useRealTimers();
+      });
     });
 
     describe("Time Window Updates", () => {

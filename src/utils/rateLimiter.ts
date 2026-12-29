@@ -38,6 +38,16 @@ export type RateLimitConfig = {
 };
 
 /**
+ * Queued request entry awaiting a rate-limit slot.
+ */
+type QueuedRequest = {
+  /** Releases the caller once a slot is reserved */
+  resolve: () => void;
+  /** Detaches any abort listener registered for this entry */
+  cleanup: () => void;
+};
+
+/**
  * Rate limit state tracking.
  */
 type RateLimitState = {
@@ -50,7 +60,7 @@ type RateLimitState = {
   /** Timestamp index of current day window */
   currentDayWindow: number;
   /** Queue of pending requests */
-  requestQueue: Array<() => void>;
+  requestQueue: Array<QueuedRequest>;
   /** Whether currently processing queue */
   processingQueue: boolean;
 };
@@ -79,6 +89,25 @@ export type RateLimitStatus = {
 
 const MS_PER_SECOND = 1000;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+/**
+ * Normalizes an aborted `AbortSignal` reason into an `Error` instance.
+ *
+ * @param {AbortSignal} signal - Aborted signal.
+ * @returns {Error} Abort error instance.
+ */
+function createAbortError(signal: AbortSignal): Error {
+  if (signal.reason instanceof Error) {
+    return signal.reason;
+  }
+
+  return new DOMException(
+    typeof signal.reason === "string" && signal.reason.length > 0
+      ? signal.reason
+      : "The operation was aborted",
+    "AbortError",
+  );
+}
 
 /**
  * Gets the predefined rate limit settings for a profile.
@@ -129,6 +158,8 @@ export class RateLimiter {
     >;
 
   private readonly state: RateLimitState;
+  private queueTimer?: ReturnType<typeof setTimeout>;
+  private wakeQueue?: () => void;
 
   constructor(config: RateLimitConfig) {
     const profileSettings = getProfileSettings(config.profile);
@@ -209,9 +240,18 @@ export class RateLimiter {
   /**
    * Waits for the next available request slot and atomically reserves it.
    *
+   * When an optional `AbortSignal` is provided, pre-aborted callers reject
+   * immediately without reserving a slot, and queued callers are removed
+   * promptly on abort without consuming a slot or delaying later requests.
+   *
+   * @param {AbortSignal} [signal] - Optional signal to cancel waiting for a slot.
    * @returns {Promise<void>} Promise that resolves once a slot has been reserved.
    */
-  async waitForNextSlot(): Promise<void> {
+  async waitForNextSlot(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      throw createAbortError(signal);
+    }
+
     if (this.config.profile === RateLimitProfile.DISABLED) {
       return;
     }
@@ -235,7 +275,43 @@ export class RateLimiter {
         return;
       }
 
-      this.state.requestQueue.push(resolve);
+      let settled = false;
+      const entry: QueuedRequest = {
+        resolve: () => {
+          settled = true;
+          resolve();
+        },
+        cleanup: () => {
+          if (signal) {
+            signal.removeEventListener("abort", onAbort);
+          }
+        },
+      };
+
+      const onAbort = (): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        entry.cleanup();
+
+        const index = this.state.requestQueue.indexOf(entry);
+        if (index !== -1) {
+          this.state.requestQueue.splice(index, 1);
+        }
+
+        if (this.state.requestQueue.length === 0) {
+          this.cancelQueueSleep();
+        }
+
+        reject(createAbortError(signal!));
+      };
+
+      if (signal) {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+
+      this.state.requestQueue.push(entry);
       void this.processQueue();
     });
   }
@@ -339,6 +415,43 @@ export class RateLimiter {
   }
 
   /**
+   * Cancels any pending queue sleep timer so an emptied queue releases timers immediately.
+   */
+  private cancelQueueSleep(): void {
+    if (this.queueTimer !== undefined) {
+      clearTimeout(this.queueTimer);
+      this.queueTimer = undefined;
+    }
+    if (this.wakeQueue) {
+      const wake = this.wakeQueue;
+      this.wakeQueue = undefined;
+      wake();
+    }
+  }
+
+  /**
+   * Sleeps until the next rate-limit window or until woken early when the queue empties.
+   *
+   * @param {number} waitMs - Milliseconds to wait.
+   * @returns {Promise<void>} Resolves when the timer elapses or is canceled.
+   */
+  private sleepForQueue(waitMs: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const wake = (): void => {
+        if (this.queueTimer !== undefined) {
+          clearTimeout(this.queueTimer);
+          this.queueTimer = undefined;
+        }
+        this.wakeQueue = undefined;
+        resolve();
+      };
+
+      this.wakeQueue = wake;
+      this.queueTimer = setTimeout(wake, waitMs);
+    });
+  }
+
+  /**
    * Processes queued callers FIFO, atomically reserving a slot before releasing each caller.
    */
   private async processQueue(): Promise<void> {
@@ -351,17 +464,19 @@ export class RateLimiter {
     try {
       while (this.state.requestQueue.length > 0) {
         if (this.canMakeRequest()) {
-          const resolve = this.state.requestQueue.shift();
-          if (resolve) {
+          const entry = this.state.requestQueue.shift();
+          if (entry) {
+            entry.cleanup();
             this.recordRequest();
-            resolve();
+            entry.resolve();
           }
         } else {
           const waitMs = Math.max(1, this.getRetryAfter());
-          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          await this.sleepForQueue(waitMs);
         }
       }
     } finally {
+      this.cancelQueueSleep();
       this.state.processingQueue = false;
     }
   }

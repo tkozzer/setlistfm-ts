@@ -308,6 +308,37 @@ describe("Offline-First Guard & Deterministic Synthetic Regressions", () => {
       }));
       await expect(client.searchCountries()).rejects.toThrow("Too many redirects");
 
+      // Streaming 302 body is canceled promptly so redirect connections are not leaked
+      let redirectClosed = false;
+      let streamedRedirectOnce = false;
+      const redirectClosedPromise = new Promise<void>((resolve) => {
+        fixtureServer.setRawHandler((req, res) => {
+          if (!streamedRedirectOnce) {
+            streamedRedirectOnce = true;
+            res.writeHead(302, {
+              location: "/rest/1.0/search/countries",
+              "content-type": "text/plain",
+            });
+            res.write("streaming-redirect-chunk");
+            req.on("close", () => {
+              redirectClosed = true;
+              resolve();
+            });
+            // Keep response open until client cancels body
+            return;
+          }
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(
+            JSON.stringify({ type: "countries", itemsPerPage: 2, page: 1, total: 0, country: [] }),
+          );
+        });
+      });
+
+      const streamedResult = await client.searchCountries();
+      expect(streamedResult.country).toEqual([]);
+      await redirectClosedPromise;
+      expect(redirectClosed).toBe(true);
+
       // Caller-provided AbortSignal cancels request
       fixtureServer.reset();
       const abortController = new AbortController();

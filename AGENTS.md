@@ -16,8 +16,8 @@ Guidance for AI agents working with **setlistfm-ts** — a zero-dependency, type
 
 - **Strict flow (`dev -> preview -> main`)**:
   - Feature / `dev` changes PR into `preview` (fast single-runner offline CI gate).
-  - Only reviewed, same-repo `preview -> main` PRs may target `main` (full release PR guard, audit, and cross-OS matrix).
-  - Never push directly to `preview` or `main`, never open `dev -> main` PRs, and never bump release versions or trigger npm publishing unless explicitly approved by the maintainer.
+  - Only reviewed, same-repo `preview -> main` PRs may target `main` (full release PR guard, audit, cross-OS matrix, plus **both distinct Codex Code Review and Codex Security Review** on the exact candidate SHA).
+  - Never push directly to `preview` or `main`, never open `dev -> main` PRs, never merge `preview -> main` before CI + both Codex reviews + live smoke + human approval pass, and never bump release versions or trigger npm publishing unless explicitly approved by the maintainer.
 - **Merged-PR OIDC release**: `.github/workflows/release.yml` runs on `main` pushes, fails closed via `.github/scripts/releaseGuard.mjs` unless the exact commit SHA is the merge commit of a merged same-repo `preview -> main` PR with an unpublished bumped SemVer, and publishes via npm Trusted Publishing (OIDC) behind the protected `npm` GitHub Environment.
 
 ## Project Structure

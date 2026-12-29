@@ -280,6 +280,71 @@ describe("HTTP Client (native fetch)", () => {
         );
       await expect(client.get("/artist/loop")).rejects.toThrow("Too many redirects");
     });
+
+    it("should cancel discarded redirect response bodies across follow and error paths", async () => {
+      const cancelReasons: Array<string> = [];
+      const createTrackableRedirect = (
+        label: string,
+        location: string,
+        failCancel = false,
+      ): Response => {
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(`redirect-body-${label}`));
+          },
+          cancel() {
+            cancelReasons.push(label);
+            if (failCancel) {
+              return Promise.reject(new Error("cancel failed"));
+            }
+            return Promise.resolve();
+          },
+        });
+        return new Response(stream, {
+          status: 302,
+          headers: { location },
+        });
+      };
+
+      const mockFetch = vi
+        .fn<typeof fetch>()
+        // Same-origin redirect with body that rejects on cancel (should still follow cleanly)
+        .mockResolvedValueOnce(
+          createTrackableRedirect("same-origin", "/rest/1.0/artist/final", true),
+        )
+        .mockResolvedValueOnce(createJsonResponse({ ok: true }))
+        // Cross-origin redirect with body
+        .mockResolvedValueOnce(createTrackableRedirect("cross-origin", "https://evil.example/leak"))
+        // Invalid redirect location with body
+        .mockResolvedValueOnce(createTrackableRedirect("invalid-loc", "http://[::1"))
+        // Too many redirects with body
+        .mockResolvedValueOnce(createTrackableRedirect("loop-1", "/rest/1.0/r1"))
+        .mockResolvedValueOnce(createTrackableRedirect("loop-2", "/rest/1.0/r2"))
+        .mockResolvedValueOnce(createTrackableRedirect("loop-3", "/rest/1.0/r3"))
+        .mockResolvedValueOnce(createTrackableRedirect("loop-4", "/rest/1.0/r4"));
+
+      const client = new HttpClient({
+        apiKey: "secret-key",
+        userAgent: "my-app",
+        rateLimit: { profile: RateLimitProfile.DISABLED },
+        fetch: mockFetch,
+      });
+
+      await expect(client.get<{ ok: boolean }>("/artist/start")).resolves.toEqual({ ok: true });
+      await expect(client.get("/artist/cross")).rejects.toThrow("Cross-origin redirect blocked");
+      await expect(client.get("/artist/bad")).rejects.toThrow("Invalid redirect location header");
+      await expect(client.get("/artist/loop")).rejects.toThrow("Too many redirects");
+
+      expect(cancelReasons).toEqual([
+        "same-origin",
+        "cross-origin",
+        "invalid-loc",
+        "loop-1",
+        "loop-2",
+        "loop-3",
+        "loop-4",
+      ]);
+    });
   });
 
   describe("Error Mapping, Payloads & Cancellation", () => {
@@ -380,18 +445,14 @@ describe("HTTP Client (native fetch)", () => {
       );
       await expect(client.get("/artist/slow")).rejects.toBeInstanceOf(TimeoutError);
 
-      // Already aborted external signal
+      // Already aborted external signal rejects before touching fetch or rate limiter
       const preAborted = new AbortController();
       preAborted.abort();
-      mockFetch.mockImplementationOnce((_url, init) => {
-        if (init?.signal?.aborted) {
-          return Promise.reject(new DOMException("Aborted", "AbortError"));
-        }
-        return Promise.resolve(createJsonResponse({}));
-      });
+      const callsBeforePreAbort = mockFetch.mock.calls.length;
       await expect(
         client.get("/artist/aborted", undefined, { signal: preAborted.signal }),
       ).rejects.toThrow("Request was aborted");
+      expect(mockFetch).toHaveBeenCalledTimes(callsBeforePreAbort);
 
       // External signal aborted mid-flight
       const midAbort = new AbortController();
@@ -414,6 +475,47 @@ describe("HTTP Client (native fetch)", () => {
 
       mockFetch.mockRejectedValueOnce("unknown-failure");
       await expect(client.get("/artist/unknown")).rejects.toThrow("No response received from API");
+    });
+
+    it("should reject immediately when aborted while queued in the rate limiter without wasting a slot", async () => {
+      vi.useFakeTimers();
+      try {
+        const mockFetch = vi
+          .fn<typeof fetch>()
+          .mockImplementation(() => Promise.resolve(createJsonResponse({ ok: true })));
+        const client = new HttpClient({
+          apiKey: "secret-key",
+          userAgent: "my-app",
+          rateLimit: {
+            profile: RateLimitProfile.STANDARD,
+            requestsPerSecond: 1,
+            requestsPerDay: 10,
+          },
+          fetch: mockFetch,
+        });
+
+        // Consume the single slot in the current second
+        await client.get("/artist/1");
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+
+        // Queue a request and abort it before the next window opens
+        const controller = new AbortController();
+        const canceled = client.get("/artist/2", undefined, { signal: controller.signal });
+        expect(client.getRateLimitStatus().queueSize).toBe(1);
+
+        controller.abort();
+        await expect(canceled).rejects.toThrow("Request was aborted");
+        expect(client.getRateLimitStatus().queueSize).toBe(0);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+
+        // A subsequent request takes the very next window without delay from the canceled request
+        const nextPromise = client.get<{ ok: boolean }>("/artist/3");
+        await vi.advanceTimersByTimeAsync(1000);
+        await expect(nextPromise).resolves.toEqual({ ok: true });
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

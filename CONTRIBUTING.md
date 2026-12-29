@@ -10,7 +10,7 @@ Thanks for contributing to **setlistfm-ts**, a zero-dependency TypeScript client
 ## Branch Lifecycle (`dev -> preview -> main`)
 
 1. **Feature / `dev` work -> PR to `preview`:** Develop on `dev` or short-lived feature branches and open a PR into `preview`. CI runs the single fast offline gate (`Quality & Offline Gate`) using synthetic fixtures with zero external network calls.
-2. **Release candidate -> PR from `preview` to `main`:** Only reviewed, same-repo `preview -> main` PRs with an explicit version bump may target `main`. CI enforces `Release Branch & Version Guard`, `Quality & Offline Gate` (with dependency audit), and the cross-OS compatibility matrix.
+2. **Release candidate -> PR from `preview` to `main`:** Only reviewed, same-repo `preview -> main` PRs with an explicit version bump may target `main`. Release PRs must pass CI (`Release Branch & Version Guard`, `Quality & Offline Gate` with dependency audit, and the cross-OS compatibility matrix), **both distinct Codex Code Review (`@codex review`) and Codex Security Review (`@codex security review`) on the exact candidate SHA**, the authorized live smoke gate, and maintainer approval.
 3. **No direct pushes or shortcuts:** Direct pushes to `preview` or `main` and direct `dev -> main` PRs are blocked by branch rulesets and workflow guards. Merging an approved `preview -> main` PR triggers the gated OIDC release workflow ([`docs/releasing.md`](./docs/releasing.md)).
 
 ## Getting Started

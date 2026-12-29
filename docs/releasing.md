@@ -10,7 +10,7 @@ This project uses the simple **`dev -> preview -> main`** branch lifecycle and *
 | --- | --- | --- | --- |
 | PR `dev` or `feat/*` -> `preview` | **1 job:** `Quality & Offline Gate` (Ubuntu Node 24) | Does not run | Fast feedback (`vp check`, `tsc`, offline coverage, `build:verify`); no macOS/Windows matrix |
 | PR `dev` / `feat/*` / fork -> `main` | **`Release Branch & Version Guard` FAILS CLOSED** | Does not run | Immediately blocks illegal PRs without wasting matrix runner minutes |
-| PR `preview` -> `main` (same repo) | **5 jobs:** Guard -> Quality (+ `pnpm audit`) -> 3-leg OS/Node matrix (Ubuntu 22, macOS 24, Windows 24) | Does not run | Full release verification before merge |
+| PR `preview` -> `main` (same repo) | **5 jobs:** Guard -> Quality (+ `pnpm audit`) -> 3-leg OS/Node matrix (Ubuntu 22, macOS 24, Windows 24) | Does not run | Full release verification plus distinct **Codex Code Review** and **Codex Security Review** on exact candidate SHA before merge |
 | Closed / unmerged PR to `main` | Does not run | Does not run | Unmerged closures never trigger release |
 | Direct push to `preview` or `main` | Blocked by branch ruleset | **FAILS CLOSED** (`releaseGuard.mjs` finds no merged `preview -> main` PR for `github.sha`) | Even a ruleset bypass cannot publish |
 | Successful merged `preview -> main` PR on `main` | Does not re-run (avoids duplicate matrix) | **`verify` -> protected `npm` approval -> `publish` (OIDC)** | Verifies exact `merge_commit_sha`, bumped unpublished SemVer, offline gate, then publishes via OIDC |
@@ -89,12 +89,28 @@ In **Settings -> Rules -> Rulesets** (target branch `main`):
   - `Compatibility (24 on windows-latest)`
 - Note: Use **Create a merge commit** or **Squash and merge** for `preview -> main` so `merge_commit_sha` matches `github.sha` on `main`.
 
-### D. Protected GitHub Environment — `npm`
+### D. Mandatory Distinct Codex Code Review & Codex Security Review (`preview -> main`)
+
+Every `preview -> main` release PR must pass **two distinct official Codex reviews** (`chatgpt-codex-connector`) on the **exact candidate commit SHA** before human approval and merge:
+
+1. **Codex Code Review** — triggered automatically on PR open or manually via `@codex review`.
+2. **Codex Security Review** — triggered separately via `@codex security review` (never substituted by generic lint/audit or combined into Code Review).
+
+**Freshness & remediation rules:**
+- Verify in the PR's `chatgpt-codex-connector` summary (`codex-review-state:v1`) that **both** `code_review` and `security_review` report `status: "completed"`, `commit_sha` matching the exact candidate PR HEAD SHA, and `has_unresolved_findings: false`.
+- Address every actionable finding via the normal `dev -> preview` PR flow (never direct pushes to `preview` or `main`), re-run affected CI checks, and re-request **both** `@codex review` and `@codex security review` on the updated candidate SHA until both complete cleanly.
+- Never fake approval, substitute generic lint/`pnpm audit`, or bypass review if unavailable; stop and record the blocker instead.
+
+**Proposed Enforcement Options (for Maintainer Approval — Zero Expanded Access):**
+- **Option 1 (Native Codex Merge Gate + Ruleset):** Enable Codex's native merge gate in [Codex Cloud Settings](https://chatgpt.com/codex/cloud/settings/general) (for both code review and security review check runs) and add the emitted check run names to the `main` Branch Ruleset required status checks.
+- **Option 2 (Read-Only CI Gate in `releaseGuard.mjs`):** Add a dedicated `Codex Review Gates` job on `preview -> main` PRs (using only `pull-requests: read` via the default `GITHUB_TOKEN`, no secrets or write permissions) that parses the PR's `chatgpt-codex-connector[bot]` `codex-review-state:v1` state and fails closed unless both `code_review` and `security_review` are `completed` on the exact `github.event.pull_request.head.sha` with `has_unresolved_findings: false`, then require `Codex Review Gates` in the `main` Branch Ruleset.
+
+### E. Protected GitHub Environment — `npm`
 In **Settings -> Environments**, create an environment named **`npm`**:
 - Enable **Required reviewers** and add `@tkozzer`.
 - Set **Deployment branches and tags** to **Selected branches and tags** -> **`main`** only.
 
-### E. npmjs.com Trusted Publishing (OIDC)
+### F. npmjs.com Trusted Publishing (OIDC)
 In `https://www.npmjs.com/package/setlistfm-ts/access` -> **Trusted Publishers -> GitHub Actions**, add:
 - **Organization / user:** `tkozzer`
 - **Repository:** `setlistfm-ts` (matches `package.json` `repository.url`: `git+https://github.com/tkozzer/setlistfm-ts.git`)
@@ -104,8 +120,8 @@ In `https://www.npmjs.com/package/setlistfm-ts/access` -> **Trusted Publishers -
 Delete any unused legacy `OPENAI_API_KEY`, `PAT_TOKEN`, or static `NPM_TOKEN` repository secrets once Trusted Publishing is active.
 
 > [!IMPORTANT]
-> **Always publish with `pnpm publish` (never raw `npm publish`).**
-> `package.json` uses pnpm's `"catalog:"` protocol in `devDependencies`. `pnpm publish` resolves `"catalog:"` entries to concrete versions in the published tarball, whereas raw `npm publish` packs literal `"catalog:"` strings.
+> **Always pack with `pnpm pack` before publishing (never pack with raw `npm pack` / `npm publish` directly from the repo directory).**
+> `package.json` uses pnpm's `"catalog:"` protocol in `devDependencies`. In [`.github/workflows/release.yml`](../.github/workflows/release.yml), the unprivileged `verify` job packs the resolved tarball via `pnpm pack --config.ignore-scripts=true` and records its SHA-256 digest; the OIDC-enabled `publish` job uses only SHA-pinned official GitHub `actions/*` (`download-artifact` + `setup-node`), verifies the tarball SHA-256 and resolved `package.json`, and publishes the immutable `.tgz` via `npm publish <tarball> --access public --provenance --ignore-scripts`.
 
 ---
 
@@ -128,9 +144,9 @@ pnpm pack --dry-run --config.ignore-scripts=true
 1. Merge reviewed work from `dev` (or feature branches) into `preview` via PR (`Quality & Offline Gate` green).
 2. On `preview` (via a short PR from `dev`), apply the chosen version bump (`0.8.0` or `1.0.0`) and `CHANGELOG.md` entry.
 3. Optional safe dry run: trigger **Actions -> Release -> Run workflow** on `preview` with `dry_run: true` (validates and dry-run packs without touching `environment: npm` or OIDC).
-4. Open a **`preview -> main`** PR. Confirm all 5 required checks pass (`Release Branch & Version Guard`, `Quality & Offline Gate`, and the 3 OS/Node compatibility legs) and approve the PR.
+4. Open a **`preview -> main`** PR. Confirm all 5 required CI checks pass (`Release Branch & Version Guard`, `Quality & Offline Gate`, and the 3 OS/Node compatibility legs), run both distinct **Codex Code Review** (`@codex review`) and **Codex Security Review** (`@codex security review`) on the exact candidate SHA (remediating any findings via `dev -> preview` and re-running both reviews until clean), complete the authorized local live API smoke gate, and obtain maintainer review approval.
 5. Merge **`preview -> main`**. [`.github/workflows/release.yml`](../.github/workflows/release.yml) automatically runs `verify` on the exact merge commit, then pauses at the protected **`npm`** environment awaiting `@tkozzer` approval.
-6. Approve the **`npm`** deployment to publish with OIDC Trusted Publishing and Sigstore provenance (`pnpm publish --access public --provenance --no-git-checks --ignore-scripts`).
+6. Approve the **`npm`** deployment to verify the packed tarball's SHA-256 and publish with OIDC Trusted Publishing and Sigstore provenance (`npm publish "./release-artifact/$TARBALL_NAME" --access public --provenance --ignore-scripts`).
 7. Create the GitHub Release and tag `vX.Y.Z` on the published `main` merge commit using GitHub's native **Generate release notes** (configured by [`.github/release.yml`](../.github/release.yml)), and sync `preview` and `dev` with `main`.
 8. Confirm live registry metadata:
 
