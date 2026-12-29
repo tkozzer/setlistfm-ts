@@ -1,0 +1,347 @@
+/**
+ * @file releaseWorkflow.test.ts
+ * @description Offline deterministic tests verifying the `dev -> preview -> main`
+ * CI/release workflow policies, event/branch condition matrix, merged-PR provenance
+ * checks, version bump & duplicate npm checks, and least-privilege OIDC configuration.
+ * @author tkozzer
+ * @module tests/contract/releaseWorkflow
+ */
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  checkNpmVersionExists,
+  compareSemver,
+  evaluateCiBranchPolicy,
+  evaluateReleaseProvenance,
+  evaluateReleaseVersion,
+  fetchAssociatedPulls,
+  readFallbackVersion,
+} from "../../.github/scripts/releaseGuard.mjs";
+
+const REPO = "tkozzer/setlistfm-ts";
+
+describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
+  describe("CI Event & Branch Condition Matrix", () => {
+    it("should route dev/feature PRs into preview through the fast offline gate", () => {
+      for (const headRef of ["dev", "feat/new-filter", "fix/typo", "dependabot/npm/dev"]) {
+        expect(
+          evaluateCiBranchPolicy({
+            eventName: "pull_request",
+            baseRef: "preview",
+            headRef,
+            headRepoFullName: REPO,
+            repository: REPO,
+          }),
+        ).toMatchObject({ allowed: true, tier: "preview" });
+      }
+    });
+
+    it("should allow ONLY same-repo preview -> main PRs into the release PR gate", () => {
+      expect(
+        evaluateCiBranchPolicy({
+          eventName: "pull_request",
+          baseRef: "main",
+          headRef: "preview",
+          headRepoFullName: REPO,
+          repository: REPO,
+        }),
+      ).toMatchObject({ allowed: true, tier: "release-pr" });
+
+      // Block dev -> main and feature -> main
+      for (const illegalHead of ["dev", "feat/urgent", "hotfix/direct"]) {
+        const res = evaluateCiBranchPolicy({
+          eventName: "pull_request",
+          baseRef: "main",
+          headRef: illegalHead,
+          headRepoFullName: REPO,
+          repository: REPO,
+        });
+        expect(res.allowed).toBe(false);
+        expect(res.tier).toBe("blocked");
+        expect(res.reason).toContain('Only "preview" may PR into "main"');
+      }
+
+      // Block fork preview -> main
+      const forkRes = evaluateCiBranchPolicy({
+        eventName: "pull_request",
+        baseRef: "main",
+        headRef: "preview",
+        headRepoFullName: "external-user/setlistfm-ts",
+        repository: REPO,
+      });
+      expect(forkRes.allowed).toBe(false);
+      expect(forkRes.tier).toBe("blocked");
+
+      // Block unsupported direct push event to CI guard
+      const pushRes = evaluateCiBranchPolicy({
+        eventName: "push",
+        baseRef: "main",
+        headRef: "main",
+        headRepoFullName: REPO,
+        repository: REPO,
+      });
+      expect(pushRes.allowed).toBe(false);
+    });
+  });
+
+  describe("Merged-PR Provenance Matrix (release.yml)", () => {
+    const mergeSha = "abcdef1234567890abcdef1234567890abcdef12";
+
+    const validMergedPr = {
+      number: 42,
+      state: "closed",
+      merged_at: "2026-12-28T23:00:00Z",
+      merge_commit_sha: mergeSha,
+      base: { ref: "main", repo: { full_name: REPO } },
+      head: { ref: "preview", repo: { full_name: REPO } },
+    };
+
+    it("should allow publishing ONLY on a verified merged same-repo preview -> main PR on main", () => {
+      const ok = evaluateReleaseProvenance({
+        eventName: "push",
+        ref: "refs/heads/main",
+        sha: mergeSha,
+        headSha: mergeSha,
+        dryRun: false,
+        repository: REPO,
+        associatedPulls: [validMergedPr],
+      });
+      expect(ok).toMatchObject({ allowed: true, shouldPublish: true, prNumber: 42 });
+    });
+
+    it("should fail closed on direct pushes, unmerged closures, dev -> main, forks, tags, and SHA mismatches", () => {
+      // Direct push to main (no associated merged PR)
+      expect(
+        evaluateReleaseProvenance({
+          eventName: "push",
+          ref: "refs/heads/main",
+          sha: mergeSha,
+          headSha: mergeSha,
+          dryRun: false,
+          repository: REPO,
+          associatedPulls: [],
+        }),
+      ).toMatchObject({ allowed: false, shouldPublish: false });
+
+      // Closed but UNMERGED PR
+      expect(
+        evaluateReleaseProvenance({
+          eventName: "push",
+          ref: "refs/heads/main",
+          sha: mergeSha,
+          headSha: mergeSha,
+          dryRun: false,
+          repository: REPO,
+          associatedPulls: [{ ...validMergedPr, merged_at: null }],
+        }),
+      ).toMatchObject({ allowed: false, shouldPublish: false });
+
+      // Merged dev -> main PR (bypassed branch policy)
+      expect(
+        evaluateReleaseProvenance({
+          eventName: "push",
+          ref: "refs/heads/main",
+          sha: mergeSha,
+          headSha: mergeSha,
+          dryRun: false,
+          repository: REPO,
+          associatedPulls: [{ ...validMergedPr, head: { ref: "dev", repo: { full_name: REPO } } }],
+        }),
+      ).toMatchObject({ allowed: false, shouldPublish: false });
+
+      // Fork preview -> main PR
+      expect(
+        evaluateReleaseProvenance({
+          eventName: "push",
+          ref: "refs/heads/main",
+          sha: mergeSha,
+          headSha: mergeSha,
+          dryRun: false,
+          repository: REPO,
+          associatedPulls: [
+            {
+              ...validMergedPr,
+              head: { ref: "preview", repo: { full_name: "attacker/setlistfm-ts" } },
+            },
+          ],
+        }),
+      ).toMatchObject({ allowed: false, shouldPublish: false });
+
+      // Tag push or non-main ref
+      expect(
+        evaluateReleaseProvenance({
+          eventName: "push",
+          ref: "refs/tags/v0.8.0",
+          sha: mergeSha,
+          headSha: mergeSha,
+          dryRun: false,
+          repository: REPO,
+          associatedPulls: [validMergedPr],
+        }),
+      ).toMatchObject({ allowed: false, shouldPublish: false });
+
+      // Checked-out HEAD != expected merge SHA
+      expect(
+        evaluateReleaseProvenance({
+          eventName: "push",
+          ref: "refs/heads/main",
+          sha: mergeSha,
+          headSha: "1111111111111111111111111111111111111111",
+          dryRun: false,
+          repository: REPO,
+          associatedPulls: [validMergedPr],
+        }),
+      ).toMatchObject({ allowed: false, shouldPublish: false });
+    });
+
+    it("should allow safe manual workflow_dispatch dry-run without publishing", () => {
+      const dry = evaluateReleaseProvenance({
+        eventName: "workflow_dispatch",
+        ref: "refs/heads/preview",
+        sha: mergeSha,
+        headSha: mergeSha,
+        dryRun: true,
+        repository: REPO,
+        associatedPulls: [],
+      });
+      expect(dry).toMatchObject({ allowed: true, shouldPublish: false });
+
+      // Manual dispatch with dryRun: false on preview still fails closed
+      const nonMainLive = evaluateReleaseProvenance({
+        eventName: "workflow_dispatch",
+        ref: "refs/heads/preview",
+        sha: mergeSha,
+        headSha: mergeSha,
+        dryRun: false,
+        repository: REPO,
+        associatedPulls: [validMergedPr],
+      });
+      expect(nonMainLive).toMatchObject({ allowed: false, shouldPublish: false });
+    });
+  });
+
+  describe("Version Bump, Sync & Duplicate npm Protection", () => {
+    it("should validate SemVer bumps, FALLBACK_VERSION sync, and reject duplicates or unbumped versions", () => {
+      expect(compareSemver("0.8.0", "0.7.6")).toBeGreaterThan(0);
+      expect(compareSemver("1.0.0", "1.0.0-rc.1")).toBeGreaterThan(0);
+
+      // Current repo package.json and src/shared/metadata.ts stay synchronized
+      const pkg = JSON.parse(readFileSync(resolve("package.json"), "utf-8")) as {
+        version: string;
+      };
+      expect(readFallbackVersion(".")).toBe(pkg.version);
+
+      // Valid bump not yet on npm passes
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.8.0",
+          fallbackVersion: "0.8.0",
+          baseVersion: "0.7.6",
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: true });
+
+      // Unbumped version fails closed
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.7.6",
+          fallbackVersion: "0.7.6",
+          baseVersion: "0.7.6",
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: false });
+
+      // Already published on npm fails closed (idempotency guard)
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.5.0",
+          fallbackVersion: "0.5.0",
+          baseVersion: "0.4.0",
+          npmExists: true,
+        }),
+      ).toMatchObject({ allowed: false });
+
+      // FALLBACK_VERSION mismatch fails closed
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.8.0",
+          fallbackVersion: "0.7.6",
+          baseVersion: "0.7.6",
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: false });
+
+      // Unknown npm registry state fails closed
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.8.0",
+          fallbackVersion: "0.8.0",
+          baseVersion: "0.7.6",
+          npmExists: undefined,
+        }),
+      ).toMatchObject({ allowed: false });
+    });
+
+    it("should check npm version existence and GitHub associated PRs via injected mock fetch", async () => {
+      const mock404Fetch: typeof fetch = async () => new Response("Not Found", { status: 404 });
+      const mock200Fetch: typeof fetch = async () =>
+        new Response(JSON.stringify({ version: "0.5.0" }), { status: 200 });
+      const mock500Fetch: typeof fetch = async () => new Response("Error", { status: 500 });
+
+      await expect(checkNpmVersionExists("setlistfm-ts", "0.8.0", mock404Fetch)).resolves.toBe(
+        false,
+      );
+      await expect(checkNpmVersionExists("setlistfm-ts", "0.5.0", mock200Fetch)).resolves.toBe(
+        true,
+      );
+      await expect(checkNpmVersionExists("setlistfm-ts", "0.8.0", mock500Fetch)).rejects.toThrow(
+        "unexpected HTTP 500",
+      );
+
+      const mockPullsFetch: typeof fetch = async () =>
+        new Response(JSON.stringify([{ number: 7 }]), { status: 200 });
+      await expect(
+        fetchAssociatedPulls(REPO, "deadbeef", "dummy-token", mockPullsFetch),
+      ).resolves.toEqual([{ number: 7 }]);
+      await expect(fetchAssociatedPulls(REPO, "deadbeef", "", mockPullsFetch)).rejects.toThrow(
+        "GITHUB_TOKEN is required",
+      );
+    });
+  });
+
+  describe("Workflow YAML Security & Lifecycle Invariants", () => {
+    it("should enforce minimal triggers, OIDC least privilege, protected environment, and zero static npm tokens", () => {
+      const ciYaml = readFileSync(resolve(".github/workflows/ci.yml"), "utf-8");
+      const releaseYaml = readFileSync(resolve(".github/workflows/release.yml"), "utf-8");
+      const dependabotYaml = readFileSync(resolve(".github/dependabot.yml"), "utf-8");
+
+      // CI runs on PRs to preview/main (no duplicate push triggers) and pins setup-vp
+      expect(ciYaml).toContain("branches: [preview, main]");
+      expect(ciYaml).not.toMatch(/^\s*push:/m);
+      expect(ciYaml).toContain("voidzero-dev/setup-vp@v1.23.3");
+      expect(ciYaml).toContain("persist-credentials: false");
+      expect(ciYaml).toContain("github.base_ref == 'main'");
+
+      // Release runs on main push (verified merged preview -> main PR) + safe dry_run default
+      expect(releaseYaml).toContain("branches: [main]");
+      expect(releaseYaml).not.toContain("tags:");
+      expect(releaseYaml).toContain("default: true");
+      expect(releaseYaml).toContain("group: release-main");
+      expect(releaseYaml).toContain("cancel-in-progress: false");
+      expect(releaseYaml).toContain("environment: npm");
+      expect(releaseYaml).toContain("id-token: write");
+      expect(releaseYaml).toContain(
+        "pnpm publish --access public --provenance --no-git-checks --ignore-scripts",
+      );
+      expect(releaseYaml).not.toContain("NPM_TOKEN");
+      expect(releaseYaml).not.toContain("NODE_AUTH_TOKEN");
+      expect(releaseYaml).not.toContain("SETLISTFM_API_KEY");
+
+      // Dependabot targets preview (never main directly)
+      expect(dependabotYaml).toContain("target-branch: preview");
+    });
+  });
+});

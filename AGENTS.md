@@ -12,6 +12,14 @@ Guidance for AI agents working with **setlistfm-ts** — a zero-dependency, type
 - **Atomic rate limiting**: `RateLimiter.waitForNextSlot()` reserves slots synchronously on dispatch and FIFO dequeue so concurrent requests never burst past configured limits.
 - **Dual ESM/CJS package**: `package.json` uses `"type": "module"` and builds `dist/index.{mjs,cjs,d.mts,d.cts}` via `vp pack` (`pack` block in `vite.config.ts`).
 
+## Branch Lifecycle & Release Rules
+
+- **Strict flow (`dev -> preview -> main`)**:
+  - Feature / `dev` changes PR into `preview` (fast single-runner offline CI gate).
+  - Only reviewed, same-repo `preview -> main` PRs may target `main` (full release PR guard, audit, and cross-OS matrix).
+  - Never push directly to `preview` or `main`, never open `dev -> main` PRs, and never bump release versions or trigger npm publishing unless explicitly approved by the maintainer.
+- **Merged-PR OIDC release**: `.github/workflows/release.yml` runs on `main` pushes, fails closed via `.github/scripts/releaseGuard.mjs` unless the exact commit SHA is the merge commit of a merged same-repo `preview -> main` PR with an unpublished bumped SemVer, and publishes via npm Trusted Publishing (OIDC) behind the protected `npm` GitHub Environment.
+
 ## Project Structure
 
 ```
@@ -27,18 +35,23 @@ setlistfm-ts/
 ├── tests/
 │   ├── setup/offlineGuard.ts      # Fail-closed test guard blocking non-loopback outbound fetch
 │   ├── fixtures/                  # Original synthetic API v1.0 dataset + mock fetch & loopback HTTP server
-│   ├── contract/                  # Deterministic offline regression suite
+│   ├── contract/                  # Deterministic offline API & CI/release policy regression suites
 │   └── buildVerification.test.ts  # dist + isolated pnpm pack ESM/CJS/strict tsc consumer test
 ├── playground/
 │   └── cli.ts                     # Offline-first local developer & agent playground (opt-in bounded live mode)
 ├── docs/
 │   ├── api-reference.md           # Authoritative reference for all public exports & endpoints
 │   ├── guides.md                  # Auth, rate limiting, pagination, errors, runtime & migration
-│   ├── releasing.md               # Version reconciliation & npm Trusted Publishing (OIDC)
-│   └── setlist-fm-docs/           # Preserved upstream API v1.0 spec mirror & JSON test fixture
+│   ├── releasing.md               # dev->preview->main lifecycle, rulesets & npm Trusted Publishing (OIDC)
+│   └── setlist-fm-docs/           # Preserved upstream API v1.0 spec mirror & reference fixture
 ├── examples/                      # 19 typed examples across all 6 resources + run-all-examples.sh
-├── .github/workflows/             # Minimal Vite+ CI (ci.yml) & gated OIDC release (release.yml)
-├── vite.config.ts                 # Unified Vite+ config (pack, test, resolve, fmt, lint)
+├── .github/
+│   ├── scripts/releaseGuard.mjs   # Zero-dep branch, merged-PR provenance & SemVer policy verifier
+│   ├── workflows/ci.yml           # Tiered Vite+ CI (fast preview PR gate; full matrix on preview->main PR)
+│   ├── workflows/release.yml      # Merged-PR provenance-verified OIDC release (safe dry_run default)
+│   ├── release.yml                # Native GitHub release notes categories
+│   └── dependabot.yml             # Weekly dev-dep & Actions updates targeting preview
+├── vite.config.ts                 # Unified Vite+ config (pack, test, resolve, fmt, staged, lint)
 ├── pnpm-workspace.yaml            # Pinned toolchain catalog (vite-plus, typescript, coverage)
 ├── tsconfig.json                  # Development TypeScript configuration
 ├── tsconfig.build.json            # Declaration build configuration for vp pack
@@ -52,18 +65,18 @@ setlistfm-ts/
 - Prefer `type` over `interface`, double quotes, 2-space indentation, semicolons, named exports, and JSDoc on exported files/functions/types.
 - Maintain one home per fact in documentation (`README.md` minimal; details in `docs/api-reference.md`, `docs/guides.md`, `docs/releasing.md`, `CONTRIBUTING.md`, `examples/README.md`).
 - Percent-encode all path parameters with `encodeURIComponent` and serialize query parameters via `URLSearchParams`.
-- Never expose real API keys or run live Setlist.fm API calls in automated tests; use local `node:http` contract tests or mocks.
+- Never expose real API keys or run live Setlist.fm API calls in automated tests; all test runs enforce `tests/setup/offlineGuard.ts`.
 
 ## Required Programmatic Checks
 
 ```bash
 vp check                  # Oxfmt + type-aware Oxlint + tsrs type checks
-vp test                   # Unit + local HTTP contract tests (Vitest via Vite+)
-vp pack                   # Minified ESM/CJS/d.ts production bundle (tsdown via Vite+)
-pnpm type-check           # TypeScript checks across src, examples, tests, configs
-pnpm type-check:publish   # Strict publish-target type-check (src only)
+pnpm test                 # Offline unit, contract & policy regression tests
 pnpm test:coverage        # V8 coverage with enforced thresholds (95/90/95/95)
-pnpm build:verify         # Production vp pack + isolated package ESM/CJS/tsc consumer test
+vp pack                   # Minified ESM/CJS/d.ts production bundle (tsdown via Vite+)
+pnpm type-check           # TypeScript checks across src, examples, tests, playground, configs
+pnpm type-check:publish   # Strict publish-target type-check (src only)
+pnpm build:verify         # Production vp pack + isolated pnpm pack ESM/CJS/tsc consumer test
 pnpm playground -- --json # Offline synthetic playground (human or agent JSON output)
 pnpm check                # vp check + type-check + type-check:publish
 ```

@@ -68,6 +68,9 @@ export default defineConfig({
       "pnpm-lock.yaml",
     ],
   },
+  staged: {
+    "*.{ts,mjs,json,md}": "vp check --fix",
+  },
   lint: {
     plugins: ["oxc", "typescript", "unicorn", "import", "node", "jsdoc"],
     jsPlugins: [

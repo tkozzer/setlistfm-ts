@@ -1,22 +1,45 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main]
+    branches: [preview, main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.base_ref || 'manual' }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # Enforces dev -> preview -> main: only same-repo preview PRs with a valid,
+  # synchronized, unpublished SemVer bump may target main.
+  release-pr-guard:
+    name: Release Branch & Version Guard
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify preview -> main branch policy and version bump
+        env:
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/releaseGuard.mjs ci-release-pr
+
+  # Fast single-runner offline gate for preview PRs; also runs on verified
+  # preview -> main PRs (adding dev-dependency audit on release PRs).
   quality:
-    name: Quality, Coverage & Audit (Node 24)
+    name: Quality & Offline Gate
+    needs: release-pr-guard
+    if: always() && (needs.release-pr-guard.result == 'success' || needs.release-pr-guard.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,20 +62,24 @@ jobs:
           pnpm type-check
           pnpm type-check:publish
 
-      - name: Unit & contract tests with coverage
+      - name: Offline unit, contract & regression tests with coverage
         run: pnpm test:coverage
 
-      - name: Build & isolated package consumer verification
+      - name: Build & isolated pnpm pack consumer verification
         run: pnpm build:verify
 
-      - name: Dependency audit (high+)
+      - name: Dependency audit (release PR gate)
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
         run: pnpm audit --audit-level=high
 
+  # Cross-OS & Node 22 compatibility matrix runs ONLY on verified preview -> main
+  # release PRs (avoids macOS/Windows runner overhead on day-to-day preview PRs).
   matrix:
     name: Compatibility (${{ matrix.node }} on ${{ matrix.os }})
+    needs: [release-pr-guard, quality]
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    needs: quality
     strategy:
       fail-fast: false
       matrix:
@@ -75,8 +102,8 @@ jobs:
           cache-toolchain: true
           run-install: true
 
-      - name: Unit & contract tests
+      - name: Offline unit, contract & regression tests
         run: pnpm test
 
-      - name: Build & isolated package consumer verification
+      - name: Build & isolated pnpm pack consumer verification
         run: pnpm build:verify

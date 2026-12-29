@@ -2,31 +2,45 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Validate and dry-run pack without publishing to npm"
+        description: "Verify and dry-run pack without publishing to npm (safe default)"
         type: boolean
         default: true
 
 permissions:
   contents: read
 
+# Idempotent serialization: never cancel an in-flight release on main.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-main
   cancel-in-progress: false
 
 jobs:
   verify:
-    name: Verify Release Candidate
+    name: Verify Merged Release Provenance & Offline Gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Verify merged preview -> main PR provenance, exact SHA & version
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          BEFORE_SHA: ${{ github.event.before || '' }}
+        run: |
+          GIT_HEAD_SHA="$(git rev-parse HEAD)"
+          GIT_HEAD_SHA="$GIT_HEAD_SHA" node .github/scripts/releaseGuard.mjs release-verify
 
       - uses: voidzero-dev/setup-vp@v1.23.3
         with:
@@ -34,17 +48,6 @@ jobs:
           cache: true
           cache-toolchain: true
           run-install: true
-
-      - name: Verify tag matches package.json version
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          TAG_NAME: ${{ github.ref_name }}
-        run: |
-          PKG_VERSION="$(node -p 'require("./package.json").version')"
-          if [ "$TAG_NAME" != "v${PKG_VERSION}" ]; then
-            echo "Tag ${TAG_NAME} does not match package.json version v${PKG_VERSION}" >&2
-            exit 1
-          fi
 
       - name: Format, lint, and type-check (Vite+)
         run: vp check
@@ -54,20 +57,25 @@ jobs:
           pnpm type-check
           pnpm type-check:publish
 
-      - name: Unit & contract tests with coverage
+      - name: Offline unit, contract & regression tests with coverage
         run: pnpm test:coverage
 
-      - name: Build & isolated package consumer verification
+      - name: Build & isolated pnpm pack consumer verification
         run: pnpm build:verify
 
       - name: Dependency audit (high+)
         run: pnpm audit --audit-level=high
 
+      - name: Dry-run package tarball
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: pnpm pack --dry-run --config.ignore-scripts=true
+
   publish:
-    name: Publish to npm (OIDC Provenance)
+    name: Publish to npm (Trusted Publishing OIDC)
+    needs: verify
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: verify
     environment: npm
     permissions:
       contents: read
@@ -75,7 +83,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
+
+      - name: Confirm exact merge revision before publish
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::Checked-out HEAD does not match exact merge commit $GITHUB_SHA"
+            exit 1
+          fi
 
       - uses: voidzero-dev/setup-vp@v1.23.3
         with:
@@ -87,10 +103,5 @@ jobs:
       - name: Build production package
         run: pnpm build:minified
 
-      - name: Dry-run package tarball
-        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
-        run: pnpm pack --dry-run
-
-      - name: Publish to npm with Trusted Publishing (OIDC)
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+      - name: Publish to npm with Trusted Publishing (OIDC) & Provenance
         run: pnpm publish --access public --provenance --no-git-checks --ignore-scripts
