@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicVenueLookup.ts
  * @description Basic example of looking up a venue by venue ID.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Basic venue lookup by venue ID
@@ -214,7 +214,7 @@ async function basicVenueLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   basicVenueLookup();
 }
 

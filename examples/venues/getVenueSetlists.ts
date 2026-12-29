@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file getVenueSetlists.ts
  * @description Example of getting setlists for venues with analysis.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Getting setlists for venues
@@ -101,9 +101,18 @@ async function getVenueSetlistsExample(): Promise<void> {
     console.log("Comparing famous venues...\n");
 
     const famousVenues = [
-      { name: "Wembley Stadium", search: { name: "Wembley Stadium" } },
-      { name: "Red Rocks", search: { name: "Red Rocks" } },
-      { name: "Royal Albert Hall", search: { name: "Royal Albert Hall" } },
+      {
+        name: "Wembley Stadium",
+        search: { name: "Wembley Stadium" },
+      },
+      {
+        name: "Red Rocks",
+        search: { name: "Red Rocks" },
+      },
+      {
+        name: "Royal Albert Hall",
+        search: { name: "Royal Albert Hall" },
+      },
     ];
 
     const venueStats: Array<{
@@ -123,7 +132,9 @@ async function getVenueSetlistsExample(): Promise<void> {
 
           venueStats.push({
             name: venue.name,
-            location: venue.city ? `${venue.city.name}, ${venue.city.country.name}` : "Unknown",
+            location: venue.city
+              ? `${venue.city.name}, ${venue.city.country.name}`
+              : "Unknown",
             totalSetlists: setlists.total,
             recentShows: setlists.setlist.length,
           });
@@ -245,7 +256,21 @@ async function getVenueSetlistsExample(): Promise<void> {
 
         // Month breakdown
         if (analysis.monthCounts.size > 0) {
-          const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          const monthNames = [
+            "",
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+          ];
           console.log("\n📊 Busiest months:");
           Array.from(analysis.monthCounts.entries())
             .sort(([, a], [, b]) => b - a)
@@ -301,7 +326,9 @@ async function getVenueSetlistsExample(): Promise<void> {
 
           const activity = {
             venue: venue.name,
-            location: venue.city ? `${venue.city.name}, ${venue.city.country.name}` : "Unknown",
+            location: venue.city
+              ? `${venue.city.name}, ${venue.city.country.name}`
+              : "Unknown",
             recentShows: setlists.setlist.length,
             latestShow: setlists.setlist[0]?.eventDate,
             latestArtist: setlists.setlist[0]?.artist.name,
@@ -355,7 +382,7 @@ async function getVenueSetlistsExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   getVenueSetlistsExample();
 }
 

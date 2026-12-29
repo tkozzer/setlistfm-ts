@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file searchVenues.ts
  * @description Comprehensive example of searching venues with various parameters.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Comprehensive venue search functionality
@@ -152,7 +152,10 @@ async function searchVenuesExample(): Promise<void> {
 
       // Show venues from both pages
       console.log("\n📋 Stadium venues (pages 1-2):");
-      [...stadiumSearch1.venue.slice(0, 3), ...stadiumSearch2.venue.slice(0, 2)].forEach((venue, index) => {
+      [
+        ...stadiumSearch1.venue.slice(0, 3),
+        ...stadiumSearch2.venue.slice(0, 2),
+      ].forEach((venue, index) => {
         console.log(`${index + 1}. ${venue.name}`);
         if (venue.city) {
           console.log(`   📍 ${venue.city.name}, ${venue.city.country.name}`);
@@ -287,7 +290,7 @@ async function searchVenuesExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   searchVenuesExample();
 }
 

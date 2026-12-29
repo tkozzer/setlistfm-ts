@@ -1,12 +1,12 @@
+import type { City } from "../../src/endpoints/cities";
 /**
  * @file completeExample.ts
  * @description Complete workflow example using all cities endpoints with data analysis.
  * @author tkozzer
  */
 
-import type { City } from "../../src/endpoints/cities";
+import { pathToFileURL } from "node:url";
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Complete cities workflow example
@@ -157,7 +157,7 @@ async function completeExample(): Promise<void> {
 
         if (canadaLondonSearch.cities.length > 0) {
           const londonOntario = canadaLondonSearch.cities.find(city =>
-            city.name === "London" && city.state.includes("Ontario"),
+            city.name === "London" && (city.state?.includes("Ontario") ?? false),
           ) || canadaLondonSearch.cities[0];
 
           const canadaDetails = await client.getCityByGeoId(londonOntario.id);
@@ -203,7 +203,7 @@ async function completeExample(): Promise<void> {
           // Look for the city in the specific state
           targetCity = searchResult.cities.find(city =>
             city.name === cityInfo.name
-            && city.state.includes(cityInfo.state),
+            && (city.state?.includes(cityInfo.state) ?? false),
           );
 
           // If not found, try to find by state abbreviation or partial match
@@ -211,7 +211,7 @@ async function completeExample(): Promise<void> {
             targetCity = searchResult.cities.find(city =>
               city.name === cityInfo.name
               && (city.stateCode === cityInfo.state.substring(0, 2).toUpperCase()
-                || city.state.toLowerCase().includes(cityInfo.state.toLowerCase())),
+                || (city.state?.toLowerCase().includes(cityInfo.state.toLowerCase()) ?? false)),
             );
           }
 
@@ -245,19 +245,27 @@ async function completeExample(): Promise<void> {
 
     // Find cities at extreme coordinates from our London collection
     const northernmost = londonCities.reduce((max, city) =>
-      city.coords.lat > max.coords.lat ? city : max,
+      city.coords.lat > max.coords.lat
+        ? city
+        : max,
     );
 
     const southernmost = londonCities.reduce((min, city) =>
-      city.coords.lat < min.coords.lat ? city : min,
+      city.coords.lat < min.coords.lat
+        ? city
+        : min,
     );
 
     const easternmost = londonCities.reduce((max, city) =>
-      city.coords.long > max.coords.long ? city : max,
+      city.coords.long > max.coords.long
+        ? city
+        : max,
     );
 
     const westernmost = londonCities.reduce((min, city) =>
-      city.coords.long < min.coords.long ? city : min,
+      city.coords.long < min.coords.long
+        ? city
+        : min,
     );
 
     console.log("🧭 Geographic extremes among London cities:");
@@ -293,7 +301,9 @@ async function completeExample(): Promise<void> {
     const avgLat = londonCities.reduce((sum, city) => sum + city.coords.lat, 0) / londonCities.length;
     const avgLong = londonCities.reduce((sum, city) => sum + city.coords.long, 0) / londonCities.length;
 
-    console.log(`🗺️ Average coordinates: ${avgLat.toFixed(2)}°N, ${avgLong.toFixed(2)}°${avgLong > 0 ? "E" : "W"}`);
+    console.log(`🗺️ Average coordinates: ${avgLat.toFixed(2)}°N, ${avgLong.toFixed(2)}°${avgLong > 0
+      ? "E"
+      : "W"}`);
 
     const latRange = northernmost.coords.lat - southernmost.coords.lat;
     const longRange = easternmost.coords.long - westernmost.coords.long;
@@ -319,7 +329,7 @@ async function completeExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   completeExample();
 }
 

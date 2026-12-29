@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file searchSetlists.ts
  * @description Comprehensive example of searching for setlists with various criteria.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Comprehensive setlist search functionality
@@ -93,7 +93,9 @@ async function searchSetlistsExample(): Promise<void> {
 
       console.log("\nShows by venue:\n");
       Object.entries(venueGroups).slice(0, 3).forEach(([venue, setlists]) => {
-        console.log(`📍 ${venue} (${setlists.length} show${setlists.length === 1 ? "" : "s"}):`);
+        console.log(`📍 ${venue} (${setlists.length} show${setlists.length === 1
+          ? ""
+          : "s"}):`);
         setlists.slice(0, 2).forEach((setlist) => {
           console.log(`   • ${setlist.artist.name} - ${setlist.eventDate}`);
         });
@@ -142,7 +144,9 @@ async function searchSetlistsExample(): Promise<void> {
       date: specificDate,
     });
 
-    console.log(`✅ Search successful! Found ${dateSetlists.total} setlist${dateSetlists.total === 1 ? "" : "s"} on ${specificDate}`);
+    console.log(`✅ Search successful! Found ${dateSetlists.total} setlist${dateSetlists.total === 1
+      ? ""
+      : "s"} on ${specificDate}`);
 
     dateSetlists.setlist.forEach((setlist, index) => {
       console.log(`${index + 1}. ${setlist.artist.name} at ${setlist.venue.name}`);
@@ -171,7 +175,7 @@ async function searchSetlistsExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   searchSetlistsExample();
 }
 

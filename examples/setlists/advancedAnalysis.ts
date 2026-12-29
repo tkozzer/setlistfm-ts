@@ -1,12 +1,12 @@
+import type { Setlist } from "../../src/endpoints/setlists";
 /**
  * @file advancedAnalysis.ts
  * @description Advanced setlist analysis demonstrating data processing and statistics.
  * @author tkozzer
  */
 
-import type { Setlist } from "../../src/endpoints/setlists";
+import { pathToFileURL } from "node:url";
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Advanced setlist analysis and statistics
@@ -227,7 +227,9 @@ async function advancedSetlistAnalysis(): Promise<void> {
         .slice(0, 5);
 
       covers.forEach(([cover, data]) => {
-        console.log(`   "${cover}" - ${data.count} time${data.count === 1 ? "" : "s"}`);
+        console.log(`   "${cover}" - ${data.count} time${data.count === 1
+          ? ""
+          : "s"}`);
         console.log(`      Performed: ${data.dates.join(", ")}`);
       });
     }
@@ -239,7 +241,9 @@ async function advancedSetlistAnalysis(): Promise<void> {
         .sort(([, a], [, b]) => b.count - a.count);
 
       guests.forEach(([guest, data]) => {
-        console.log(`   ${guest} - ${data.count} song${data.count === 1 ? "" : "s"}`);
+        console.log(`   ${guest} - ${data.count} song${data.count === 1
+          ? ""
+          : "s"}`);
         console.log(`      Songs: ${data.songs.join(", ")}`);
         console.log(`      Dates: ${data.dates.join(", ")}`);
       });
@@ -277,7 +281,21 @@ async function advancedSetlistAnalysis(): Promise<void> {
     console.log("📊 Touring patterns:");
 
     // Month analysis
-    const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthNames = [
+      "",
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
     console.log("\nShows by month:");
     Array.from(temporalAnalysis.byMonth.entries())
       .sort(([a], [b]) => a - b)
@@ -324,7 +342,7 @@ async function advancedSetlistAnalysis(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   advancedSetlistAnalysis();
 }
 

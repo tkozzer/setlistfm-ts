@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicCityLookup.ts
  * @description Basic example of looking up a city by GeoNames geoId.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Basic city lookup by GeoNames geoId
@@ -182,7 +182,7 @@ async function basicCityLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   basicCityLookup();
 }
 

@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file completeExample.ts
  * @description Complete workflow using all setlist endpoints - search, analyze, and lookup.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Complete setlist workflow
@@ -240,7 +240,7 @@ async function completeSetlistExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   completeSetlistExample();
 }
 

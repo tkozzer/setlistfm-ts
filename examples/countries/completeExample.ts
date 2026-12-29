@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file completeExample.ts
  * @description Complete workflow example demonstrating countries endpoint usage and integration.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Complete example demonstrating the full countries workflow
@@ -59,18 +59,24 @@ async function completeExample(): Promise<void> {
 
     // Validate all country codes follow ISO 3166-1 alpha-2 format
     const invalidCodes = countriesResult.country.filter(c => !/^[A-Z]{2}$/.test(c.code));
-    console.log(`🏷️  Country code validation: ${invalidCodes.length === 0 ? "✅ All valid" : `❌ ${invalidCodes.length} invalid`}`);
+    console.log(`🏷️  Country code validation: ${invalidCodes.length === 0
+      ? "✅ All valid"
+      : `❌ ${invalidCodes.length} invalid`}`);
 
     // Validate all countries have names
     const countriesWithoutNames = countriesResult.country.filter(c => !c.name || c.name.trim().length === 0);
-    console.log(`📝 Country name validation: ${countriesWithoutNames.length === 0 ? "✅ All have names" : `❌ ${countriesWithoutNames.length} missing names`}`);
+    console.log(`📝 Country name validation: ${countriesWithoutNames.length === 0
+      ? "✅ All have names"
+      : `❌ ${countriesWithoutNames.length} missing names`}`);
 
     // Check for duplicates
     const uniqueCodes = new Set(countriesResult.country.map(c => c.code));
     const hasDuplicates = uniqueCodes.size !== countriesResult.country.length;
     console.log(`🔄 Duplicate check: ${hasDuplicates ? "❌ Duplicates found" : "✅ No duplicates"}`);
 
-    console.log(`📊 Data quality: ${invalidCodes.length === 0 && countriesWithoutNames.length === 0 && !hasDuplicates ? "✅ Excellent" : "⚠️  Issues detected"}\n`);
+    console.log(`📊 Data quality: ${invalidCodes.length === 0 && countriesWithoutNames.length === 0 && !hasDuplicates
+      ? "✅ Excellent"
+      : "⚠️  Issues detected"}\n`);
 
     // Step 3: Basic data analysis
     console.log("📊 Step 3: Data analysis and insights");
@@ -106,7 +112,9 @@ async function completeExample(): Promise<void> {
       letterDistribution[firstLetter] = (letterDistribution[firstLetter] || 0) + 1;
     });
 
-    const mostCommonLetter = Object.entries(letterDistribution).reduce((a, b) => a[1] > b[1] ? a : b);
+    const mostCommonLetter = Object.entries(letterDistribution).reduce((a, b) => a[1] > b[1]
+      ? a
+      : b);
     console.log(`\n🔤 Alphabetical distribution:`);
     console.log(`   Most common starting letter: "${mostCommonLetter[0]}" (${mostCommonLetter[1]} countries)`);
     console.log(`   Letters represented: ${Object.keys(letterDistribution).length}/26\n`);
@@ -117,10 +125,97 @@ async function completeExample(): Promise<void> {
 
     // Define major regions and their expected countries
     const majorRegions = {
-      "European Union": ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"],
-      "G7 Countries": ["CA", "FR", "DE", "IT", "JP", "GB", "US"],
-      "G20 Countries": ["AR", "AU", "BR", "CA", "CN", "FR", "DE", "IN", "ID", "IT", "JP", "KR", "MX", "RU", "SA", "ZA", "TR", "GB", "US"],
-      "NATO Members": ["AL", "BE", "BG", "CA", "HR", "CZ", "DK", "EE", "FR", "DE", "GR", "HU", "IS", "IT", "LV", "LT", "LU", "ME", "NL", "MK", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "TR", "GB", "US"],
+      "European Union": [
+        "AT",
+        "BE",
+        "BG",
+        "HR",
+        "CY",
+        "CZ",
+        "DK",
+        "EE",
+        "FI",
+        "FR",
+        "DE",
+        "GR",
+        "HU",
+        "IE",
+        "IT",
+        "LV",
+        "LT",
+        "LU",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SK",
+        "SI",
+        "ES",
+        "SE",
+      ],
+      "G7 Countries": [
+        "CA",
+        "FR",
+        "DE",
+        "IT",
+        "JP",
+        "GB",
+        "US",
+      ],
+      "G20 Countries": [
+        "AR",
+        "AU",
+        "BR",
+        "CA",
+        "CN",
+        "FR",
+        "DE",
+        "IN",
+        "ID",
+        "IT",
+        "JP",
+        "KR",
+        "MX",
+        "RU",
+        "SA",
+        "ZA",
+        "TR",
+        "GB",
+        "US",
+      ],
+      "NATO Members": [
+        "AL",
+        "BE",
+        "BG",
+        "CA",
+        "HR",
+        "CZ",
+        "DK",
+        "EE",
+        "FR",
+        "DE",
+        "GR",
+        "HU",
+        "IS",
+        "IT",
+        "LV",
+        "LT",
+        "LU",
+        "ME",
+        "NL",
+        "MK",
+        "NO",
+        "PL",
+        "PT",
+        "RO",
+        "SK",
+        "SI",
+        "ES",
+        "TR",
+        "GB",
+        "US",
+      ],
       "BRICS": ["BR", "RU", "IN", "CN", "ZA"],
     };
 
@@ -202,7 +297,9 @@ async function completeExample(): Promise<void> {
       const avgCities = totalCities / successfulTests.length;
       console.log(`   Average cities per country: ${avgCities.toFixed(0)}`);
 
-      const topCountry = successfulTests.reduce((a, b) => a.cities > b.cities ? a : b);
+      const topCountry = successfulTests.reduce((a, b) => a.cities > b.cities
+        ? a
+        : b);
       console.log(`   Country with most cities: ${topCountry.name} (${topCountry.cities.toLocaleString()})`);
     }
 
@@ -212,7 +309,16 @@ async function completeExample(): Promise<void> {
 
     // Use case 1: Country code lookup
     console.log("Use case 1: Country code to name mapping");
-    const lookupCodes = ["US", "GB", "DE", "FR", "CA", "AU", "JP", "XX"];
+    const lookupCodes = [
+      "US",
+      "GB",
+      "DE",
+      "FR",
+      "CA",
+      "AU",
+      "JP",
+      "XX",
+    ];
     const countryMap = new Map(countriesResult.country.map(c => [c.code, c.name]));
 
     lookupCodes.forEach((code) => {
@@ -222,13 +328,20 @@ async function completeExample(): Promise<void> {
 
     // Use case 2: Name search (case-insensitive)
     console.log("\nUse case 2: Country name search");
-    const searchTerms = ["united", "kingdom", "states", "germany"];
+    const searchTerms = [
+      "united",
+      "kingdom",
+      "states",
+      "germany",
+    ];
 
     searchTerms.forEach((term) => {
       const matches = countriesResult.country.filter(c =>
         c.name.toLowerCase().includes(term.toLowerCase()),
       );
-      console.log(`   "${term}" → ${matches.length} matches: ${matches.slice(0, 3).map(c => `${c.name} (${c.code})`).join(", ")}${matches.length > 3 ? "..." : ""}`);
+      console.log(`   "${term}" → ${matches.length} matches: ${matches.slice(0, 3).map(c => `${c.name} (${c.code})`).join(", ")}${matches.length > 3
+        ? "..."
+        : ""}`);
     });
 
     // Use case 3: Validation helper
@@ -249,7 +362,9 @@ async function completeExample(): Promise<void> {
     console.log(`   Response size: ~${JSON.stringify(countriesResult).length} bytes`);
     console.log(`   Fetch time: ${fetchTime}ms`);
     console.log(`   Items per request: ${countriesResult.country.length}`);
-    console.log(`   Pagination: ${countriesResult.total > countriesResult.country.length ? "Required" : "Not required"}`);
+    console.log(`   Pagination: ${countriesResult.total > countriesResult.country.length
+      ? "Required"
+      : "Not required"}`);
 
     console.log(`\n💡 Optimization recommendations:`);
     console.log(`   ✅ Cache results: Countries list changes infrequently`);
@@ -311,7 +426,7 @@ async function completeExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   completeExample().then(() => {
     console.log("\n🏁 Complete example finished successfully!");
   }).catch((error) => {

@@ -6,12 +6,12 @@ description: |
 
 inputs:
   node-version:
-    description: Node.js version (e.g. `20.x`, `22.x`)
+    description: Node.js version (e.g. `22.x`, `24.x`)
     required: true
   pnpm-version:
     description: pnpm version to install
     required: false
-    default: 10.11.1
+    default: 10.34.10
   run-install:
     description: 'Set to `"true"` to run `pnpm install --frozen-lockfile`'
     required: false

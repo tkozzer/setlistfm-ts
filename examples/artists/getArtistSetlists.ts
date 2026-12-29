@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file getArtistSetlists.ts
  * @description Example of retrieving setlists for a specific artist.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Get setlists for an artist
@@ -35,7 +35,9 @@ async function getArtistSetlistsExample(): Promise<void> {
     // Display first few setlists
     firstPage.setlist.slice(0, 5).forEach((setlist, index) => {
       console.log(`${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}`);
-      console.log(`   📍 ${setlist.venue.city.name}, ${setlist.venue.city.country.name}`);
+      if (setlist.venue.city) {
+        console.log(`   📍 ${setlist.venue.city.name}, ${setlist.venue.city.country.name}`);
+      }
       console.log(`   🆔 Setlist ID: ${setlist.id}`);
 
       if (setlist.tour) {
@@ -74,7 +76,9 @@ async function getArtistSetlistsExample(): Promise<void> {
       Object.entries(setlistsByYear)
         .sort(([yearA], [yearB]) => yearB.localeCompare(yearA))
         .forEach(([year, count]) => {
-          console.log(`   ${year}: ${count} setlist${count === 1 ? "" : "s"}`);
+          console.log(`   ${year}: ${count} setlist${count === 1
+            ? ""
+            : "s"}`);
         });
     }
 
@@ -83,14 +87,14 @@ async function getArtistSetlistsExample(): Promise<void> {
     console.log("Analyzing venue information...\n");
 
     const uniqueVenues = new Set(firstPage.setlist.map(s => s.venue.name));
-    const uniqueCountries = new Set(firstPage.setlist.map(s => s.venue.city.country.name));
+    const uniqueCountries = new Set(firstPage.setlist.map(s => s.venue.city?.country.name).filter(Boolean));
 
     console.log(`🏟️  Unique venues on this page: ${uniqueVenues.size}`);
     console.log(`🌍 Countries performed in: ${uniqueCountries.size}`);
 
     // Show top countries
     const countryCounts = firstPage.setlist.reduce<Record<string, number>>((acc, setlist) => {
-      const country = setlist.venue.city.country.name;
+      const country = setlist.venue.city?.country.name ?? "Unknown";
       acc[country] = (acc[country] || 0) + 1;
       return acc;
     }, {});
@@ -100,7 +104,9 @@ async function getArtistSetlistsExample(): Promise<void> {
       .sort(([, countA], [, countB]) => countB - countA)
       .slice(0, 5)
       .forEach(([country, count]) => {
-        console.log(`   ${country}: ${count} setlist${count === 1 ? "" : "s"}`);
+        console.log(`   ${country}: ${count} setlist${count === 1
+          ? ""
+          : "s"}`);
       });
 
     // Show rate limiting information
@@ -120,7 +126,7 @@ async function getArtistSetlistsExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   getArtistSetlistsExample();
 }
 

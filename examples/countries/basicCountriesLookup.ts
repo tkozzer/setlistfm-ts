@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicCountriesLookup.ts
  * @description Basic example of retrieving all supported countries.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Basic countries lookup
@@ -94,7 +94,21 @@ async function basicCountriesLookup(): Promise<void> {
     console.log("\n🌍 Example 4: Countries by region");
 
     // European countries (sample)
-    const europeanCodes = ["GB", "DE", "FR", "IT", "ES", "NL", "BE", "AT", "CH", "SE", "NO", "DK", "FI"];
+    const europeanCodes = [
+      "GB",
+      "DE",
+      "FR",
+      "IT",
+      "ES",
+      "NL",
+      "BE",
+      "AT",
+      "CH",
+      "SE",
+      "NO",
+      "DK",
+      "FI",
+    ];
     const europeanCountries = countriesResult.country.filter(c => europeanCodes.includes(c.code));
 
     if (europeanCountries.length > 0) {
@@ -116,7 +130,18 @@ async function basicCountriesLookup(): Promise<void> {
     }
 
     // Asian countries (sample)
-    const asianCodes = ["JP", "CN", "KR", "IN", "TH", "SG", "MY", "ID", "PH", "VN"];
+    const asianCodes = [
+      "JP",
+      "CN",
+      "KR",
+      "IN",
+      "TH",
+      "SG",
+      "MY",
+      "ID",
+      "PH",
+      "VN",
+    ];
     const asianCountries = countriesResult.country.filter(c => asianCodes.includes(c.code));
 
     if (asianCountries.length > 0) {
@@ -156,8 +181,12 @@ async function basicCountriesLookup(): Promise<void> {
     console.log("\n📊 Summary:");
     console.log(`Total countries available: ${countriesResult.total}`);
     console.log(`Countries retrieved: ${countriesResult.country.length}`);
-    console.log(`Shortest country name: "${countriesResult.country.reduce((a, b) => a.name.length < b.name.length ? a : b).name}"`);
-    console.log(`Longest country name: "${countriesResult.country.reduce((a, b) => a.name.length > b.name.length ? a : b).name}"`);
+    console.log(`Shortest country name: "${countriesResult.country.reduce((a, b) => a.name.length < b.name.length
+      ? a
+      : b).name}"`);
+    console.log(`Longest country name: "${countriesResult.country.reduce((a, b) => a.name.length > b.name.length
+      ? a
+      : b).name}"`);
 
     // Final rate limiting status
     const finalStatus = client.getRateLimitStatus();
@@ -178,7 +207,7 @@ async function basicCountriesLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   basicCountriesLookup();
 }
 

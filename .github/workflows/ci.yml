@@ -1,164 +1,65 @@
-# .github/workflows/ci.yml
-name: 🔄 CI
+name: CI
 
 on:
+  push:
+    branches: [main, preview]
   pull_request:
-    branches: [preview, main]
-  schedule:
-    - cron: "0 2 * * *" # nightly at 02 UTC
+    branches: [main, preview]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# ###############################################################################
-# 🚀  Quick checks – lint, type‑check, fast unit tests (Node 22, Linux)
-# ###############################################################################
 jobs:
-  quick-checks:
-    name: 🚀 Quick Checks
+  quality:
+    name: Quality & Coverage (Node 24)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Need full history for .github automation tests
-
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: 22.x
+          node-version: 24.x
+          pnpm-version: 10.34.10
           run-install: "true"
 
-      - run: pnpm lint
-      - run: pnpm type-check
-      - run: pnpm vitest run src/
+      - name: Lint
+        run: pnpm lint
 
-  # ###############################################################################
-  # 🧪  Test matrix – multi‑OS / multi‑Node
-  # ###############################################################################
-  test-matrix:
-    name: 🧪 Test (${{ matrix.node }} on ${{ matrix.os }})
+      - name: Type-check
+        run: |
+          pnpm type-check
+          pnpm type-check:publish
+
+      - name: Unit & contract tests with coverage
+        run: pnpm test:coverage
+
+      - name: Dependency audit (high+)
+        run: pnpm audit --audit-level=high
+
+  matrix:
+    name: Test (${{ matrix.node }} on ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    needs: quick-checks
-
+    needs: quality
     strategy:
       fail-fast: false
       matrix:
-        node: [18.x, 20.x, 22.x]
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        exclude:
-          - os: windows-latest
-            node: 18.x
-          - os: macos-latest
-            node: 18.x
-
+        node: [22.x, 24.x]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-
       - uses: ./.github/actions/setup-node-pnpm
         with:
           node-version: ${{ matrix.node }}
+          pnpm-version: 10.34.10
           run-install: "true"
 
-      - run: pnpm vitest run src/
-      - run: pnpm type-check
+      - name: Test suite
+        run: pnpm test
 
-  # ###############################################################################
-  # 📊  Coverage job (Node 22, Linux)
-  # ###############################################################################
-  coverage:
-    name: 📊 Coverage & Quality
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: quick-checks
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          node-version: 22.x
-          run-install: "true"
-
-      - run: pnpm vitest run --coverage --coverage.reporter=json-summary src/
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: coverage-reports
-          path: coverage/
-          retention-days: 30
-
-      - name: 📊 Coverage Summary
-        run: |
-          echo '## 📊 Coverage Summary' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Reports uploaded as artifact.' >> "$GITHUB_STEP_SUMMARY"
-          if [ -f coverage/coverage-summary.json ]; then
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-  # ###############################################################################
-  # 🏗️  Build verification (Node 22, Linux)
-  # ###############################################################################
-  build-verification:
-    name: 🏗️ Build Verification
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: quick-checks
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          node-version: 22.x
-          run-install: "true"
-
-      - run: pnpm build:all
-      - run: pnpm vitest run tests/
-      - run: pnpm build:analyze
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-artifacts
-          path: dist/
-          retention-days: 7
-
-      - name: 🏗️ Build Summary
-        run: |
-          echo '## 🏗️ Build Summary' >> "$GITHUB_STEP_SUMMARY"
-          ls -la dist/               >> "$GITHUB_STEP_SUMMARY"
-
-  # ###############################################################################
-  # ✅  Success gate – marks the check green only if every upstream job succeeded
-  # ###############################################################################
-  ci-success:
-    name: ✅ CI Success
-    runs-on: ubuntu-latest
-
-    # 1) We still need the results of these jobs, so keep the `needs` block.
-    needs:
-      - quick-checks
-      - test-matrix
-      - coverage
-      - build-verification
-
-    # 2) `always()` ensures the job itself runs even if an upstream job failed,
-    #    so we can inspect their results.  The rest of the expression blocks the
-    #    *steps* if any result ≠ 'success', which turns the job red / failed.
-    if: >
-      ${{
-        always() &&
-        needs.quick-checks.result == 'success' &&
-        needs.test-matrix.result == 'success' &&
-        needs.coverage.result == 'success' &&
-        needs.build-verification.result == 'success'
-      }}
-
-    steps:
-      - name: All jobs passed
-        run: |
-          echo '✅ All CI jobs completed successfully!' >> "$GITHUB_STEP_SUMMARY"
+      - name: Build & npm pack consumer check
+        run: pnpm build:verify

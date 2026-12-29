@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicArtistLookup.ts
  * @description Basic example of looking up an artist by MusicBrainz MBID.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Basic artist lookup by MBID
@@ -91,7 +91,7 @@ async function basicArtistLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   basicArtistLookup();
 }
 

@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file searchCities.ts
  * @description Example of searching for cities using various criteria.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Search for cities using different criteria
@@ -248,7 +248,7 @@ async function searchCitiesExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   searchCitiesExample();
 }
 

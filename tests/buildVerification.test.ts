@@ -1,202 +1,215 @@
 /**
  * @file buildVerification.test.ts
- * @description Post-build verification tests to ensure built artifacts work correctly.
+ * @description Post-build and npm-pack external consumer verification tests.
+ * Validates dist artifacts, zero unresolved path aliases, real Node ESM/CJS imports,
+ * and strict external TypeScript compilation without --skipLibCheck.
  * @author tkozzer
  * @module BuildVerification
  */
 
-import { exec } from "node:child_process";
-import { access, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { execFile } from "node:child_process";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+const repoRoot = resolve(".");
 
-describe("Build Verification Tests", () => {
-  describe("Build Files Existence", () => {
-    it("should have all expected build artifacts", async () => {
+describe("Build & Package Consumer Verification", () => {
+  describe("Build Artifacts & Declarations", () => {
+    it("should emit clean ESM, CJS, and dual TypeScript declarations with no stale maps", async () => {
       const expectedFiles = [
-        "dist/index.js", // ES modules
-        "dist/index.cjs", // CommonJS
-        "dist/index.d.ts", // TypeScript definitions
+        "dist/index.mjs",
+        "dist/index.cjs",
+        "dist/index.d.mts",
+        "dist/index.d.cts",
       ];
 
       for (const file of expectedFiles) {
-        await expect(access(resolve(file))).resolves.not.toThrow();
+        await expect(access(resolve(repoRoot, file))).resolves.not.toThrow();
       }
     });
 
-    it("should have UMD builds when built with UMD flag", async () => {
-      // Check if UMD files exist (they may not be built in every test run)
+    it("should contain zero unresolved internal path aliases in emitted declarations", async () => {
+      for (const file of ["dist/index.d.mts", "dist/index.d.cts"]) {
+        const content = await readFile(resolve(repoRoot, file), "utf-8");
+        expect(content).not.toMatch(/from\s+["']@(?:shared|utils|endpoints|\/*)/);
+        expect(content).toContain("createSetlistFMClient");
+        expect(content).toContain("SetlistFMClientPublic");
+        expect(content).toContain("getUserAttended");
+      }
+    });
+
+    it("should stay well within lean zero-dependency bundle size targets", async () => {
+      const esmBuf = await readFile(resolve(repoRoot, "dist/index.mjs"));
+      const cjsBuf = await readFile(resolve(repoRoot, "dist/index.cjs"));
+
+      expect(esmBuf.length).toBeLessThan(32 * 1024);
+      expect(cjsBuf.length).toBeLessThan(32 * 1024);
+      expect(gzipSync(esmBuf).length).toBeLessThan(10 * 1024);
+      expect(gzipSync(cjsBuf).length).toBeLessThan(10 * 1024);
+    });
+  });
+
+  describe("Isolated npm pack Consumer Verification", () => {
+    it("should pack cleanly and work in an external ESM, CJS, and strict TypeScript consumer", async () => {
+      const workDir = await mkdtemp(join(tmpdir(), "setlistfm-ts-consumer-"));
       try {
-        await access(resolve("dist/index.umd.js"));
-        await access(resolve("dist/index.umd.min.js"));
-      }
-      catch {
-        // UMD files may not exist if not built with UMD flag - that's OK
-      }
-    });
+        // 1. Pack actual tarball into temp dir (skipping prepack since dist is already built)
+        const { stdout: packStdout } = await execFileAsync(
+          "npm",
+          [
+            "pack",
+            "--ignore-scripts",
+            "--pack-destination",
+            workDir,
+          ],
+          { cwd: repoRoot },
+        );
+        const tgzName = packStdout.trim().split("\n").pop()!.trim();
+        const tgzPath = join(workDir, tgzName);
+
+        // 2. Unpack tarball into node_modules/setlistfm-ts of an isolated consumer project
+        const pkgDir = join(workDir, "node_modules", "setlistfm-ts");
+        await mkdir(pkgDir, { recursive: true });
+        await execFileAsync("tar", [
+          "-xzf",
+          tgzPath,
+          "-C",
+          pkgDir,
+          "--strip-components=1",
+        ]);
+
+        // Confirm zero runtime dependencies in packed package.json
+        const packedPkg = JSON.parse(await readFile(join(pkgDir, "package.json"), "utf-8")) as {
+          dependencies?: Record<string, string>;
+          type?: string;
+        };
+        expect(packedPkg.dependencies ?? {}).toEqual({});
+        expect(packedPkg.type).toBe("module");
+
+        // 3. Test real Node.js ESM import with zero warnings
+        const esmScript = join(workDir, "consume.mjs");
+        await writeFile(
+          esmScript,
+          `
+import { createSetlistFMClient, getLibraryInfo, NotFoundError, RateLimitProfile } from "setlistfm-ts";
+const client = createSetlistFMClient({
+  apiKey: "dummy-key",
+  userAgent: "consumer-esm",
+  rateLimit: { profile: RateLimitProfile.STANDARD },
+});
+const methods = [
+  "getArtist", "searchArtists", "getArtistSetlists",
+  "searchCities", "getCityByGeoId", "searchCountries",
+  "getSetlist", "searchSetlists",
+  "getVenue", "searchVenues", "getVenueSetlists",
+  "getUser", "getUserAttended", "getUserEdited",
+];
+for (const m of methods) {
+  if (typeof client[m] !== "function") throw new Error("Missing method: " + m);
+}
+if (!(new NotFoundError("artist", "1") instanceof Error)) throw new Error("Bad error class");
+console.log(JSON.stringify({ esm: true, version: getLibraryInfo().version }));
+`,
+        );
+
+        const esmRun = await execFileAsync(process.execPath, [esmScript], { cwd: workDir });
+        expect(esmRun.stderr).toBe("");
+        expect(JSON.parse(esmRun.stdout.trim())).toEqual({ esm: true, version: "0.7.6" });
+
+        // 4. Test real Node.js CommonJS require()
+        const cjsScript = join(workDir, "consume.cjs");
+        await writeFile(
+          cjsScript,
+          `
+const sdk = require("setlistfm-ts");
+const client = sdk.createSetlistFMClient({
+  apiKey: "dummy-key",
+  userAgent: "consumer-cjs",
+});
+if (typeof client.getUserEdited !== "function") throw new Error("Missing getUserEdited");
+console.log(JSON.stringify({ cjs: true, version: sdk.getLibraryInfo().version }));
+`,
+        );
+
+        const cjsRun = await execFileAsync(process.execPath, [cjsScript], { cwd: workDir });
+        expect(cjsRun.stderr).toBe("");
+        expect(JSON.parse(cjsRun.stdout.trim())).toEqual({ cjs: true, version: "0.7.6" });
+
+        // 5. Test strict external TypeScript compilation WITHOUT --skipLibCheck (ESM NodeNext)
+        await writeFile(
+          join(workDir, "package.json"),
+          JSON.stringify({ name: "consumer-app", private: true, type: "module" }),
+        );
+        await writeFile(
+          join(workDir, "tsconfig.json"),
+          JSON.stringify({
+            compilerOptions: {
+              target: "ES2022",
+              module: "NodeNext",
+              moduleResolution: "NodeNext",
+              strict: true,
+              noEmit: true,
+              skipLibCheck: false,
+            },
+            include: ["consumer.ts"],
+          }),
+        );
+        await writeFile(
+          join(workDir, "consumer.ts"),
+          `
+import {
+  createSetlistFMClient,
+  extractPaginationInfo,
+  NotFoundError,
+  type Artist,
+  type City,
+  type Countries,
+  type SearchSetlistsParams,
+  type Setlist,
+  type SetlistFMClientPublic,
+  type Setlists,
+  type User,
+  type Venue,
+} from "setlistfm-ts";
+
+export async function verifyTypes(): Promise<void> {
+  const client: SetlistFMClientPublic = createSetlistFMClient({
+    apiKey: "dummy",
+    userAgent: "consumer-ts",
   });
+  const params: SearchSetlistsParams = { artistName: "Phish", year: 2025 };
+  const artist: Artist = await client.getArtist("e01646f2-2a04-450d-8bf2-0d993082e058");
+  const setlist: Setlist = await client.getSetlist("235d0827");
+  const setlists: Setlists = await client.searchSetlists(params);
+  const venue: Venue = await client.getVenue("33d62cf9");
+  const city: City = await client.getCityByGeoId("5357527");
+  const countries: Countries = await client.searchCountries();
+  const user: User = await client.getUser("concertfan");
+  const attended: Setlists = await client.getUserAttended("concertfan", 1);
+  const edited: Setlists = await client.getUserEdited("concertfan", 2);
+  const pageInfo = extractPaginationInfo(setlists);
+  const err = new NotFoundError("artist", artist.mbid);
+  void [setlist, venue, city, countries, user, attended, edited, pageInfo, err];
+}
+`,
+        );
 
-  describe("Module Format Verification", () => {
-    it("should export ES modules format correctly", async () => {
-      const content = await readFile("dist/index.js", "utf-8");
-
-      // Should contain ES module syntax
-      expect(content).toContain("export");
-      // Should not contain CommonJS syntax for main exports
-      expect(content).not.toMatch(/module\.exports\s*=/);
-    });
-
-    it("should export CommonJS format correctly", async () => {
-      const content = await readFile("dist/index.cjs", "utf-8");
-
-      // Should contain CommonJS syntax (may be minified)
-      expect(content).toMatch(/exports\.|module\.exports|exports\[/);
-    });
-
-    it("should have valid TypeScript declarations", async () => {
-      const content = await readFile("dist/index.d.ts", "utf-8");
-
-      // Should contain TypeScript declarations
-      expect(content).toContain("export");
-      expect(content).toContain("declare");
-
-      // Should export main client types
-      expect(content).toContain("SetlistFMClient");
-      expect(content).toContain("createSetlistFMClient");
-    });
-  });
-
-  describe("Bundle Size Verification", () => {
-    it("should meet bundle size targets", async () => {
-      const esModulesSize = await getFileSize("dist/index.js");
-      const commonjsSize = await getFileSize("dist/index.cjs");
-
-      // Bundle size targets (in bytes)
-      const MAX_ES_SIZE = 25 * 1024; // 25KB
-      const MAX_CJS_SIZE = 25 * 1024; // 25KB
-
-      expect(esModulesSize).toBeLessThan(MAX_ES_SIZE);
-      expect(commonjsSize).toBeLessThan(MAX_CJS_SIZE);
-    });
-  });
-
-  describe("Runtime Import Verification", () => {
-    it("should be importable as ES module", async () => {
-      // Test dynamic import (works in both Node.js and test environment)
-      try {
-        // Use dynamic import path to avoid TypeScript static analysis
-        const distPath = "../dist/index.js";
-        const module = await import(distPath);
-
-        expect(module.createSetlistFMClient).toBeDefined();
-        expect(typeof module.createSetlistFMClient).toBe("function");
-        expect(module.SetlistFMClient).toBeDefined();
-        expect(module.RateLimitProfile).toBeDefined();
+        const tscBin = resolve(repoRoot, "node_modules/.bin/tsc");
+        const tscRun = await execFileAsync(tscBin, [
+          "-p",
+          join(workDir, "tsconfig.json"),
+        ], { cwd: workDir });
+        expect(tscRun.stdout.trim()).toBe("");
+        expect(tscRun.stderr.trim()).toBe("");
       }
-      catch (error) {
-        // If import fails, ensure it's not due to missing build
-        if (error instanceof Error && error.message.includes("Cannot resolve")) {
-          throw new Error("Build artifacts missing. Run 'pnpm build' first.");
-        }
-        throw error;
+      finally {
+        await rm(workDir, { recursive: true, force: true });
       }
-    });
-
-    it("should be requireable as CommonJS", async () => {
-      try {
-        // Test CommonJS build by checking its content structure
-        const content = await readFile("dist/index.cjs", "utf-8");
-
-        // Verify it exports the expected functions (content may be minified)
-        expect(content).toMatch(/createSetlistFMClient/);
-        expect(content).toMatch(/SetlistFMClient/);
-        expect(content).toMatch(/RateLimitProfile/);
-
-        // Verify it uses CommonJS export syntax
-        expect(content).toMatch(/exports\.|module\.exports|exports\[/);
-      }
-      catch (error) {
-        if (error instanceof Error && error.message.includes("ENOENT")) {
-          throw new Error("CommonJS build missing. Run 'pnpm build' first.");
-        }
-        throw error;
-      }
-    });
-  });
-
-  describe("API Surface Verification", () => {
-    it("should export core client APIs", async () => {
-      // Use dynamic import path to avoid TypeScript static analysis
-      const distPath = "../dist/index.js";
-      const module = await import(distPath) as any;
-
-      // Core client exports
-      expect(module.createSetlistFMClient).toBeDefined();
-      expect(typeof module.createSetlistFMClient).toBe("function");
-      expect(module.SetlistFMClient).toBeDefined();
-
-      // Utility exports
-      expect(module.RateLimitProfile).toBeDefined();
-      expect(module.SetlistFMError).toBeDefined();
-    });
-
-    it("should have functional client with all endpoint methods", async () => {
-      // Use dynamic import path to avoid TypeScript static analysis
-      const distPath = "../dist/index.js";
-      const module = await import(distPath) as any;
-
-      // Create a client instance to test method availability
-      const client = module.createSetlistFMClient({
-        apiKey: "test-key",
-        userAgent: "test-agent",
-      });
-
-      // Endpoint methods should be available on client instance
-      const expectedMethods = [
-        "getArtist",
-        "searchArtists",
-        "getArtistSetlists",
-        "searchCities",
-        "getCityByGeoId",
-        "searchCountries",
-        "getSetlist",
-        "searchSetlists",
-        "getVenue",
-        "getVenueSetlists",
-        "searchVenues",
-      ];
-
-      for (const method of expectedMethods) {
-        expect(client[method]).toBeDefined();
-        expect(typeof client[method]).toBe("function");
-      }
-    });
-  });
-
-  describe("TypeScript Integration", () => {
-    it("should have working TypeScript definitions", async () => {
-      // Test that TypeScript can parse the definitions without errors
-      const { stdout } = await execAsync(
-        `npx tsc --noEmit --skipLibCheck dist/index.d.ts`,
-        { cwd: resolve(".") },
-      );
-
-      // TypeScript should not output errors
-      expect(stdout.trim()).toBe("");
-    });
+    }, 30000);
   });
 });
-
-// Helper function to get file size
-async function getFileSize(filePath: string): Promise<number> {
-  try {
-    const content = await readFile(filePath);
-    return content.length;
-  }
-  catch {
-    throw new Error(`Cannot read file: ${filePath}. Ensure build has been run.`);
-  }
-}

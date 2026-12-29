@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file countriesAnalysis.ts
  * @description Comprehensive analysis of countries and their integration with cities data.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Comprehensive countries analysis
@@ -47,8 +47,12 @@ async function countriesAnalysis(): Promise<void> {
     // Analyze country name lengths
     const nameLengths = countriesResult.country.map(c => c.name.length);
     const avgNameLength = nameLengths.reduce((a, b) => a + b, 0) / nameLengths.length;
-    const shortestCountry = countriesResult.country.reduce((a, b) => a.name.length < b.name.length ? a : b);
-    const longestCountry = countriesResult.country.reduce((a, b) => a.name.length > b.name.length ? a : b);
+    const shortestCountry = countriesResult.country.reduce((a, b) => a.name.length < b.name.length
+      ? a
+      : b);
+    const longestCountry = countriesResult.country.reduce((a, b) => a.name.length > b.name.length
+      ? a
+      : b);
 
     console.log(`📏 Country name statistics:`);
     console.log(`   Average name length: ${avgNameLength.toFixed(1)} characters`);
@@ -59,7 +63,9 @@ async function countriesAnalysis(): Promise<void> {
     console.log(`🏷️  Country code analysis:`);
     const codePattern = /^[A-Z]{2}$/;
     const validCodes = countriesResult.country.filter(c => codePattern.test(c.code));
-    console.log(`   All codes follow ISO 3166-1 alpha-2 format: ${validCodes.length === countriesResult.country.length ? "✅ Yes" : "❌ No"}`);
+    console.log(`   All codes follow ISO 3166-1 alpha-2 format: ${validCodes.length === countriesResult.country.length
+      ? "✅ Yes"
+      : "❌ No"}`);
     console.log(`   Code examples: ${countriesResult.country.slice(0, 10).map(c => c.code).join(", ")}\n`);
 
     // Phase 3: Regional groupings
@@ -67,12 +73,139 @@ async function countriesAnalysis(): Promise<void> {
     console.log("=".repeat(50));
 
     const regions = {
-      "🇪🇺 Europe": ["AD", "AL", "AT", "BA", "BE", "BG", "BY", "CH", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR", "HU", "IE", "IS", "IT", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "RU", "SE", "SI", "SK", "SM", "UA", "VA"],
-      "🌎 North America": ["CA", "US", "MX", "GT", "BZ", "SV", "HN", "NI", "CR", "PA"],
-      "🌏 Asia": ["CN", "JP", "KR", "IN", "ID", "TH", "VN", "PH", "MY", "SG", "BD", "PK", "LK", "MM", "KH", "LA", "BN", "TL", "MN", "AF"],
-      "🌍 Africa": ["ZA", "EG", "NG", "KE", "MA", "GH", "TN", "UG", "DZ", "SD", "MZ", "MG", "CM", "CI", "NE", "BF", "ML", "MW", "ZM", "SN"],
-      "🌴 Oceania": ["AU", "NZ", "FJ", "PG", "NC", "SB", "VU", "WS", "TO", "PW", "FM", "MH", "KI", "NR", "TV"],
-      "🌎 South America": ["BR", "AR", "CL", "PE", "CO", "VE", "EC", "BO", "PY", "UY", "GY", "SR", "GF"],
+      "🇪🇺 Europe": [
+        "AD",
+        "AL",
+        "AT",
+        "BA",
+        "BE",
+        "BG",
+        "BY",
+        "CH",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "ES",
+        "FI",
+        "FR",
+        "GB",
+        "GR",
+        "HR",
+        "HU",
+        "IE",
+        "IS",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MC",
+        "MD",
+        "ME",
+        "MK",
+        "MT",
+        "NL",
+        "NO",
+        "PL",
+        "PT",
+        "RO",
+        "RS",
+        "RU",
+        "SE",
+        "SI",
+        "SK",
+        "SM",
+        "UA",
+        "VA",
+      ],
+      "🌎 North America": [
+        "CA",
+        "US",
+        "MX",
+        "GT",
+        "BZ",
+        "SV",
+        "HN",
+        "NI",
+        "CR",
+        "PA",
+      ],
+      "🌏 Asia": [
+        "CN",
+        "JP",
+        "KR",
+        "IN",
+        "ID",
+        "TH",
+        "VN",
+        "PH",
+        "MY",
+        "SG",
+        "BD",
+        "PK",
+        "LK",
+        "MM",
+        "KH",
+        "LA",
+        "BN",
+        "TL",
+        "MN",
+        "AF",
+      ],
+      "🌍 Africa": [
+        "ZA",
+        "EG",
+        "NG",
+        "KE",
+        "MA",
+        "GH",
+        "TN",
+        "UG",
+        "DZ",
+        "SD",
+        "MZ",
+        "MG",
+        "CM",
+        "CI",
+        "NE",
+        "BF",
+        "ML",
+        "MW",
+        "ZM",
+        "SN",
+      ],
+      "🌴 Oceania": [
+        "AU",
+        "NZ",
+        "FJ",
+        "PG",
+        "NC",
+        "SB",
+        "VU",
+        "WS",
+        "TO",
+        "PW",
+        "FM",
+        "MH",
+        "KI",
+        "NR",
+        "TV",
+      ],
+      "🌎 South America": [
+        "BR",
+        "AR",
+        "CL",
+        "PE",
+        "CO",
+        "VE",
+        "EC",
+        "BO",
+        "PY",
+        "UY",
+        "GY",
+        "SR",
+        "GF",
+      ],
     };
 
     for (const [regionName, codes] of Object.entries(regions)) {
@@ -98,7 +231,15 @@ async function countriesAnalysis(): Promise<void> {
     console.log("=".repeat(50));
 
     // Test a few major countries to see their city data
-    const majorCountries = ["US", "GB", "DE", "FR", "CA", "AU", "JP"];
+    const majorCountries = [
+      "US",
+      "GB",
+      "DE",
+      "FR",
+      "CA",
+      "AU",
+      "JP",
+    ];
     const countryStats: Array<{ country: string; name: string; totalCities: number }> = [];
 
     for (const countryCode of majorCountries) {
@@ -197,7 +338,9 @@ async function countriesAnalysis(): Promise<void> {
     console.log(`🏙️  Cities integration tested: ${countryStats.length} countries`);
     console.log(`🌍 Regional coverage: ${Object.keys(regions).length} regions analyzed`);
     console.log(`📏 Name length range: ${shortestCountry.name.length}-${longestCountry.name.length} characters`);
-    console.log(`🔤 All country codes valid: ${validCodes.length === countriesResult.country.length ? "Yes" : "No"}`);
+    console.log(`🔤 All country codes valid: ${validCodes.length === countriesResult.country.length
+      ? "Yes"
+      : "No"}`);
 
     if (countryStats.length > 0) {
       const topCountry = sortedByCities[0];
@@ -217,7 +360,7 @@ async function countriesAnalysis(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   countriesAnalysis();
 }
 

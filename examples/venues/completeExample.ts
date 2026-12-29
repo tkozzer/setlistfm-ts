@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file completeExample.ts
  * @description Complete workflow using all venues endpoints with advanced analysis.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Complete example: Advanced venue analysis workflow
@@ -34,11 +34,36 @@ async function completeVenueExample(): Promise<void> {
     console.log("-----------------------------------------------------\n");
 
     const musicCities = [
-      { name: "Nashville", state: "Tennessee", stateCode: "TN", country: "US" },
-      { name: "Austin", state: "Texas", stateCode: "TX", country: "US" },
-      { name: "New York", state: "New York", stateCode: "NY", country: "US" },
-      { name: "Los Angeles", state: "California", stateCode: "CA", country: "US" },
-      { name: "London", state: "England", stateCode: "ENG", country: "GB" },
+      {
+        name: "Nashville",
+        state: "Tennessee",
+        stateCode: "TN",
+        country: "US",
+      },
+      {
+        name: "Austin",
+        state: "Texas",
+        stateCode: "TX",
+        country: "US",
+      },
+      {
+        name: "New York",
+        state: "New York",
+        stateCode: "NY",
+        country: "US",
+      },
+      {
+        name: "Los Angeles",
+        state: "California",
+        stateCode: "CA",
+        country: "US",
+      },
+      {
+        name: "London",
+        state: "England",
+        stateCode: "ENG",
+        country: "GB",
+      },
     ];
 
     const cityVenueData: Array<{
@@ -255,14 +280,18 @@ async function completeVenueExample(): Promise<void> {
 
       // Most active venue
       const mostActiveVenue = venueAnalysis.reduce((max, venue) =>
-        venue.setlistCount > max.setlistCount ? venue : max,
+        venue.setlistCount > max.setlistCount
+          ? venue
+          : max,
       );
 
       console.log(`\n🏆 Most active venue: ${mostActiveVenue.name} (${mostActiveVenue.setlistCount} setlists)`);
 
       // Most diverse venue (most unique artists)
       const mostDiverseVenue = venueAnalysis.reduce((max, venue) =>
-        venue.topArtists.length > max.topArtists.length ? venue : max,
+        venue.topArtists.length > max.topArtists.length
+          ? venue
+          : max,
       );
 
       console.log(`🎭 Most diverse venue: ${mostDiverseVenue.name} (${mostDiverseVenue.topArtists.length} unique artists on first page)`);
@@ -282,7 +311,10 @@ async function completeVenueExample(): Promise<void> {
       const country = isUS ? "United States" : "United Kingdom";
 
       if (!countryStats.has(country)) {
-        countryStats.set(country, { count: 0, cities: new Set() });
+        countryStats.set(country, {
+          count: 0,
+          cities: new Set(),
+        });
       }
 
       const stats = countryStats.get(country)!;
@@ -319,7 +351,9 @@ async function completeVenueExample(): Promise<void> {
 
     if (cityVenueData.length > 0) {
       const topMusicCity = cityVenueData.reduce((max, city) =>
-        city.totalVenues > max.totalVenues ? city : max,
+        city.totalVenues > max.totalVenues
+          ? city
+          : max,
       );
       console.log(`🎵 Top music city: ${topMusicCity.city} (${topMusicCity.totalVenues} venues)`);
     }
@@ -356,7 +390,7 @@ async function completeVenueExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   completeVenueExample();
 }
 

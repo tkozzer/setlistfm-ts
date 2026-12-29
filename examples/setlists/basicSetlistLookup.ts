@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicSetlistLookup.ts
  * @description Basic example of looking up a setlist by ID.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Example: Basic setlist lookup by ID
@@ -41,7 +41,9 @@ async function basicSetlistLookup(): Promise<void> {
     console.log(`Last Updated: ${setlist.lastUpdated}`);
 
     // Show sets and songs
-    console.log(`\n🎵 Setlist (${setlist.sets.set.length} set${setlist.sets.set.length === 1 ? "" : "s"}):`);
+    console.log(`\n🎵 Setlist (${setlist.sets.set.length} set${setlist.sets.set.length === 1
+      ? ""
+      : "s"}):`);
 
     setlist.sets.set.forEach((set, setIndex) => {
       if (set.encore) {
@@ -98,7 +100,7 @@ async function basicSetlistLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   basicSetlistLookup();
 }
 

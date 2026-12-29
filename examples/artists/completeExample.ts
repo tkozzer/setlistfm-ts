@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file completeExample.ts
  * @description Comprehensive example showcasing all artist endpoint functions.
@@ -5,7 +6,6 @@
  */
 
 import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
 
 /**
  * Comprehensive example showcasing all artist endpoints
@@ -100,7 +100,9 @@ async function completeArtistExample(): Promise<void> {
       .slice(0, 5)
       .forEach((setlist, index) => {
         console.log(`  ${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}`);
-        console.log(`     📍 ${setlist.venue.city.name}, ${setlist.venue.city.country.name}`);
+        if (setlist.venue.city) {
+          console.log(`     📍 ${setlist.venue.city.name}, ${setlist.venue.city.country.name}`);
+        }
 
         if (setlist.tour) {
           console.log(`     🎤 Tour: ${setlist.tour.name}`);
@@ -116,8 +118,8 @@ async function completeArtistExample(): Promise<void> {
 
     // Performance statistics
     const uniqueVenues = new Set(setlists.setlist.map(s => s.venue.name));
-    const uniqueCities = new Set(setlists.setlist.map(s => s.venue.city.name));
-    const uniqueCountries = new Set(setlists.setlist.map(s => s.venue.city.country.name));
+    const uniqueCities = new Set(setlists.setlist.map(s => s.venue.city?.name).filter(Boolean));
+    const uniqueCountries = new Set(setlists.setlist.map(s => s.venue.city?.country.name).filter(Boolean));
 
     console.log("📈 Performance statistics (this page):");
     console.log(`   🏟️  Unique venues: ${uniqueVenues.size}`);
@@ -126,7 +128,7 @@ async function completeArtistExample(): Promise<void> {
 
     // Top countries
     const countryCounts = setlists.setlist.reduce<Record<string, number>>((acc, setlist) => {
-      const country = setlist.venue.city.country.name;
+      const country = setlist.venue.city?.country.name ?? "Unknown";
       acc[country] = (acc[country] || 0) + 1;
       return acc;
     }, {});
@@ -136,7 +138,9 @@ async function completeArtistExample(): Promise<void> {
       .sort(([, countA], [, countB]) => countB - countA)
       .slice(0, 5)
       .forEach(([country, count]) => {
-        console.log(`   ${country}: ${count} performance${count === 1 ? "" : "s"}`);
+        console.log(`   ${country}: ${count} performance${count === 1
+          ? ""
+          : "s"}`);
       });
 
     // Performance years
@@ -152,7 +156,9 @@ async function completeArtistExample(): Promise<void> {
     if (sortedYears.length > 0) {
       console.log("\n📅 Performance activity by year:");
       sortedYears.slice(0, 10).forEach(([year, count]) => {
-        console.log(`   ${year}: ${count} performance${count === 1 ? "" : "s"}`);
+        console.log(`   ${year}: ${count} performance${count === 1
+          ? ""
+          : "s"}`);
       });
     }
 
@@ -185,7 +191,7 @@ async function completeArtistExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   completeArtistExample();
 }
 
