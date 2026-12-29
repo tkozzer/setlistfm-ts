@@ -20,14 +20,17 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify Merged Release Provenance & Offline Gate
+    name: Verify Merged Release Provenance & Build Immutable Tarball
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      tarball_name: ${{ steps.pack.outputs.tarball_name }}
+      tarball_sha256: ${{ steps.pack.outputs.tarball_sha256 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -42,7 +45,7 @@ jobs:
           GIT_HEAD_SHA="$(git rev-parse HEAD)"
           GIT_HEAD_SHA="$GIT_HEAD_SHA" node .github/scripts/releaseGuard.mjs release-verify
 
-      - uses: voidzero-dev/setup-vp@v1.23.3
+      - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: "24"
           cache: true
@@ -66,9 +69,38 @@ jobs:
       - name: Dependency audit (high+)
         run: pnpm audit --audit-level=high
 
-      - name: Dry-run package tarball
-        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
-        run: pnpm pack --dry-run --config.ignore-scripts=true
+      - name: Pack verified release tarball & compute SHA-256
+        id: pack
+        run: |
+          mkdir -p release-artifact
+          pnpm pack --config.ignore-scripts=true --pack-destination release-artifact
+          set -- release-artifact/*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "::error::Expected exactly 1 release tarball in release-artifact/"
+            exit 1
+          fi
+          TARBALL_NAME="$(basename "$1")"
+          case "$TARBALL_NAME" in
+            setlistfm-ts-*.tgz) ;;
+            *)
+              echo "::error::Unexpected tarball filename: $TARBALL_NAME"
+              exit 1
+              ;;
+          esac
+          TARBALL_SHA256="$(sha256sum "$1" | awk '{print $1}')"
+          echo "Packed $TARBALL_NAME (sha256: $TARBALL_SHA256)"
+          tar -tzf "$1"
+          echo "tarball_name=$TARBALL_NAME" >> "$GITHUB_OUTPUT"
+          echo "tarball_sha256=$TARBALL_SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload verified release tarball
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-tarball
+          path: release-artifact/*.tgz
+          retention-days: 1
+          if-no-files-found: error
 
   publish:
     name: Publish to npm (Trusted Publishing OIDC)
@@ -81,27 +113,51 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Download verified release tarball
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
+          name: release-tarball
+          path: release-artifact
 
-      - name: Confirm exact merge revision before publish
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            echo "::error::Checked-out HEAD does not match exact merge commit $GITHUB_SHA"
-            exit 1
-          fi
-
-      - uses: voidzero-dev/setup-vp@v1.23.3
+      - name: Set up Node.js 24 (official GitHub action only)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
-          cache: true
-          cache-toolchain: true
-          run-install: true
 
-      - name: Build production package
-        run: pnpm build:minified
+      - name: Verify tarball integrity & resolved metadata
+        env:
+          TARBALL_NAME: ${{ needs.verify.outputs.tarball_name }}
+          TARBALL_SHA256: ${{ needs.verify.outputs.tarball_sha256 }}
+        run: |
+          if ! printf '%s' "$TARBALL_NAME" | grep -Eq '^setlistfm-ts-[0-9]+\.[0-9]+\.[0-9]+\.tgz$'; then
+            echo "::error::Invalid tarball name: $TARBALL_NAME"
+            exit 1
+          fi
+          if ! printf '%s' "$TARBALL_SHA256" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::Invalid tarball SHA-256 digest"
+            exit 1
+          fi
+          printf '%s  release-artifact/%s\n' "$TARBALL_SHA256" "$TARBALL_NAME" | sha256sum -c -
+          tar -xOf "release-artifact/$TARBALL_NAME" package/package.json | node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync(0, "utf8"));
+            if (pkg.name !== "setlistfm-ts") {
+              throw new Error(`Unexpected package name: ${pkg.name}`);
+            }
+            if (pkg.repository?.url !== "git+https://github.com/tkozzer/setlistfm-ts.git") {
+              throw new Error(`Unexpected repository.url: ${pkg.repository?.url}`);
+            }
+            if (Object.keys(pkg.dependencies ?? {}).length !== 0) {
+              throw new Error("Expected zero runtime dependencies in packed package.json");
+            }
+            for (const dep of Object.values(pkg.devDependencies ?? {})) {
+              if (String(dep).startsWith("catalog:")) {
+                throw new Error("Found unresolved catalog: protocol in packed package.json");
+              }
+            }
+          '
 
-      - name: Publish to npm with Trusted Publishing (OIDC) & Provenance
-        run: pnpm publish --access public --provenance --no-git-checks --ignore-scripts
+      - name: Publish verified tarball to npm with Trusted Publishing (OIDC) & Provenance
+        env:
+          TARBALL_NAME: ${{ needs.verify.outputs.tarball_name }}
+        run: npm publish "./release-artifact/$TARBALL_NAME" --access public --provenance --ignore-scripts

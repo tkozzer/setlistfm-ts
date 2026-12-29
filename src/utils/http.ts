@@ -136,6 +136,24 @@ function parseRetryAfterMs(headerValue: string | null): number | undefined {
 }
 
 /**
+ * Safely cancels a discarded Fetch response body so the underlying connection can be released.
+ *
+ * @param {Response} response - Discarded Fetch response.
+ * @returns {Promise<void>} Resolves once body cancellation completes or is ignored.
+ */
+async function cancelResponseBody(response: Response): Promise<void> {
+  if (!response.body || response.bodyUsed) {
+    return;
+  }
+
+  try {
+    await response.body.cancel();
+  } catch {
+    // Ignore cancellation errors on already-closed or locked streams.
+  }
+}
+
+/**
  * Reads a Fetch response body as JSON when possible, falling back to plain text.
  *
  * @param {Response} response - Fetch response object.
@@ -218,7 +236,19 @@ export class HttpClient {
     params?: Record<string, QueryParamValue>,
     options?: HttpRequestOptions,
   ): Promise<T> {
-    await this.rateLimiter.waitForNextSlot();
+    const externalSignal = options?.signal;
+    if (externalSignal?.aborted) {
+      throw new SetlistFMAPIError("Request was aborted", undefined, endpoint);
+    }
+
+    try {
+      await this.rateLimiter.waitForNextSlot(externalSignal);
+    } catch (error) {
+      if (externalSignal?.aborted) {
+        throw new SetlistFMAPIError("Request was aborted", undefined, endpoint);
+      }
+      throw error;
+    }
 
     const url = this.buildRequestUrl(endpoint, params);
     const timeoutMs = options?.timeout ?? this.timeout;
@@ -228,7 +258,6 @@ export class HttpClient {
     let timedOut = false;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    const externalSignal = options?.signal;
     const onExternalAbort = (): void => {
       controller.abort(externalSignal?.reason);
     };
@@ -433,6 +462,9 @@ export class HttpClient {
       if (!location) {
         return response;
       }
+
+      // Release the discarded redirect body stream before following or rejecting
+      await cancelResponseBody(response);
 
       if (redirectCount === MAX_SAME_ORIGIN_REDIRECTS) {
         throw new SetlistFMAPIError("Too many redirects", response.status, endpoint);
