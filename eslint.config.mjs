@@ -1,13 +1,9 @@
-// Run this command to generate base config:
-// pnpm dlx @antfu/eslint-config@latest
-
 import antfu from "@antfu/eslint-config";
 
-const config: any = antfu(
+export default antfu(
   {
-    type: "lib", // Use 'library' for SDK/client packages
+    type: "lib",
     typescript: true,
-    formatters: true,
     stylistic: {
       indent: 2,
       semi: true,
@@ -24,7 +20,7 @@ const config: any = antfu(
       ".env*",
       "docs/**",
       "README.md",
-      ".github/**/invalid-*.json",
+      ".github/**",
     ],
   },
   {
@@ -40,7 +36,15 @@ const config: any = antfu(
         "error",
         {
           case: "camelCase",
-          ignore: ["README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md", /.*\.ya?ml$/, /.*\.user\.md$/, /.*\.sys\.md$/, /.*\.tmpl\.md$/, /.*\.json$/],
+          ignore: [
+            "README.md",
+            "CONTRIBUTING.md",
+            "CHANGELOG.md",
+            "AGENTS.md",
+            "__test__",
+            ".*\\.ya?ml$",
+            ".*\\.json$",
+          ],
         },
       ],
       "jsdoc/check-param-names": [
@@ -58,40 +62,26 @@ const config: any = antfu(
     },
   },
   {
-    files: [".github/**/*"],
-    rules: {
-      "unicorn/filename-case": "off",
-    },
-  },
-  {
-    files: ["docs/**/*"],
-    rules: {
-      "unicorn/filename-case": "off",
-    },
-  },
-  {
     files: ["examples/**/*"],
     rules: {
-      "no-console": "off", // Allow console.log in examples
-      "node/no-process-env": "off", // Allow process.env in examples
-      "jsdoc/require-jsdoc": "off", // Don't require JSDoc in examples
-      "jsdoc/require-param": "off", // Don't require JSDoc params in examples
-      "jsdoc/require-returns": "off", // Don't require JSDoc returns in examples
+      "no-console": "off",
+      "node/no-process-env": "off",
+      "jsdoc/require-jsdoc": "off",
+      "jsdoc/require-param": "off",
+      "jsdoc/require-returns": "off",
     },
   },
   {
     files: ["**/*.md", "**/*.md/*.ts", "README.md"],
     rules: {
-      "no-console": "off", // Allow console.log in markdown examples
+      "no-console": "off",
       "node/no-process-env": "off",
     },
   },
   {
-    files: ["rollup.config.ts", "rollup.config.js", "vitest.config.ts"],
+    files: ["tsdown.config.ts", "vitest.config.ts"],
     rules: {
-      "node/no-process-env": "off", // Allow process.env in build configs
+      "node/no-process-env": "off",
     },
   },
 );
-
-export default config;
