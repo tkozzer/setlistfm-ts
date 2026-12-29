@@ -104,7 +104,7 @@ describe("Logger", () => {
 
         // Should include file and line number in the format [filename:line] if location detection works
         // Otherwise, gracefully falls back to no location (platform-dependent behavior)
-        const call = (console.log as any).mock.calls[0][0];
+        const call = String(vi.mocked(console.log).mock.calls[0]?.[0] ?? "");
         expect(call).toMatch(/\[SetlistFM\] \[INFO\] test message$/);
 
         // If location is detected, it should be in the right format
@@ -135,7 +135,7 @@ describe("Logger", () => {
         logger.info("test message");
 
         // Should include timestamp (required) and location (if detection works)
-        const call = (console.log as any).mock.calls[0][0];
+        const call = String(vi.mocked(console.log).mock.calls[0]?.[0] ?? "");
         expect(call).toMatch(/^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\]/);
         expect(call).toMatch(/\[SetlistFM\] \[INFO\] test message$/);
 
@@ -319,7 +319,7 @@ describe("Logger", () => {
 
         logger.info("test message");
 
-        const call = (console.log as any).mock.calls[0][0];
+        const call = String(vi.mocked(console.log).mock.calls[0]?.[0] ?? "");
         expect(call).not.toMatch(/^\[\d{4}-\d{2}-\d{2}T/);
         expect(call).toBe("[SetlistFM] [INFO] test message");
       });
@@ -483,7 +483,7 @@ describe("Logger", () => {
           super(message);
           this.stack = undefined;
         }
-      } as any;
+      } as unknown as ErrorConstructor;
 
       logger.info("test message");
 
@@ -504,7 +504,7 @@ describe("Logger", () => {
       logger.info("test message");
 
       // Should gracefully handle different stack trace formats across platforms
-      const call = (console.log as any).mock.calls[0][0];
+      const call = String(vi.mocked(console.log).mock.calls[0]?.[0] ?? "");
       expect(call).toMatch(/\[SetlistFM\] \[INFO\] test message$/);
 
       // If location is detected and included, it should have the right format
@@ -522,7 +522,7 @@ describe("Logger", () => {
 
       logger.info("test message");
 
-      const call = (console.log as any).mock.calls[0][0];
+      const call = String(vi.mocked(console.log).mock.calls[0]?.[0] ?? "");
       // Should not contain any file:line pattern
       expect(call).not.toMatch(/\[.+:\d+\]/);
       expect(call).toBe("[SetlistFM] [INFO] test message");
@@ -543,7 +543,7 @@ describe("Logger", () => {
           this.stack =
             "Error\n    at malformed stack line\n    at another line\n    at third line\n    at malformed:caller:info";
         }
-      } as any;
+      } as unknown as ErrorConstructor;
 
       logger.info("test message");
 
@@ -568,7 +568,7 @@ describe("Logger", () => {
           super(message);
           this.stack = "Error\n    at getCallerLocation\n    at log";
         }
-      } as any;
+      } as unknown as ErrorConstructor;
 
       logger.info("test message");
 
@@ -597,7 +597,7 @@ describe("Logger", () => {
             },
           });
         }
-      } as any;
+      } as unknown as ErrorConstructor;
 
       logger.info("test message");
 
@@ -625,7 +625,7 @@ describe("Logger", () => {
           this.stack =
             "Error\n    at getCallerLocation\n    at log\n    at info\n    at function (path/:123:45)";
         }
-      } as any;
+      } as unknown as ErrorConstructor;
 
       logger.info("test message");
 

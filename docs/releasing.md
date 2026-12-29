@@ -13,7 +13,7 @@ This project uses the simple **`dev -> preview -> main`** branch lifecycle and *
 | PR `preview` -> `main` (same repo) | **5 jobs:** Guard -> Quality (+ `pnpm audit`) -> 3-leg OS/Node matrix (Ubuntu 22, macOS 24, Windows 24) | Does not run | Full release verification plus distinct **Codex Code Review** and **Codex Security Review** on exact candidate SHA before merge |
 | Closed / unmerged PR to `main` | Does not run | Does not run | Unmerged closures never trigger release |
 | Direct push to `preview` or `main` | Blocked by branch ruleset | **FAILS CLOSED** (`releaseGuard.mjs` finds no merged `preview -> main` PR for `github.sha`) | Even a ruleset bypass cannot publish |
-| Successful merged `preview -> main` PR on `main` | Does not re-run (avoids duplicate matrix) | **`verify` -> protected `npm` approval -> `publish` (OIDC)** | Verifies exact `merge_commit_sha`, bumped unpublished SemVer, offline gate, then publishes via OIDC |
+| Successful merged `preview -> main` PR on `main` | Does not re-run (avoids duplicate matrix) | **`verify` -> protected `npm` approval -> `publish` (OIDC) -> `github-release` (`contents: write`)** | Verifies exact `merge_commit_sha`, bumped unpublished SemVer, changelog notes, and offline gate; publishes via OIDC; then idempotently creates immutable `vX.Y.Z` tag and GitHub Release |
 | Manual `workflow_dispatch` on `release.yml` | — | **`dry_run: true` (safe default):** verify + `pnpm pack --dry-run`; skips `publish` / OIDC | Setting `dry_run: false` still requires `refs/heads/main`, merged `preview -> main` provenance, and `npm` environment approval |
 
 ---
@@ -137,6 +137,7 @@ pnpm test:coverage
 pnpm build:verify
 pnpm audit --audit-level=high
 pnpm pack --dry-run --config.ignore-scripts=true
+node .github/scripts/releaseNotes.mjs preview
 ```
 
 ### Cutting a Release (`dev -> preview -> main`)
@@ -147,7 +148,7 @@ pnpm pack --dry-run --config.ignore-scripts=true
 4. Open a **`preview -> main`** PR. Confirm all 5 required CI checks pass (`Release Branch & Version Guard`, `Quality & Offline Gate`, and the 3 OS/Node compatibility legs), run both distinct **Codex Code Review** (`@codex review`) and **Codex Security Review** (`@codex security review`) on the exact candidate SHA (remediating any findings via `dev -> preview` and re-running both reviews until clean), complete the authorized local live API smoke gate, and obtain maintainer review approval.
 5. Merge **`preview -> main`**. [`.github/workflows/release.yml`](../.github/workflows/release.yml) automatically runs `verify` on the exact merge commit, then pauses at the protected **`npm`** environment awaiting `@tkozzer` approval.
 6. Approve the **`npm`** deployment to verify the packed tarball's SHA-256 and publish with OIDC Trusted Publishing and Sigstore provenance (`npm publish "./release-artifact/$TARBALL_NAME" --access public --provenance --ignore-scripts`).
-7. Create the GitHub Release and tag `vX.Y.Z` on the published `main` merge commit using GitHub's native **Generate release notes** (configured by [`.github/release.yml`](../.github/release.yml)), and sync `preview` and `dev` with `main`.
+7. After `publish` succeeds, the separate **`github-release`** job (scoped strictly to `contents: write` with no `npm` environment or `id-token` access) runs `.github/scripts/releaseNotes.mjs publish-release` to idempotently create the immutable `vX.Y.Z` Git tag and GitHub Release from verified `CHANGELOG.md` notes on the exact `main` merge commit. Then sync `preview` and `dev` with `main`.
 8. Confirm live registry metadata:
 
 ```bash

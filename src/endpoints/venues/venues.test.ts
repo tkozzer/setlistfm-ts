@@ -68,7 +68,7 @@ describe("getVenue", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -197,11 +197,15 @@ describe("getVenue", () => {
     });
 
     it("should throw ValidationError for null venueId", async () => {
-      await expect(getVenue(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
+      await expect(getVenue(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for undefined venueId", async () => {
-      await expect(getVenue(mockHttpClient, undefined as any)).rejects.toThrow(ValidationError);
+      await expect(getVenue(mockHttpClient, undefined as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid venueId format", async () => {
@@ -382,7 +386,7 @@ describe("getVenueSetlists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -547,13 +551,15 @@ describe("getVenueSetlists", () => {
     });
 
     it("should throw ValidationError for null venueId", async () => {
-      await expect(getVenueSetlists(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
+      await expect(getVenueSetlists(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for undefined venueId", async () => {
-      await expect(getVenueSetlists(mockHttpClient, undefined as any)).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        getVenueSetlists(mockHttpClient, undefined as unknown as string),
+      ).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for invalid venueId format", async () => {
@@ -587,7 +593,7 @@ describe("getVenueSetlists", () => {
         { p: 0 }, // Invalid page number
         { p: -1 }, // Negative page number
         { p: 1.5 }, // Non-integer page number
-        { p: "2" as any }, // String instead of number
+        { p: "2" as unknown as number }, // String instead of number
       ];
 
       for (const params of invalidParams) {
@@ -772,7 +778,7 @@ describe("searchVenues", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -961,7 +967,7 @@ describe("searchVenues", () => {
         { p: 0 }, // Page number too low
         { p: -1 }, // Negative page number
         { p: 1.5 }, // Non-integer
-        { p: "2" as any }, // String instead of number
+        { p: "2" as unknown as number }, // String instead of number
       ];
 
       for (const params of invalidParams) {

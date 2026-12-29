@@ -290,7 +290,7 @@ describe("getSetlist", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -444,7 +444,9 @@ describe("getSetlist", () => {
     });
 
     it("should throw ValidationError for null setlist ID", async () => {
-      await expect(getSetlist(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
+      await expect(getSetlist(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid setlist ID format", async () => {
@@ -633,7 +635,7 @@ describe("searchSetlists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {

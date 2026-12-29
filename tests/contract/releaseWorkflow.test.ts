@@ -8,7 +8,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
@@ -25,6 +25,14 @@ import {
   parseSemver,
   readFallbackVersion,
 } from "../../.github/scripts/releaseGuard.mjs";
+import {
+  extractChangelogSection,
+  formatReleaseNotes,
+  promoteChangelogHeadings,
+  reconcilePostPublishRelease,
+  resolvePreviousTag,
+  resolveTagCommitSha,
+} from "../../.github/scripts/releaseNotes.mjs";
 
 const REPO = "tkozzer/setlistfm-ts";
 
@@ -448,21 +456,409 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
       expect(releaseYaml).toContain("default: true");
       expect(releaseYaml).toContain("group: release-main");
       expect(releaseYaml).toContain("cancel-in-progress: false");
-      expect(releaseYaml).toContain("environment: npm");
-      expect(releaseYaml).toContain("id-token: write");
+      expect(releaseYaml).toContain("releaseNotes.mjs preview");
       expect(releaseYaml).toContain("sha256sum -c -");
       expect(releaseYaml).toContain(
         'npm publish "./release-artifact/$TARBALL_NAME" --access public --provenance --ignore-scripts',
       );
-      // Keep third-party setup actions completely out of the OIDC-enabled publish job
-      const publishSection = releaseYaml.slice(releaseYaml.indexOf("\n  publish:\n"));
-      expect(publishSection).not.toContain("voidzero-dev/setup-vp");
       expect(releaseYaml).not.toContain("NPM_TOKEN");
       expect(releaseYaml).not.toContain("NODE_AUTH_TOKEN");
       expect(releaseYaml).not.toContain("SETLISTFM_API_KEY");
 
+      // Split release.yml by job boundaries to verify strict least-privilege separation
+      const verifyIdx = releaseYaml.indexOf("\n  verify:\n");
+      const publishIdx = releaseYaml.indexOf("\n  publish:\n");
+      const ghReleaseIdx = releaseYaml.indexOf("\n  github-release:\n");
+      expect(verifyIdx).toBeGreaterThan(-1);
+      expect(publishIdx).toBeGreaterThan(verifyIdx);
+      expect(ghReleaseIdx).toBeGreaterThan(publishIdx);
+
+      const verifySection = releaseYaml.slice(verifyIdx, publishIdx);
+      const publishSection = releaseYaml.slice(publishIdx, ghReleaseIdx);
+      const ghReleaseSection = releaseYaml.slice(ghReleaseIdx);
+
+      // verify: read-only, no contents: write, no id-token: write
+      expect(verifySection).not.toContain("contents: write");
+      expect(verifySection).not.toContain("id-token: write");
+
+      // publish: environment: npm + id-token: write ONLY; no contents: write, no third-party actions
+      expect(publishSection).toContain("environment: npm");
+      expect(publishSection).toContain("id-token: write");
+      expect(publishSection).not.toContain("contents: write");
+      expect(publishSection).not.toContain("voidzero-dev/setup-vp");
+
+      // github-release: runs ONLY after verify & publish succeed; contents: write ONLY; no npm/OIDC access
+      expect(ghReleaseSection).toContain("needs: [verify, publish]");
+      expect(ghReleaseSection).toContain(
+        "needs.verify.result == 'success' && needs.publish.result == 'success'",
+      );
+      expect(ghReleaseSection).toContain("contents: write");
+      expect(ghReleaseSection).not.toContain("id-token: write");
+      expect(ghReleaseSection).not.toContain("environment: npm");
+      expect(ghReleaseSection).not.toContain("voidzero-dev/setup-vp");
+      expect(ghReleaseSection).toContain("node .github/scripts/releaseNotes.mjs publish-release");
+
       // Dependabot targets preview (never main directly)
       expect(dependabotYaml).toContain("target-branch: preview");
+    });
+  });
+
+  describe("Deterministic Release Notes & Post-Publish GitHub Release Reconciler", () => {
+    const validSha = "abcdef1234567890abcdef1234567890abcdef12";
+    const otherSha = "1111111111111111111111111111111111111111";
+    const toUrl = (input: RequestInfo | URL): string =>
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+
+    it("should extract verified 0.8.0 CHANGELOG notes and render concise deterministic release notes", () => {
+      const section = extractChangelogSection("0.8.0", ".");
+      expect(section.version).toBe("0.8.0");
+      expect(section.date).toBe("2026-12-28");
+      expect(section.body).toContain("### Breaking Changes");
+      expect(section.body).toContain("### Migration");
+      expect(section.body).toContain("### Added");
+      expect(section.body).toContain("### Fixed");
+
+      expect(
+        resolvePreviousTag("0.8.0", ["v0.8.0", "v0.7.1", "v0.7.0", "v0.8.0-rc.1", "v0.5.0"]),
+      ).toBe("v0.7.1");
+      expect(resolvePreviousTag("0.1.0", ["v0.1.0", "not-a-tag"])).toBeNull();
+
+      // Heading promotion respects fenced code blocks
+      const promoted = promoteChangelogHeadings("### Top\n```md\n### Inside Fence\n```\n### After");
+      expect(promoted).toBe("## Top\n```md\n### Inside Fence\n```\n## After");
+
+      const notes = formatReleaseNotes({
+        pkgName: "setlistfm-ts",
+        version: section.version,
+        date: section.date,
+        body: section.body,
+        repository: REPO,
+        commitSha: validSha,
+        previousTag: "v0.7.1",
+      });
+
+      expect(notes).toContain("## Breaking Changes");
+      expect(notes).toContain("## Migration");
+      expect(notes).toContain(`https://github.com/${REPO}/blob/v0.8.0/docs/guides.md`);
+      expect(notes).toContain("## Release Details");
+      expect(notes).toContain("npm install setlistfm-ts@0.8.0");
+      expect(notes).toContain(`https://github.com/${REPO}/commit/${validSha}`);
+      expect(notes).toContain(`https://github.com/${REPO}/blob/v0.8.0/CHANGELOG.md`);
+      expect(notes).toContain(`https://github.com/${REPO}/compare/v0.7.1...v0.8.0`);
+      // No emoji clutter
+      expect(notes).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+    });
+
+    it("should fail closed on missing/empty changelog sections and invalid release-note inputs", () => {
+      const tempDir = mkdtempSync(join(tmpdir(), "setlistfm-notes-check-"));
+      try {
+        writeFileSync(
+          join(tempDir, "CHANGELOG.md"),
+          "# Changelog\n\n## [0.8.0] - 2026-12-28\n\n### Added\n\nNo bullets here.\n\n## [0.7.6] - 2025-06-10\n\n- Valid bullet\n",
+        );
+
+        expect(() => extractChangelogSection("v0.8.0", tempDir)).toThrow("Invalid SemVer");
+        expect(() => extractChangelogSection("0.9.0", tempDir)).toThrow("missing dated release");
+        expect(() => extractChangelogSection("0.8.0", tempDir)).toThrow(
+          "contains no release bullets",
+        );
+        expect(extractChangelogSection("0.7.6", tempDir).body).toBe("- Valid bullet");
+      } finally {
+        rmSync(tempDir, { recursive: true, force: true });
+      }
+
+      expect(() =>
+        formatReleaseNotes({
+          pkgName: "setlistfm-ts",
+          version: "0.8.0",
+          date: "2026-12-28",
+          body: "- Valid change",
+          repository: REPO,
+          commitSha: "not-a-sha",
+        }),
+      ).toThrow("Invalid 40-char commit SHA");
+
+      expect(() =>
+        formatReleaseNotes({
+          pkgName: "setlistfm-ts",
+          version: "0.8.0",
+          date: "2026-12-28",
+          body: "- Valid change",
+          repository: REPO,
+          commitSha: validSha,
+          previousTag: "v0.8.0",
+        }),
+      ).toThrow("cannot equal release tag");
+    });
+
+    it("should create immutable tag and GitHub Release cleanly on fresh run and handle prefix-only refs", async () => {
+      const requests: Array<{ method: string; url: string; body?: unknown }> = [];
+      const mockFetch: typeof fetch = async (input, init) => {
+        const url = toUrl(input);
+        const method = init?.method ?? "GET";
+        const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+        requests.push({ method, url, body });
+
+        if (method === "GET" && url.endsWith("/git/ref/tags/v0.8.0")) {
+          // Simulate GitHub returning prefix-matched refs (e.g. v0.8.0-rc.1) when exact tag is absent
+          return new Response(
+            JSON.stringify([
+              { ref: "refs/tags/v0.8.0-rc.1", object: { type: "commit", sha: otherSha } },
+            ]),
+            { status: 200 },
+          );
+        }
+        if (method === "GET" && url.endsWith("/releases/tags/v0.8.0")) {
+          return new Response("Not Found", { status: 404 });
+        }
+        if (method === "GET" && url.includes("/releases?per_page=100")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (method === "POST" && url.endsWith("/git/refs")) {
+          return new Response(JSON.stringify({ ref: "refs/tags/v0.8.0" }), { status: 201 });
+        }
+        if (method === "POST" && url.endsWith("/releases")) {
+          return new Response(
+            JSON.stringify({ html_url: `https://github.com/${REPO}/releases/tag/v0.8.0` }),
+            { status: 201 },
+          );
+        }
+        return new Response("Unexpected", { status: 500 });
+      };
+
+      const res = await reconcilePostPublishRelease({
+        repository: REPO,
+        version: "0.8.0",
+        commitSha: validSha,
+        releaseBody: "## Added\n\n- Complete v1.0 SDK",
+        token: "dummy-github-token",
+        fetchImpl: mockFetch,
+      });
+
+      expect(res).toEqual({
+        status: "created",
+        tagName: "v0.8.0",
+        commitSha: validSha,
+        tagCreated: true,
+        releaseCreated: true,
+        releaseUrl: `https://github.com/${REPO}/releases/tag/v0.8.0`,
+      });
+      expect(requests.filter((r) => r.method === "POST")).toEqual([
+        {
+          method: "POST",
+          url: `https://api.github.com/repos/${REPO}/git/refs`,
+          body: { ref: "refs/tags/v0.8.0", sha: validSha },
+        },
+        {
+          method: "POST",
+          url: `https://api.github.com/repos/${REPO}/releases`,
+          body: {
+            tag_name: "v0.8.0",
+            target_commitish: validSha,
+            name: "v0.8.0",
+            body: "## Added\n\n- Complete v1.0 SDK",
+            draft: false,
+            prerelease: false,
+            generate_release_notes: false,
+            make_latest: "true",
+          },
+        },
+      ]);
+    });
+
+    it("should recover idempotently on partial-failure retry and no-op when tag + release already match exact SHA", async () => {
+      // Partial failure: annotated tag already points to validSha, release missing
+      const annotatedTagSha = "9999999999999999999999999999999999999999";
+      const partialPosts: string[] = [];
+      const partialFetch: typeof fetch = async (input, init) => {
+        const url = toUrl(input);
+        const method = init?.method ?? "GET";
+        if (method === "POST") partialPosts.push(url);
+
+        if (method === "GET" && url.endsWith("/git/ref/tags/v0.8.0")) {
+          return new Response(
+            JSON.stringify({
+              ref: "refs/tags/v0.8.0",
+              object: { type: "tag", sha: annotatedTagSha },
+            }),
+            { status: 200 },
+          );
+        }
+        if (method === "GET" && url.endsWith(`/git/tags/${annotatedTagSha}`)) {
+          return new Response(JSON.stringify({ object: { type: "commit", sha: validSha } }), {
+            status: 200,
+          });
+        }
+        if (method === "GET" && url.endsWith("/releases/tags/v0.8.0")) {
+          return new Response("Not Found", { status: 404 });
+        }
+        if (method === "GET" && url.includes("/releases?per_page=100")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (method === "POST" && url.endsWith("/releases")) {
+          return new Response(
+            JSON.stringify({ html_url: `https://github.com/${REPO}/releases/tag/v0.8.0` }),
+            { status: 201 },
+          );
+        }
+        return new Response("Unexpected", { status: 500 });
+      };
+
+      const recovered = await reconcilePostPublishRelease({
+        repository: REPO,
+        version: "0.8.0",
+        commitSha: validSha,
+        releaseBody: "- Retry body",
+        token: "dummy-github-token",
+        fetchImpl: partialFetch,
+      });
+      expect(recovered).toMatchObject({
+        status: "recovered-release",
+        tagCreated: false,
+        releaseCreated: true,
+      });
+      expect(partialPosts).toEqual([`https://api.github.com/repos/${REPO}/releases`]);
+
+      // Full-completion retry: tag & published release already exist at exact SHA -> zero POSTs
+      let postCount = 0;
+      const alreadyDoneFetch: typeof fetch = async (input, init) => {
+        const url = toUrl(input);
+        if ((init?.method ?? "GET") === "POST") postCount++;
+        if (url.endsWith("/git/ref/tags/v0.8.0")) {
+          return new Response(
+            JSON.stringify({ ref: "refs/tags/v0.8.0", object: { type: "commit", sha: validSha } }),
+            { status: 200 },
+          );
+        }
+        if (url.endsWith("/releases/tags/v0.8.0")) {
+          return new Response(
+            JSON.stringify({
+              tag_name: "v0.8.0",
+              target_commitish: validSha,
+              draft: false,
+              html_url: `https://github.com/${REPO}/releases/tag/v0.8.0`,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response("Unexpected", { status: 500 });
+      };
+
+      const idempotent = await reconcilePostPublishRelease({
+        repository: REPO,
+        version: "0.8.0",
+        commitSha: validSha,
+        releaseBody: "- Retry body",
+        token: "dummy-github-token",
+        fetchImpl: alreadyDoneFetch,
+      });
+      expect(idempotent).toMatchObject({
+        status: "already-exists",
+        tagCreated: false,
+        releaseCreated: false,
+      });
+      expect(postCount).toBe(0);
+    });
+
+    it("should fail closed on conflicting tag SHA, conflicting draft release, orphan release, or 422 race mismatch", async () => {
+      // 1. Existing tag points to a different commit SHA
+      let posts = 0;
+      const wrongTagFetch: typeof fetch = async (input, init) => {
+        if ((init?.method ?? "GET") === "POST") posts++;
+        if (toUrl(input).endsWith("/git/ref/tags/v0.8.0")) {
+          return new Response(
+            JSON.stringify({ ref: "refs/tags/v0.8.0", object: { type: "commit", sha: otherSha } }),
+            { status: 200 },
+          );
+        }
+        return new Response("Unexpected", { status: 500 });
+      };
+      await expect(
+        reconcilePostPublishRelease({
+          repository: REPO,
+          version: "0.8.0",
+          commitSha: validSha,
+          releaseBody: "- Notes",
+          token: "dummy-token",
+          fetchImpl: wrongTagFetch,
+        }),
+      ).rejects.toThrow("Conflicting Git tag");
+      expect(posts).toBe(0);
+
+      // 2. Conflicting draft GitHub Release exists for tag
+      const draftConflictFetch: typeof fetch = async (input, init) => {
+        const url = toUrl(input);
+        if ((init?.method ?? "GET") === "POST") posts++;
+        if (url.endsWith("/git/ref/tags/v0.8.0")) {
+          return new Response("Not Found", { status: 404 });
+        }
+        if (url.endsWith("/releases/tags/v0.8.0")) {
+          return new Response("Not Found", { status: 404 });
+        }
+        if (url.includes("/releases?per_page=100")) {
+          return new Response(JSON.stringify([{ tag_name: "v0.8.0", draft: true }]), {
+            status: 200,
+          });
+        }
+        return new Response("Unexpected", { status: 500 });
+      };
+      await expect(
+        reconcilePostPublishRelease({
+          repository: REPO,
+          version: "0.8.0",
+          commitSha: validSha,
+          releaseBody: "- Notes",
+          token: "dummy-token",
+          fetchImpl: draftConflictFetch,
+        }),
+      ).rejects.toThrow("Conflicting draft GitHub Release");
+      expect(posts).toBe(0);
+
+      // 3. Existing release targets a different commit SHA
+      const mismatchedRelFetch: typeof fetch = async (input) => {
+        const url = toUrl(input);
+        if (url.endsWith("/git/ref/tags/v0.8.0")) {
+          return new Response(
+            JSON.stringify({ ref: "refs/tags/v0.8.0", object: { type: "commit", sha: validSha } }),
+            { status: 200 },
+          );
+        }
+        if (url.endsWith("/releases/tags/v0.8.0")) {
+          return new Response(
+            JSON.stringify({ tag_name: "v0.8.0", target_commitish: otherSha, draft: false }),
+            { status: 200 },
+          );
+        }
+        return new Response("Unexpected", { status: 500 });
+      };
+      await expect(
+        reconcilePostPublishRelease({
+          repository: REPO,
+          version: "0.8.0",
+          commitSha: validSha,
+          releaseBody: "- Notes",
+          token: "dummy-token",
+          fetchImpl: mismatchedRelFetch,
+        }),
+      ).rejects.toThrow("Conflicting GitHub Release");
+
+      // 4. Tag resolution handles missing tag (404) and rejects HTTP 500
+      await expect(
+        resolveTagCommitSha(
+          REPO,
+          "v0.8.0",
+          "dummy-token",
+          async () => new Response("", { status: 404 }),
+        ),
+      ).resolves.toEqual({ exists: false, commitSha: null });
+      await expect(
+        resolveTagCommitSha(
+          REPO,
+          "v0.8.0",
+          "dummy-token",
+          async () => new Response("", { status: 500 }),
+        ),
+      ).rejects.toThrow("HTTP 500");
     });
   });
 });

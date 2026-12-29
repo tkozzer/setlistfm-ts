@@ -60,7 +60,7 @@ describe("getArtist", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -100,7 +100,9 @@ describe("getArtist", () => {
     });
 
     it("should throw ValidationError for null MBID", async () => {
-      await expect(getArtist(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
+      await expect(getArtist(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid MBID format", async () => {
@@ -297,7 +299,7 @@ describe("searchArtists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -470,7 +472,7 @@ describe("searchArtists", () => {
         { artistTmid: 0 },
         { artistTmid: -1 },
         { artistTmid: 1.5 },
-        { artistTmid: "123" as any },
+        { artistTmid: "123" as unknown as number },
       ];
 
       for (const params of invalidParams) {
@@ -482,9 +484,9 @@ describe("searchArtists", () => {
 
     it("should throw ValidationError for invalid sort parameter", async () => {
       const invalidParams = [
-        { artistName: "Beatles", sort: "invalid" as any },
-        { artistName: "Beatles", sort: "name" as any },
-        { artistName: "Beatles", sort: "" as any },
+        { artistName: "Beatles", sort: "invalid" as unknown as "relevance" | "sortName" },
+        { artistName: "Beatles", sort: "name" as unknown as "relevance" | "sortName" },
+        { artistName: "Beatles", sort: "" as unknown as "relevance" | "sortName" },
       ];
 
       for (const params of invalidParams) {
@@ -497,7 +499,7 @@ describe("searchArtists", () => {
         { artistName: "Beatles", p: 0 },
         { artistName: "Beatles", p: -1 },
         { artistName: "Beatles", p: 1.5 },
-        { artistName: "Beatles", p: "1" as any },
+        { artistName: "Beatles", p: "1" as unknown as number },
       ];
 
       for (const params of invalidParams) {
@@ -752,7 +754,7 @@ describe("getArtistSetlists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -810,7 +812,9 @@ describe("getArtistSetlists", () => {
     });
 
     it("should throw ValidationError for null MBID", async () => {
-      await expect(getArtistSetlists(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
+      await expect(getArtistSetlists(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid MBID format", async () => {
@@ -833,7 +837,7 @@ describe("getArtistSetlists", () => {
     });
 
     it("should throw ValidationError for invalid pagination parameters", async () => {
-      const invalidParams = [{ p: 0 }, { p: -1 }, { p: 1.5 }, { p: "1" as any }];
+      const invalidParams = [{ p: 0 }, { p: -1 }, { p: 1.5 }, { p: "1" as unknown as number }];
 
       for (const params of invalidParams) {
         await expect(getArtistSetlists(mockHttpClient, validMbid, params)).rejects.toThrow(

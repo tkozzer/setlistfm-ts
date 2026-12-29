@@ -11,30 +11,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.0] - 2026-12-28
 
+### Breaking Changes
+
+- Replaced `axios` and `zod` with native `fetch`, `URL`, `URLSearchParams`, `AbortController`, and built-in `Schema<T>` validation (`0` runtime dependencies).
+- Raised the minimum supported consumer runtime to Node.js `>=20.0.0`, switched the package to `"type": "module"` with dual ESM/CJS output (`dist/index.{mjs,cjs,d.mts,d.cts}`), and removed the UMD bundle.
+- Unified canonical domain types in `src/shared/types.ts` (`Set.encore` is `number | undefined`; `Venue.city`, `City.state`, and `City.stateCode` are optional; `User` matches the setlist.fm `json_User` schema).
+- Standardized HTTP and input failures on typed `SetlistFMAPIError` subclasses (`AuthenticationError`, `NotFoundError`, `RateLimitError`, `ValidationError`, `ServerError`, `TimeoutError`) with stricter parameter validation.
+
+### Migration
+
+- Run on Node.js 20 or later (Node 22 LTS / 24 LTS recommended) or another runtime with global `fetch` and `AbortController`.
+- Import from `"setlistfm-ts"` via ESM `import` or CJS `require`; remove any direct imports from legacy UMD paths.
+- Update error handling to catch `SetlistFMAPIError` subclasses instead of `axios` error shapes.
+- Narrow optional `Venue.city`, `City.state`, `City.stateCode`, and numeric `Set.encore` fields where accessed; see [docs/guides.md](docs/guides.md) for migration examples.
+
 ### Added
 
-- Implemented Users endpoints (`getUser`, `getUserAttended`, `getUserEdited`), completing coverage of all 14 callable setlist.fm REST API v1.0 endpoints (`GET /1.0/setlist/version/{versionId}` remains intentionally omitted because upstream permanently returns 404)
-- Added original fictional synthetic API v1.0 fixtures (`tests/fixtures/syntheticData.ts`), reusable in-memory `fetch` and `127.0.0.1` loopback HTTP transports (`tests/fixtures/mockServer.ts`), global fail-closed offline test guard (`tests/setup/offlineGuard.ts`), deterministic offline regression suites (`tests/contract/`), and an isolated `pnpm pack` ESM/CJS/strict `tsc` consumer verification suite (`tests/buildVerification.test.ts`)
-- Added an offline-first local developer and agent playground (`playground/cli.ts`, `pnpm playground`) with human and `--json` output plus strictly gated, bounded process-env-only `--live` opt-in
-- Added `baseUrl`, custom `fetch`, and per-request `AbortSignal`/`timeout` support on `HttpClient`
-- Added `page?` pagination parameter to `client.getVenueSetlists(id, page?)`
-- Consolidated documentation into a minimal `README.md` plus `docs/api-reference.md` (100% of public exports), `docs/guides.md`, `docs/releasing.md`, `SECURITY.md`, and 19 verified typed examples (including `examples/users/userActivity.ts`)
+- Implemented Users endpoints (`getUser`, `getUserAttended`, `getUserEdited`), completing coverage of all 14 callable setlist.fm REST API v1.0 endpoints (`GET /1.0/setlist/version/{versionId}` remains omitted because upstream returns HTTP 404).
+- Added `baseUrl`, custom `fetch`, and per-request `AbortSignal` / `timeout` options to `HttpClient`.
+- Added optional `page` pagination parameter to `client.getVenueSetlists(id, page?)`.
+- Added offline-first synthetic API v1.0 test fixtures, fail-closed outbound network guard for tests, isolated `pnpm pack` consumer verification, and a local offline developer playground (`pnpm playground`).
 
 ### Changed
 
-- **BREAKING:** Replaced `axios` and `zod` with native `fetch`, `URL`, `URLSearchParams`, `AbortController`, and lightweight zero-dependency `Schema<T>` validation (`0` runtime dependencies)
-- **BREAKING:** Raised supported consumer Node.js baseline to `>=20.0.0`, enabled `"type": "module"` with dual ESM/CJS (`dist/index.{mjs,cjs,d.mts,d.cts}`), and removed the unreferenced UMD build
-- **BREAKING:** Unified canonical domain types in `src/shared/types.ts` (`Set.encore` is `number | undefined`, `Venue.city` / `City.state` / `City.stateCode` are optional, `User` matches official `json_User`)
-- **BREAKING:** Unified HTTP error handling onto typed `SetlistFMAPIError` subclasses (`AuthenticationError`, `NotFoundError`, `RateLimitError`, `ValidationError`, `ServerError`, `TimeoutError`) and tightened input validation
-- Standardized build, lint, format, and test tooling on Vite+ (`1.12.0`), `pnpm@12.31.0`, and TypeScript `7.1.2` in a single `vite.config.ts` and `pnpm-workspace.yaml` catalog
-- Replaced legacy OpenAI bash automation with tiered `dev -> preview -> main` Vite+ CI (`ci.yml`), merged-PR provenance-verified OIDC Trusted Publishing (`release.yml` + `.github/scripts/releaseGuard.mjs`), native GitHub release notes (`.github/release.yml`), and Dependabot targeting `preview`
+- Standardized build, formatting, linting, and testing on Vite+ (`1.12.0`), `pnpm@12.31.0`, and TypeScript `7.1.2`.
+- Consolidated documentation into a minimal `README.md`, `docs/api-reference.md`, `docs/guides.md`, `docs/releasing.md`, `SECURITY.md`, and 19 type-checked examples (including `examples/users/userActivity.ts`).
+- Replaced legacy CI automation with tiered `dev -> preview -> main` workflows (`ci.yml`), merged-PR provenance checks (`.github/scripts/releaseGuard.mjs`), OIDC Trusted Publishing (`release.yml`), and deterministic post-publish GitHub Release creation (`.github/scripts/releaseNotes.mjs`).
 
 ### Fixed
 
-- Fixed concurrent `Promise.all` burst leaks in `RateLimiter` via atomic slot reservation
-- Fixed cross-origin redirect handling in `HttpClient` to prevent `x-api-key` leakage
-- Fixed falsy `page = 0` parameter handling in `getArtistSetlists`, `dd-MM-yyyy` date parsing in examples, and Windows process invocation in `tests/buildVerification.test.ts`
-- Repaired duplicated historical `[0.7.0]`–`[0.1.0]` entries in `CHANGELOG.md` and 15 broken relative links in `docs/setlist-fm-docs/data_types/`
+- Reserved `RateLimiter` slots atomically so concurrent `Promise.all` calls cannot burst past configured per-second or daily limits.
+- Honored `AbortSignal` cancellation before and during `RateLimiter` queuing so canceled requests reject immediately without consuming slots or holding idle timers.
+- Blocked cross-origin redirects in `HttpClient` to prevent `x-api-key` exposure and canceled discarded redirect response bodies across follow and error paths.
+- Fixed falsy `page = 0` handling in `getArtistSetlists`, `dd-MM-yyyy` date parsing in examples, historical `[0.7.0]`–`[0.1.0]` duplicates in `CHANGELOG.md`, and broken relative links in `docs/setlist-fm-docs/data_types/`.
 
 ---
 

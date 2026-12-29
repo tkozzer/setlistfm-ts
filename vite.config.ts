@@ -210,6 +210,7 @@ export default defineConfig({
       ],
       "typescript/method-signature-style": ["error", "property"],
       "typescript/no-empty-object-type": ["error", { allowInterfaces: "always" }],
+      "typescript/no-explicit-any": "error",
       "typescript/no-import-type-side-effects": "error",
       "typescript/no-require-imports": "error",
       "vite-plus/prefer-vite-plus-imports": "error",

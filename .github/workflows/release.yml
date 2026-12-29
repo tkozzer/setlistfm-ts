@@ -27,6 +27,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      version: ${{ steps.pack.outputs.version }}
       tarball_name: ${{ steps.pack.outputs.tarball_name }}
       tarball_sha256: ${{ steps.pack.outputs.tarball_sha256 }}
     steps:
@@ -44,6 +45,9 @@ jobs:
         run: |
           GIT_HEAD_SHA="$(git rev-parse HEAD)"
           GIT_HEAD_SHA="$GIT_HEAD_SHA" node .github/scripts/releaseGuard.mjs release-verify
+
+      - name: Validate deterministic release notes from CHANGELOG.md
+        run: node .github/scripts/releaseNotes.mjs preview --sha "$GITHUB_SHA" > /dev/null
 
       - uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
@@ -72,6 +76,11 @@ jobs:
       - name: Pack verified release tarball & compute SHA-256
         id: pack
         run: |
+          PKG_VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).version')"
+          if ! printf '%s' "$PKG_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Unexpected release version: $PKG_VERSION"
+            exit 1
+          fi
           mkdir -p release-artifact
           pnpm pack --config.ignore-scripts=true --pack-destination release-artifact
           set -- release-artifact/*.tgz
@@ -80,16 +89,15 @@ jobs:
             exit 1
           fi
           TARBALL_NAME="$(basename "$1")"
-          case "$TARBALL_NAME" in
-            setlistfm-ts-*.tgz) ;;
-            *)
-              echo "::error::Unexpected tarball filename: $TARBALL_NAME"
-              exit 1
-              ;;
-          esac
+          EXPECTED_TARBALL="setlistfm-ts-${PKG_VERSION}.tgz"
+          if [ "$TARBALL_NAME" != "$EXPECTED_TARBALL" ]; then
+            echo "::error::Expected tarball ${EXPECTED_TARBALL}, got ${TARBALL_NAME}"
+            exit 1
+          fi
           TARBALL_SHA256="$(sha256sum "$1" | awk '{print $1}')"
           echo "Packed $TARBALL_NAME (sha256: $TARBALL_SHA256)"
           tar -tzf "$1"
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
           echo "tarball_name=$TARBALL_NAME" >> "$GITHUB_OUTPUT"
           echo "tarball_sha256=$TARBALL_SHA256" >> "$GITHUB_OUTPUT"
 
@@ -126,11 +134,16 @@ jobs:
 
       - name: Verify tarball integrity & resolved metadata
         env:
+          EXPECTED_VERSION: ${{ needs.verify.outputs.version }}
           TARBALL_NAME: ${{ needs.verify.outputs.tarball_name }}
           TARBALL_SHA256: ${{ needs.verify.outputs.tarball_sha256 }}
         run: |
-          if ! printf '%s' "$TARBALL_NAME" | grep -Eq '^setlistfm-ts-[0-9]+\.[0-9]+\.[0-9]+\.tgz$'; then
-            echo "::error::Invalid tarball name: $TARBALL_NAME"
+          if ! printf '%s' "$EXPECTED_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Invalid verified version: $EXPECTED_VERSION"
+            exit 1
+          fi
+          if [ "$TARBALL_NAME" != "setlistfm-ts-${EXPECTED_VERSION}.tgz" ]; then
+            echo "::error::Tarball name mismatch: $TARBALL_NAME"
             exit 1
           fi
           if ! printf '%s' "$TARBALL_SHA256" | grep -Eq '^[0-9a-f]{64}$'; then
@@ -143,6 +156,9 @@ jobs:
             const pkg = JSON.parse(fs.readFileSync(0, "utf8"));
             if (pkg.name !== "setlistfm-ts") {
               throw new Error(`Unexpected package name: ${pkg.name}`);
+            }
+            if (pkg.version !== process.env.EXPECTED_VERSION) {
+              throw new Error(`Unexpected package version: ${pkg.version}`);
             }
             if (pkg.repository?.url !== "git+https://github.com/tkozzer/setlistfm-ts.git") {
               throw new Error(`Unexpected repository.url: ${pkg.repository?.url}`);
@@ -161,3 +177,31 @@ jobs:
         env:
           TARBALL_NAME: ${{ needs.verify.outputs.tarball_name }}
         run: npm publish "./release-artifact/$TARBALL_NAME" --access public --provenance --ignore-scripts
+
+  github-release:
+    name: Create Immutable Tag & GitHub Release (Post-Publish)
+    needs: [verify, publish]
+    if: needs.verify.result == 'success' && needs.publish.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js 24 (official GitHub action only)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Create immutable vX.Y.Z tag & GitHub Release from verified CHANGELOG.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          GIT_HEAD_SHA="$(git rev-parse HEAD)"
+          GIT_HEAD_SHA="$GIT_HEAD_SHA" node .github/scripts/releaseNotes.mjs publish-release

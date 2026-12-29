@@ -41,7 +41,7 @@ describe("Rate Limiter", () => {
 
     it("should throw error for unknown profile", () => {
       // Test the default case in the switch statement
-      expect(() => getProfileSettings("unknown" as any)).toThrow(
+      expect(() => getProfileSettings("unknown" as unknown as RateLimitProfile)).toThrow(
         "Unknown rate limit profile: unknown",
       );
     });
@@ -695,7 +695,13 @@ describe("Rate Limiter", () => {
         });
 
         // Force limits to be undefined to exercise Infinity branches
-        const internal: any = limiter;
+        const internal = limiter as unknown as {
+          config: {
+            requestsPerSecond?: number;
+            requestsPerDay?: number;
+            onRateLimitApproached?: ReturnType<typeof vi.fn>;
+          };
+        };
         internal.config.requestsPerSecond = undefined;
         internal.config.requestsPerDay = undefined;
 
