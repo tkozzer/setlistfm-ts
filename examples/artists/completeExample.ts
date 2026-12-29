@@ -1,11 +1,11 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file completeExample.ts
  * @description Comprehensive example showcasing all artist endpoint functions.
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Comprehensive example showcasing all artist endpoints
@@ -93,14 +93,23 @@ async function completeArtistExample(): Promise<void> {
     console.log("📊 Step 4: Analyze setlist data");
     console.log("==============================\n");
 
-    // Show recent setlists
+    // Show recent setlists (eventDate is dd-MM-yyyy)
+    const toChronologicalKey = (eventDate: string): string => {
+      const [day = "00", month = "00", year = "0000"] = eventDate.split("-");
+      return `${year}-${month}-${day}`;
+    };
+
     console.log("🎤 Recent performances:");
-    setlists.setlist
-      .sort((a, b) => b.eventDate.localeCompare(a.eventDate))
+    [...setlists.setlist]
+      .sort((a, b) =>
+        toChronologicalKey(b.eventDate).localeCompare(toChronologicalKey(a.eventDate)),
+      )
       .slice(0, 5)
       .forEach((setlist, index) => {
         console.log(`  ${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}`);
-        console.log(`     📍 ${setlist.venue.city.name}, ${setlist.venue.city.country.name}`);
+        if (setlist.venue.city) {
+          console.log(`     📍 ${setlist.venue.city.name}, ${setlist.venue.city.country.name}`);
+        }
 
         if (setlist.tour) {
           console.log(`     🎤 Tour: ${setlist.tour.name}`);
@@ -115,9 +124,11 @@ async function completeArtistExample(): Promise<void> {
       });
 
     // Performance statistics
-    const uniqueVenues = new Set(setlists.setlist.map(s => s.venue.name));
-    const uniqueCities = new Set(setlists.setlist.map(s => s.venue.city.name));
-    const uniqueCountries = new Set(setlists.setlist.map(s => s.venue.city.country.name));
+    const uniqueVenues = new Set(setlists.setlist.map((s) => s.venue.name));
+    const uniqueCities = new Set(setlists.setlist.map((s) => s.venue.city?.name).filter(Boolean));
+    const uniqueCountries = new Set(
+      setlists.setlist.map((s) => s.venue.city?.country.name).filter(Boolean),
+    );
 
     console.log("📈 Performance statistics (this page):");
     console.log(`   🏟️  Unique venues: ${uniqueVenues.size}`);
@@ -126,7 +137,7 @@ async function completeArtistExample(): Promise<void> {
 
     // Top countries
     const countryCounts = setlists.setlist.reduce<Record<string, number>>((acc, setlist) => {
-      const country = setlist.venue.city.country.name;
+      const country = setlist.venue.city?.country.name ?? "Unknown";
       acc[country] = (acc[country] || 0) + 1;
       return acc;
     }, {});
@@ -139,15 +150,16 @@ async function completeArtistExample(): Promise<void> {
         console.log(`   ${country}: ${count} performance${count === 1 ? "" : "s"}`);
       });
 
-    // Performance years
+    // Performance years (eventDate is dd-MM-yyyy)
     const yearCounts = setlists.setlist.reduce<Record<string, number>>((acc, setlist) => {
-      const year = setlist.eventDate.split("-")[0];
+      const year = setlist.eventDate.split("-")[2] ?? "Unknown";
       acc[year] = (acc[year] || 0) + 1;
       return acc;
     }, {});
 
-    const sortedYears = Object.entries(yearCounts)
-      .sort(([yearA], [yearB]) => yearB.localeCompare(yearA));
+    const sortedYears = Object.entries(yearCounts).sort(([yearA], [yearB]) =>
+      yearB.localeCompare(yearA),
+    );
 
     if (sortedYears.length > 0) {
       console.log("\n📅 Performance activity by year:");
@@ -161,7 +173,9 @@ async function completeArtistExample(): Promise<void> {
     console.log("===========");
     console.log(`Artist: ${artistDetails.name}`);
     console.log(`Total setlists: ${setlists.total}`);
-    console.log(`Years active: ${Math.min(...sortedYears.map(([year]) => Number.parseInt(year)))} - ${Math.max(...sortedYears.map(([year]) => Number.parseInt(year)))}`);
+    console.log(
+      `Years active: ${Math.min(...sortedYears.map(([year]) => Number.parseInt(year)))} - ${Math.max(...sortedYears.map(([year]) => Number.parseInt(year)))}`,
+    );
     console.log(`Countries performed in: ${uniqueCountries.size}`);
 
     if (artistDetails.url) {
@@ -172,10 +186,13 @@ async function completeArtistExample(): Promise<void> {
     console.log("\n📊 Rate limiting information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error in complete artist example:", error);
 
     if (error instanceof Error) {
@@ -185,8 +202,8 @@ async function completeArtistExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
-  completeArtistExample();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void completeArtistExample();
 }
 
 export { completeArtistExample };

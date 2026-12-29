@@ -1,13 +1,15 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "baseUrl": "./src",
     "rootDir": "./src",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
     "paths": {
-      "@/*": ["*"],
-      "@shared/*": ["shared/*"],
-      "@utils/*": ["utils/*"],
-      "@endpoints/*": ["endpoints/*"]
+      "@/*": ["./src/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@utils/*": ["./src/utils/*"],
+      "@endpoints/*": ["./src/endpoints/*"]
     }
   },
   "include": ["src"],

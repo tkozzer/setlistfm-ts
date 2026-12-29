@@ -1,11 +1,12 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file getVenueSetlists.ts
  * @description Example of getting setlists for venues with analysis.
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
+import { createSetlistFMClient } from "setlistfm-ts";
+import type { Setlist } from "setlistfm-ts";
 
 /**
  * Example: Getting setlists for venues
@@ -27,7 +28,9 @@ async function getVenueSetlistsExample(): Promise<void> {
     // Display rate limiting information
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`📊 Rate Limiting: ${rateLimitStatus.profile.toUpperCase()} profile`);
-    console.log(`📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`);
+    console.log(
+      `📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`,
+    );
 
     // Example 1: Find and analyze setlists for Madison Square Garden
     console.log("🔍 Example 1: Madison Square Garden setlists");
@@ -39,13 +42,16 @@ async function getVenueSetlistsExample(): Promise<void> {
 
     // Display rate limiting status after first request
     const afterSearch = client.getRateLimitStatus();
-    console.log(`📊 After venue search: ${afterSearch.requestsThisSecond}/${afterSearch.secondLimit} requests this second\n`);
+    console.log(
+      `📊 After venue search: ${afterSearch.requestsThisSecond}/${afterSearch.secondLimit} requests this second\n`,
+    );
 
     if (msgSearch.venue.length > 0) {
       // Find the actual MSG in New York
-      const msg = msgSearch.venue.find(venue =>
-        venue.city?.country.code === "US" && venue.city?.stateCode === "NY",
-      ) || msgSearch.venue[0];
+      const msg =
+        msgSearch.venue.find(
+          (venue) => venue.city?.country.code === "US" && venue.city?.stateCode === "NY",
+        ) || msgSearch.venue[0];
 
       console.log(`✅ Found venue: ${msg.name}`);
       if (msg.city) {
@@ -61,7 +67,9 @@ async function getVenueSetlistsExample(): Promise<void> {
 
       // Display rate limiting status after getting setlists
       const afterSetlists = client.getRateLimitStatus();
-      console.log(`📊 After setlists fetch: ${afterSetlists.requestsThisSecond}/${afterSetlists.secondLimit} requests this second\n`);
+      console.log(
+        `📊 After setlists fetch: ${afterSetlists.requestsThisSecond}/${afterSetlists.secondLimit} requests this second\n`,
+      );
 
       if (setlists.setlist.length > 0) {
         console.log("🎤 Recent concerts:");
@@ -72,8 +80,10 @@ async function getVenueSetlistsExample(): Promise<void> {
             console.log(`   🎪 Tour: ${setlist.tour.name}`);
           }
           if (setlist.sets?.set && setlist.sets.set.length > 0) {
-            const totalSongs = setlist.sets.set.reduce((total, set) =>
-              total + (set.song?.length || 0), 0);
+            const totalSongs = setlist.sets.set.reduce(
+              (total, set) => total + (set.song?.length || 0),
+              0,
+            );
             console.log(`   🎵 Songs: ${totalSongs}`);
           }
           console.log(`   🔗 ${setlist.url}`);
@@ -101,9 +111,18 @@ async function getVenueSetlistsExample(): Promise<void> {
     console.log("Comparing famous venues...\n");
 
     const famousVenues = [
-      { name: "Wembley Stadium", search: { name: "Wembley Stadium" } },
-      { name: "Red Rocks", search: { name: "Red Rocks" } },
-      { name: "Royal Albert Hall", search: { name: "Royal Albert Hall" } },
+      {
+        name: "Wembley Stadium",
+        search: { name: "Wembley Stadium" },
+      },
+      {
+        name: "Red Rocks",
+        search: { name: "Red Rocks" },
+      },
+      {
+        name: "Royal Albert Hall",
+        search: { name: "Royal Albert Hall" },
+      },
     ];
 
     const venueStats: Array<{
@@ -140,15 +159,16 @@ async function getVenueSetlistsExample(): Promise<void> {
 
           // Display rate limiting status during comparison
           const duringComparison = client.getRateLimitStatus();
-          console.log(`   📊 Rate Limiting: ${duringComparison.requestsThisSecond}/${duringComparison.secondLimit} requests this second`);
+          console.log(
+            `   📊 Rate Limiting: ${duringComparison.requestsThisSecond}/${duringComparison.secondLimit} requests this second`,
+          );
 
           // Check if we're hitting the rate limit
           if (duringComparison.requestsThisSecond >= (duringComparison.secondLimit || 2)) {
             console.log(`   ⚠️  Rate limit reached, subsequent requests will be queued`);
           }
         }
-      }
-      catch {
+      } catch {
         console.log(`❌ Could not get data for ${venueInfo.name}`);
       }
     }
@@ -159,7 +179,9 @@ async function getVenueSetlistsExample(): Promise<void> {
       venueStats
         .sort((a, b) => b.totalSetlists - a.totalSetlists)
         .forEach((venue, index) => {
-          console.log(`${index + 1}. ${venue.name} (${venue.location}): ${venue.totalSetlists} setlists`);
+          console.log(
+            `${index + 1}. ${venue.name} (${venue.location}): ${venue.totalSetlists} setlists`,
+          );
         });
     }
 
@@ -183,27 +205,35 @@ async function getVenueSetlistsExample(): Promise<void> {
         console.log(`📍 Location: ${venueDetails.city.name}, ${venueDetails.city.country.name}`);
       }
 
-      // Get multiple pages
-      const allSetlists: any[] = [];
+      // Get up to two pages using client.getVenueSetlists(venueId, page)
+      const allSetlists: Setlist[] = [];
       console.log("Getting venue setlists...");
 
       try {
-        const pageSetlists = await client.getVenueSetlists(venue.id);
+        for (let page = 1; page <= 2; page++) {
+          const pageSetlists = await client.getVenueSetlists(venue.id, page);
+          if (pageSetlists.setlist.length === 0) break;
 
-        if (pageSetlists.setlist.length === 0) {
-          console.log("No setlists found for this venue.");
-        }
-        else {
           allSetlists.push(...pageSetlists.setlist);
-          console.log(`📄 Retrieved ${pageSetlists.setlist.length} setlists (showing first page of ${pageSetlists.total} total)`);
+          console.log(
+            `📄 Retrieved page ${pageSetlists.page} (${pageSetlists.setlist.length} setlists of ${pageSetlists.total} total)`,
+          );
 
+          const totalPages = Math.ceil(pageSetlists.total / pageSetlists.itemsPerPage);
+          if (page >= totalPages) break;
+        }
+
+        if (allSetlists.length === 0) {
+          console.log("No setlists found for this venue.");
+        } else {
           // Display rate limiting status
           const duringPagination = client.getRateLimitStatus();
-          console.log(`📊 Rate Limiting: ${duringPagination.requestsThisSecond}/${duringPagination.secondLimit} requests this second`);
+          console.log(
+            `📊 Rate Limiting: ${duringPagination.requestsThisSecond}/${duringPagination.secondLimit} requests this second`,
+          );
         }
-      }
-      catch (error) {
-        console.log(`❌ Error fetching setlists: ${error}`);
+      } catch (error) {
+        console.log(`❌ Error fetching setlists: ${String(error)}`);
       }
 
       if (allSetlists.length > 0) {
@@ -230,7 +260,9 @@ async function getVenueSetlistsExample(): Promise<void> {
 
         console.log(`\n📊 Venue analysis (${analysis.totalShows} shows):`);
         console.log(`- Unique artists: ${analysis.uniqueArtists.size}`);
-        console.log(`- Shows per artist: ${(analysis.totalShows / analysis.uniqueArtists.size).toFixed(1)} average`);
+        console.log(
+          `- Shows per artist: ${(analysis.totalShows / analysis.uniqueArtists.size).toFixed(1)} average`,
+        );
 
         // Year breakdown
         if (analysis.yearCounts.size > 0) {
@@ -245,7 +277,21 @@ async function getVenueSetlistsExample(): Promise<void> {
 
         // Month breakdown
         if (analysis.monthCounts.size > 0) {
-          const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          const monthNames = [
+            "",
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+          ];
           console.log("\n📊 Busiest months:");
           Array.from(analysis.monthCounts.entries())
             .sort(([, a], [, b]) => b - a)
@@ -318,10 +364,11 @@ async function getVenueSetlistsExample(): Promise<void> {
 
           // Display rate limiting status
           const duringActivity = client.getRateLimitStatus();
-          console.log(`   📊 Rate Limiting: ${duringActivity.requestsThisSecond}/${duringActivity.secondLimit} requests this second`);
-        }
-        catch (error) {
-          console.log(`❌ Could not get setlists for ${venue.name}: ${error}`);
+          console.log(
+            `   📊 Rate Limiting: ${duringActivity.requestsThisSecond}/${duringActivity.secondLimit} requests this second`,
+          );
+        } catch (error) {
+          console.log(`❌ Could not get setlists for ${venue.name}: ${String(error)}`);
         }
       }
 
@@ -331,7 +378,9 @@ async function getVenueSetlistsExample(): Promise<void> {
         recentActivity
           .sort((a, b) => b.recentShows - a.recentShows)
           .forEach((activity, index) => {
-            console.log(`${index + 1}. ${activity.venue} (${activity.location}): ${activity.recentShows} recent shows`);
+            console.log(
+              `${index + 1}. ${activity.venue} (${activity.location}): ${activity.recentShows} recent shows`,
+            );
           });
       }
     }
@@ -340,12 +389,13 @@ async function getVenueSetlistsExample(): Promise<void> {
     const finalStatus = client.getRateLimitStatus();
     console.log(`\n📊 Final Rate Limiting Status:`);
     console.log(`Profile: ${finalStatus.profile.toUpperCase()}`);
-    console.log(`Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`);
+    console.log(
+      `Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`,
+    );
     console.log(`Requests today: ${finalStatus.requestsThisDay}/${finalStatus.dayLimit}`);
 
     console.log("\n✅ Venue setlists examples completed successfully!");
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error in venue setlists example:", error);
 
     if (error instanceof Error) {
@@ -355,8 +405,8 @@ async function getVenueSetlistsExample(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
-  getVenueSetlistsExample();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void getVenueSetlistsExample();
 }
 
 export { getVenueSetlistsExample };

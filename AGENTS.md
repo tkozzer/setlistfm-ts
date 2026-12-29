@@ -1,420 +1,46 @@
 # AGENTS.md - setlistfm-ts
 
-This file provides comprehensive guidance for AI agents working with the **setlistfm-ts** codebase - a modern, type-safe TypeScript client for the setlist.fm REST API.
+Canonical agent guidance for **setlistfm-ts** — a zero-dependency TypeScript SDK for the setlist.fm REST API v1.0.
 
-## Project Overview
+## Scope & Architecture
 
-**setlistfm-ts** is a production-ready TypeScript SDK that provides fully typed access to the setlist.fm API. The project emphasizes type safety, comprehensive testing, intelligent rate limiting, and developer experience.
+- **SDK library only (no consumer-facing skill)**: Keep this repository focused on the runtime TypeScript client, tests, examples, and documentation; do not ship consumer-facing AI skills or prompt packs.
+- **Zero runtime dependencies**: Use native `fetch`, `URL`, `URLSearchParams`, `AbortController`, and built-in `Schema<T>` validation (`src/shared/validation.ts`).
+- **Complete API v1.0 coverage**: All 14 callable endpoints live under `src/endpoints/` (`artists`, `cities`, `countries`, `setlists`, `users`, `venues`); `GET /1.0/setlist/version/{versionId}` is intentionally omitted because upstream returns HTTP 404.
+- **Single source of truth**: Canonical types in `src/shared/types.ts`, unified errors in `src/shared/error.ts`, cancellation-aware atomic `RateLimiter` in `src/utils/rateLimiter.ts`, and dual ESM/CJS builds (`dist/index.{mjs,cjs,d.mts,d.cts}`) via `vp pack` in `vite.config.ts`.
 
-### Core Values
+## Strict TypeScript, Coding & Documentation Standards
 
-- **Type Safety**: All API responses are fully typed with comprehensive validation
-- **Developer Experience**: Clean, intuitive APIs with extensive examples and documentation
-- **Production Ready**: Built-in rate limiting, error handling, and comprehensive testing
-- **Modern TypeScript**: Latest ES modules, strict type checking, and best practices
+- **No explicit or implicit `any`**: Enforced repository-wide (source, tests, examples, playground) by `"strict": true` (`noImplicitAny`) in `tsconfig*.json` and `"typescript/no-explicit-any": "error"` in `vite.config.ts`. Prefer `unknown`, explicit types, and typed test doubles.
+- **Tooling & style**: Import test APIs from `"vite-plus/test"` (never `"vitest"`). Prefer `type` over `interface`, double quotes, 2-space indentation, semicolons, and named exports.
+- **JSDoc & comments**: Start TypeScript source files with concise file-header JSDoc (`@file`, `@description`, `@author`, `@module`), document exported APIs/types and thrown SDK error classes, and keep inline comments focused on _why_.
+- **HTTP safety**: Percent-encode path parameters with `encodeURIComponent`, serialize query parameters via `URLSearchParams`, block cross-origin redirects, and cancel discarded response bodies.
+- **Docs & commits**: Keep one home per fact (`README.md` minimal; authoritative details in `docs/api-reference.md`, `docs/guides.md`, `docs/releasing.md`, `CONTRIBUTING.md`, `examples/README.md`). Use real `"setlistfm-ts"` imports, valid relative links, `oxlint-disable` (never `eslint-disable`), no references to removed legacy tools (`axios`, `zod`, `dotenv`, `tsx`, `rollup`, `eslint`), and Conventional Commits (`<type>(<scope>): <imperative summary>`, max 72 chars).
+- **Offline tests only**: Never expose real API keys or make live Setlist.fm calls in tests; `tests/setup/offlineGuard.ts` fails closed on non-loopback `fetch`.
 
-## Project Structure for AI Agents
+## Branch Lifecycle & Release Gates
 
-```
-setlistfm-ts/
-├── src/                           # Main source code
-│   ├── client.ts                  # Type-safe client with direct method calls
-│   ├── client.types.ts            # Client interface definitions
-│   ├── index.ts                   # Public API exports
-│   ├── endpoints/                 # API endpoint implementations
-│   │   ├── artists/               # Artist search and retrieval
-│   │   ├── cities/                # City search and geographic data
-│   │   ├── countries/             # Country listings and validation
-│   │   ├── setlists/              # Setlist search and retrieval
-│   │   ├── users/                 # User data (pending implementation)
-│   │   └── venues/                # Venue search and setlist data
-│   ├── shared/                    # Shared utilities and types
-│   │   ├── pagination.ts          # Pagination handling utilities
-│   │   ├── metadata.ts            # API response metadata types
-│   │   └── errors.ts              # Error handling and custom types
-│   └── utils/                     # Core HTTP and rate limiting
-│       ├── http.ts                # HTTP client with rate limiting
-│       └── rateLimiter.ts         # Smart rate limiting implementation
-├── examples/                      # Comprehensive usage examples
-│   ├── run-all-examples.sh        # Automated example runner
-│   ├── artists/                   # Artist API examples (4 files)
-│   ├── cities/                    # Cities API examples (3 files)
-│   ├── countries/                 # Countries API examples (3 files)
-│   ├── setlists/                  # Setlists API examples (4 files)
-│   └── venues/                    # Venues API examples (4 files)
-├── docs/                          # API documentation
-├── tests/                         # Test files (100% coverage achieved)
-└── scripts/                       # Build and utility scripts
-```
+- **Strict flow (`dev -> preview -> main`)**:
+  - Feature / `dev` changes PR into `preview` (fast offline `Quality & Offline Gate`).
+  - Only reviewed, same-repo `preview -> main` PRs may target `main` (5-job CI matrix + audit, plus **both distinct Codex Code Review and Codex Security Review** on the exact candidate SHA, authorized live smoke gate, and maintainer approval).
+  - Never push directly to `preview` or `main`, never open `dev -> main` PRs, and never bump versions, merge to `main`, or publish without explicit maintainer approval.
+- **Guarded OIDC release & post-publish GitHub Release**: `.github/workflows/release.yml` runs on `main` pushes:
+  1. `verify` (read-only) enforces merged `preview -> main` provenance, SemVer/changelog/tag/npm checks (`.github/scripts/releaseGuard.mjs`, `.github/scripts/releaseNotes.mjs`), offline tests, and packs a SHA-256-verified tarball.
+  2. `publish` (`environment: npm`, `id-token: write`, zero third-party actions) verifies the tarball digest and publishes via npm Trusted Publishing (OIDC) with Sigstore provenance.
+  3. `github-release` (`contents: write` only, zero OIDC/npm access, runs only after `publish` succeeds) idempotently creates the immutable `vX.Y.Z` Git tag and GitHub Release from verified `CHANGELOG.md` notes.
 
-## Documentation Standards for AI Agents
-
-### JSDoc Documentation Requirements
-
-**All TypeScript files must include comprehensive JSDoc documentation:**
-
-#### File Headers
-
-```typescript
-/**
- * @file filename.ts
- * @description Brief description of the file's role in the SDK.
- * @author tkozzer
- * @module moduleName
- */
-```
-
-#### Functions & Methods
-
-````typescript
-/**
- * Fetches data from the Setlist.fm API using the given parameters.
- *
- * @param {string} mbid - MusicBrainz ID of the artist.
- * @returns {Promise<Setlist[]>} A promise that resolves to an array of setlists.
- * @throws {APIError} If the request fails or returns an unexpected response.
- * @example
- * ```ts
- * const setlists = await getSetlistsByArtist("1234-mbid");
- * console.log(setlists.length);
- * ```
- */
-````
-
-#### Type Definitions
-
-```typescript
-/**
- * Represents an artist object returned by the Setlist.fm API.
- */
-export type Artist = {
-  /** Unique MusicBrainz identifier */
-  mbid: string;
-  /** Display name of the artist */
-  name: string;
-};
-```
-
-### Code Style Guidelines for AI Agents
-
-#### TypeScript Standards
-
-- **Strict type checking**: All code must pass `pnpm type-check`
-- **No `any` types**: Use proper typing for all variables and function parameters
-- **Import conventions**: Use `@` path aliases for internal imports
-- **Interface vs Type**: Prefer `type` over `interface` in documentation examples
-- **Export patterns**: Use named exports for better tree-shaking
-
-#### Formatting Standards
-
-- **Double quotes**: Always use double quotes for strings in code examples
-- **Comment spacing**: Single space after `//` in inline comments
-- **Consistent indentation**: 2 spaces for TypeScript files
-- **Trailing commas**: Include trailing commas in multi-line objects/arrays
-
-#### Example Code Format
-
-```typescript
-import type { Artist } from "@endpoints/artists/types";
-import { createSetlistFMClient } from "./client";
-
-const client = createSetlistFMClient({
-  apiKey: "your-api-key",
-  userAgent: "MyApp (contact@example.com)",
-});
-
-const artist: Artist = await client.getArtist("artist-mbid");
-```
-
-## Git Commit Message Standards for AI Agents
-
-### Commit Message Format
-
-```
-<type>(<scope>): <short summary>
-
-Detailed description of what changed, why, and how.
-Mention any implementation details, refactoring decisions, or linked issues.
-
-Refs: #issue-number (if applicable)
-BREAKING CHANGE: <description> (if applicable)
-```
-
-### Commit Types
-
-- `feat`: New features or endpoint implementations
-- `fix`: Bug fixes and corrections
-- `docs`: Documentation updates
-- `test`: Test additions or modifications
-- `refactor`: Code refactoring without functional changes
-- `perf`: Performance improvements
-- `style`: Code style/formatting changes
-- `build`: Build system or dependency changes
-- `ci`: CI/CD pipeline changes
-- `chore`: Maintenance tasks
-
-### Scope Guidelines
-
-- `client`: Main client implementation
-- `artists`: Artist endpoints
-- `cities`: Cities endpoints
-- `countries`: Countries endpoints
-- `setlists`: Setlists endpoints
-- `venues`: Venues endpoints
-- `users`: Users endpoints
-- `shared`: Shared utilities
-- `utils`: HTTP and rate limiting utilities
-- `examples`: Example files
-- `docs`: Documentation
-
-## API Implementation Guidelines for AI Agents
-
-### Endpoint Structure Pattern
-
-Each endpoint group follows this consistent pattern:
-
-```
-// endpoints/{group}/
-├── index.ts              // Main endpoint exports
-├── types.ts              // Type definitions
-├── {group}.test.ts       // Comprehensive tests
-├── {specific}.ts         // Individual endpoint implementations
-└── __test__/             # Additional test files
-```
-
-### Implementation Requirements
-
-#### 1. Type Safety
-
-- All API responses must be validated with Zod schemas
-- Comprehensive TypeScript interfaces for all data structures
-- Proper error typing with custom error classes
-
-#### 2. Rate Limiting
-
-- All HTTP requests go through the rate limiter
-- Default STANDARD profile (2 req/sec, 1440 req/day)
-- Premium profile support (16 req/sec, 50,000 req/day)
-
-#### 3. Error Handling
-
-- Custom error classes for different failure scenarios
-- Proper HTTP status code handling
-- Meaningful error messages with context
-
-#### 4. Testing Requirements
-
-- **100% test coverage** for all new code
-- Unit tests for individual functions
-- Integration tests with mocked API responses
-- Error scenario testing
-
-### Client API Pattern
-
-The client provides direct methods for clean, type-safe usage:
-
-```typescript
-// ✅ Preferred: Type-safe client methods
-const client = createSetlistFMClient({
-  apiKey: "your-api-key",
-  userAgent: "MyApp (contact@example.com)",
-});
-
-const artist = await client.getArtist("mbid");
-const setlists = await client.getArtistSetlists("mbid");
-```
-
-## Testing Guidelines for AI Agents
-
-### Test Organization
-
-- Tests live adjacent to implementation files: `{module}.test.ts`
-- Additional tests in `__test__/` subdirectories when needed
-- 100% coverage requirement for all new features
-
-### Test Categories
-
-1. **Unit Tests**: Individual function testing
-2. **Integration Tests**: API endpoint testing with mocks
-3. **Type Tests**: TypeScript compilation and type safety
-4. **Error Tests**: Error handling and edge cases
-
-### Testing Commands
+## Deterministic Tooling & Checks
 
 ```bash
-# Run all tests
-pnpm test
-
-# Watch mode for development
-pnpm test:watch
-
-# Type checking
-pnpm type-check
-
-# Linting
-pnpm lint
-
-# Full validation
-pnpm check  # Runs type-check + lint + test
+pnpm check                                       # vp check (Oxfmt + type-aware Oxlint) + tsc + publish tsc
+pnpm test                                        # Offline unit, contract & release-policy tests
+pnpm test:coverage                               # V8 coverage (thresholds: 95/90/95/95)
+pnpm build:verify                                # vp pack + isolated pnpm pack ESM/CJS/strict tsc consumer test
+pnpm playground -- --json                        # Offline synthetic playground (human or agent JSON output)
+node .github/scripts/releaseNotes.mjs preview    # Preview deterministic GitHub Release notes from CHANGELOG.md
 ```
 
-## Rate Limiting Implementation for AI Agents
+## Runtime & Toolchain Baselines
 
-### Rate Limiting Profiles
-
-- **STANDARD** (default): 2 requests/second, 1,440 requests/day
-- **PREMIUM**: 16 requests/second, 50,000 requests/day
-- **DISABLED**: No rate limiting (advanced users)
-
-### Rate Limiting Features
-
-- Automatic request queuing when limits approached
-- Real-time status monitoring with detailed metrics
-- Intelligent retry logic with proper backoff
-- Per-second and per-day limit tracking
-
-## Examples and Documentation for AI Agents
-
-### Example Structure
-
-- **18 comprehensive examples** across 5 endpoint categories
-- Full TypeScript support with proper type checking
-- Rate limiting demonstrations in all examples
-- Production-ready patterns and error handling
-
-### Example Categories
-
-1. **Artists** (4 examples): Search, lookup, setlist analysis
-2. **Cities** (3 examples): Geographic search and validation
-3. **Countries** (3 examples): Country data and analysis
-4. **Setlists** (4 examples): Search, analysis, statistics
-5. **Venues** (4 examples): Search, lookup, setlist analysis
-
-### Running Examples
-
-```bash
-# Automated runner for all examples
-./examples/run-all-examples.sh
-
-# Individual examples
-pnpm dlx tsx examples/artists/basicArtistLookup.ts
-```
-
-## Security and API Key Management for AI Agents
-
-### Security Guidelines
-
-- **Never expose API keys** in frontend code or examples
-- Store API keys in environment variables only
-- Use `.env` files for local development
-- Proxy API calls through backend for web applications
-
-### Environment Setup
-
-```bash
-# Required for examples and development
-SETLISTFM_API_KEY=your-api-key-here
-```
-
-## Development Workflow for AI Agents
-
-### Build Commands
-
-```bash
-# Development (includes examples in type checking)
-pnpm type-check
-
-# Production build (library only)
-pnpm build
-
-# Full validation pipeline
-pnpm check
-```
-
-### Pre-commit Requirements
-
-1. All tests must pass: `pnpm test`
-2. Type checking must pass: `pnpm type-check`
-3. Linting must pass: `pnpm lint`
-4. Code must be formatted: `pnpm format`
-
-### Branch Strategy
-
-- **Development branches** → `preview` → `main`
-- Feature branches for new implementations
-- Comprehensive PR reviews required
-- Automated CI/CD pipeline validation
-
-## Programmatic Checks for AI Agents
-
-Before submitting any changes, **ALL** of these checks must pass:
-
-```bash
-# Type checking (includes examples)
-pnpm type-check
-
-# Linting (src + examples)
-pnpm lint
-
-# Auto-fix linting issues
-pnpm lint:fix
-
-# Full test suite
-pnpm test
-
-# Complete validation
-pnpm check  # Runs all above checks
-```
-
-### CI/CD Validation
-
-- Cross-platform testing (Windows, macOS, Ubuntu)
-- Multiple Node.js versions
-- 100% test coverage enforcement
-- Type safety validation
-- Linting compliance
-
-## API Coverage Status for AI Agents
-
-### ✅ Implemented Endpoints (100% Complete)
-
-- **Artists**: `getArtist`, `searchArtists`, `getArtistSetlists`
-- **Cities**: `searchCities`, `getCityByGeoId`
-- **Countries**: `searchCountries`
-- **Setlists**: `getSetlist`, `searchSetlists`
-- **Venues**: `getVenue`, `searchVenues`, `getVenueSetlists`
-
-### 🚧 Pending Implementation
-
-- **Users**: `getUser`, `getUserAttended`, `getUserEdited`
-
-## Key Dependencies for AI Agents
-
-### Runtime Dependencies
-
-- **axios**: HTTP client for API requests
-- **zod**: Runtime type validation and schema parsing
-
-### Development Dependencies
-
-- **TypeScript**: Static type checking
-- **Vitest**: Testing framework
-- **ESLint**: Code linting with @antfu/eslint-config
-- **Rollup**: Build system for distribution
-
-## AI Agent Guidelines Summary
-
-When working with this codebase:
-
-1. **Follow TypeScript best practices** with comprehensive JSDoc documentation
-2. **Maintain 100% test coverage** for all new features
-3. **Use the established patterns** for endpoint implementations
-4. **Include comprehensive examples** for any new functionality
-5. **Respect rate limiting** in all API interactions
-6. **Follow git commit standards** with semantic prefixes
-7. **Ensure all programmatic checks pass** before submitting changes
-8. **Use double quotes** and consistent formatting in all code
-9. **Leverage the type-safe client API** for clean, modern usage patterns
-10. **Prioritize developer experience** in all implementations
-
-This codebase represents a **production-ready TypeScript SDK** with modern development practices, comprehensive testing, and excellent developer experience. All contributions should maintain these high standards.
+- **Consumer runtime**: Node.js `>=20.0.0` (Node 22 LTS / 24 LTS recommended).
+- **Development/build**: Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` (`devEngines.runtime`), Vite+ (`vite-plus@1.12.0`), `pnpm@12.31.0`, `typescript@7.1.2`.

@@ -10,7 +10,7 @@ Venues are places where concerts take place. They usually consist of a venue nam
 
 | Name | Data Type                  | Description                                                                                                   |
 |------|----------------------------|---------------------------------------------------------------------------------------------------------------|
-| city | [city](json_City.html)     | The city in which the venue is located                                                                        |
+| city | [city](./city.md)     | The city in which the venue is located                                                                        |
 | url  | string                     | The attribution URL                                                                                           |
 | id   | string                     | Unique identifier                                                                                            |
 | name | string                     | The name of the venue, usually without city and country. E.g. "Madison Square Garden" or "Royal Albert Hall" |

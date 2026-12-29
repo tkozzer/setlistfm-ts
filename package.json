@@ -1,112 +1,92 @@
 {
   "name": "setlistfm-ts",
-  "version": "0.7.6",
-  "packageManager": "pnpm@10.11.1",
-  "description": "A TypeScript client for the setlist.fm API",
-  "author": "tkozzer <tkoz.dev@gmail.com>",
-  "license": "MIT",
+  "version": "0.8.0",
+  "description": "A zero-dependency TypeScript client for the setlist.fm REST API",
+  "keywords": [
+    "api",
+    "client",
+    "music",
+    "sdk",
+    "setlist.fm",
+    "typescript",
+    "zero-dependencies"
+  ],
   "homepage": "https://github.com/tkozzer/setlistfm-ts#readme",
+  "bugs": {
+    "url": "https://github.com/tkozzer/setlistfm-ts/issues"
+  },
+  "license": "MIT",
+  "author": "tkozzer <tkoz.dev@gmail.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tkozzer/setlistfm-ts.git"
   },
-  "bugs": {
-    "url": "https://github.com/tkozzer/setlistfm-ts/issues"
-  },
-  "keywords": [
-    "setlist.fm",
-    "api",
-    "music",
-    "client",
-    "sdk",
-    "typescript"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    }
-  },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "files": [
     "LICENSE",
     "README.md",
     "dist"
   ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "tsx node_modules/rollup/dist/bin/rollup -c rollup.config.ts",
-    "build:tsc": "tsc -p tsconfig.build.json",
-    "build:minified": "tsx node_modules/rollup/dist/bin/rollup -c rollup.config.ts --environment NODE_ENV:production",
-    "build:all": "pnpm build && pnpm build:minified && pnpm build:umd",
-    "build:umd": "tsx node_modules/rollup/dist/bin/rollup -c rollup.config.ts --environment BUILD_FORMAT:umd",
-    "build:umd:minified": "tsx node_modules/rollup/dist/bin/rollup -c rollup.config.ts --environment BUILD_FORMAT:umd,NODE_ENV:production",
-    "build:analyze": "pnpm build:minified && echo '📊 Bundle Size Analysis:' && ls -lh dist/index.* | grep -E '\\.(js|cjs)$'",
+    "dev": "vp pack --watch --no-minify --sourcemap",
+    "build": "vp pack",
+    "build:dev": "vp pack --no-minify --sourcemap",
+    "build:minified": "vp pack --minify --no-sourcemap",
+    "build:analyze": "vp pack --minify --no-sourcemap",
     "build:verify": "pnpm build:minified && pnpm test:build",
-    "test": "vitest run",
-    "test:watch": "vitest watch",
-    "test:coverage": "vitest run --coverage",
-    "test:build": "vitest run tests/buildVerification.test.ts",
-    "test:github": "./.github/tests/run-all-tests.sh",
-    "test:github:quick": "./.github/tests/run-all-tests.sh --quick",
-    "test:all": "pnpm test && pnpm test:build && pnpm test:github",
-    "lint": "eslint src examples tests *.ts .github --ext .ts,.js,.json,.md",
-    "lint:fix": "eslint src examples tests *.ts .github --ext .ts,.js,.json,.md --fix",
-    "check": "pnpm type-check && pnpm lint && pnpm test",
-    "prepack": "pnpm build:verify",
-    "prepublishOnly": "pnpm lint:src && pnpm test && pnpm build:verify",
-    "prepare": "husky",
+    "test": "vp test run src/ tests/contract/",
+    "test:watch": "vp test watch src/ tests/contract/",
+    "test:coverage": "vp test run --coverage src/ tests/contract/",
+    "test:build": "vp test run tests/buildVerification.test.ts",
+    "test:all": "pnpm test && pnpm build:verify",
+    "playground": "vpx playground/cli.ts",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "lint:src": "vp lint src",
     "type-check": "tsc --noEmit",
     "type-check:publish": "tsc -p tsconfig.publish.json --noEmit",
-    "lint:src": "eslint src --ext .ts",
-    "type-check:verbose": "tsc --noEmit --listFiles --extendedDiagnostics"
-  },
-  "dependencies": {
-    "axios": "^1.9.0",
-    "zod": "^3.25.48"
+    "check": "vp check && pnpm type-check && pnpm type-check:publish",
+    "check:fix": "vp check --fix",
+    "prepack": "pnpm build:minified",
+    "prepublishOnly": "pnpm check && pnpm test && pnpm build:verify"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^4.13.2",
-    "@rollup/plugin-commonjs": "^28.0.1",
-    "@rollup/plugin-node-resolve": "^15.3.0",
-    "@rollup/plugin-terser": "^0.4.4",
-    "@rollup/plugin-typescript": "^12.1.1",
-    "@types/node": "^22.15.29",
-    "@vitest/coverage-v8": "^3.2.0",
-    "dotenv": "^16.5.0",
-    "eslint": "^9.28.0",
-    "eslint-plugin-format": "^1.0.1",
-    "handlebars": "^4.7.8",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.1.0",
-    "rollup": "^4.27.4",
-    "rollup-plugin-dts": "^6.1.1",
-    "tslib": "^2.8.1",
-    "tsx": "^4.19.4",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.0"
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
-  "lint-staged": {
-    "src/**/*.ts": [
-      "eslint --fix",
-      "bash -c 'pnpm type-check'"
-    ],
-    "examples/**/*.ts": [
-      "eslint --fix",
-      "bash -c 'pnpm type-check'"
-    ],
-    "tests/**/*.ts": [
-      "eslint --fix",
-      "bash -c 'pnpm type-check'"
-    ],
-    "*.ts": [
-      "eslint --fix",
-      "bash -c 'pnpm type-check'"
-    ],
-    ".github/**/*": [
-      "eslint --fix"
-    ]
-  }
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^22.18.0 || ^24.11.0 || >=26.0.0",
+      "onFail": "ignore"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@12.31.0"
 }

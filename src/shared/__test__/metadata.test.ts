@@ -7,19 +7,14 @@
 
 import type { LibraryInfo, ResponseMetadata } from "../metadata";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
-import {
-  createResponseMetadata,
-  getLibraryInfo,
-} from "../metadata";
+import { createResponseMetadata, getLibraryInfo } from "../metadata";
 
 describe("Metadata Utilities", () => {
   describe("createResponseMetadata", () => {
     it("should create metadata with default API version", () => {
-      const headers = {};
-
-      const result = createResponseMetadata(headers);
+      const result = createResponseMetadata({});
 
       expect(result).toMatchObject({
         apiVersion: "1.0",
@@ -29,116 +24,55 @@ describe("Metadata Utilities", () => {
     });
 
     it("should create metadata with custom API version", () => {
-      const headers = {};
-
-      const result = createResponseMetadata(headers, "2.0");
-
+      const result = createResponseMetadata({}, "2.0");
       expect(result.apiVersion).toBe("2.0");
     });
 
-    it("should include request ID when available in headers", () => {
-      const headers = {
-        "x-request-id": "req-123456",
-      };
-
-      const result = createResponseMetadata(headers);
-
-      expect(result.requestId).toBe("req-123456");
-    });
-
-    it("should include all available metadata", () => {
-      const headers = {
-        "x-request-id": "req-789",
-      };
-
-      const result = createResponseMetadata(headers, "1.5");
-
-      expect(result).toMatchObject({
-        apiVersion: "1.5",
-        requestId: "req-789",
-        timestamp: expect.any(String),
-      });
+    it("should include request ID from lowercase or title-case headers", () => {
+      expect(createResponseMetadata({ "x-request-id": "req-123" }).requestId).toBe("req-123");
+      expect(createResponseMetadata({ "X-Request-Id": "req-456" }).requestId).toBe("req-456");
     });
 
     it("should generate valid ISO timestamp", () => {
-      const headers = {};
-
-      const result = createResponseMetadata(headers);
-
-      // Check that timestamp is a valid ISO string
+      const result = createResponseMetadata({});
       expect(() => new Date(result.timestamp)).not.toThrow();
       expect(result.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     });
   });
 
   describe("getLibraryInfo", () => {
-    it("should return library information", () => {
+    it("should return current library version and name", () => {
       const result = getLibraryInfo();
 
       expect(result).toEqual({
         name: "setlistfm-ts",
-        version: "0.1.0",
+        version: "0.8.0",
         buildTime: undefined,
         commit: undefined,
       });
     });
 
     it("should return consistent library info", () => {
-      const result1 = getLibraryInfo();
-      const result2 = getLibraryInfo();
-
-      expect(result1).toEqual(result2);
+      expect(getLibraryInfo()).toEqual(getLibraryInfo());
     });
   });
 
   describe("Type definitions", () => {
-    it("should work with ResponseMetadata type", () => {
+    it("should support ResponseMetadata and LibraryInfo types", () => {
       const metadata: ResponseMetadata = {
-        timestamp: "2023-01-01T00:00:00.000Z",
+        timestamp: "2025-01-01T00:00:00.000Z",
         apiVersion: "1.0",
         requestId: "req-123",
       };
-
-      expect(metadata.timestamp).toBe("2023-01-01T00:00:00.000Z");
-      expect(metadata.apiVersion).toBe("1.0");
-      expect(metadata.requestId).toBe("req-123");
-    });
-
-    it("should work with ResponseMetadata type without optional fields", () => {
-      const metadata: ResponseMetadata = {
-        timestamp: "2023-01-01T00:00:00.000Z",
-        apiVersion: "1.0",
-      };
-
-      expect(metadata.timestamp).toBe("2023-01-01T00:00:00.000Z");
-      expect(metadata.apiVersion).toBe("1.0");
-      expect(metadata.requestId).toBeUndefined();
-    });
-
-    it("should work with LibraryInfo type", () => {
       const libraryInfo: LibraryInfo = {
         name: "setlistfm-ts",
-        version: "0.1.0",
-        buildTime: "2023-01-01T00:00:00.000Z",
+        version: "0.8.0",
+        buildTime: "2025-01-01T00:00:00.000Z",
         commit: "abc123",
       };
 
-      expect(libraryInfo.name).toBe("setlistfm-ts");
-      expect(libraryInfo.version).toBe("0.1.0");
-      expect(libraryInfo.buildTime).toBe("2023-01-01T00:00:00.000Z");
+      expect(metadata.requestId).toBe("req-123");
       expect(libraryInfo.commit).toBe("abc123");
-    });
-
-    it("should work with LibraryInfo type without optional fields", () => {
-      const libraryInfo: LibraryInfo = {
-        name: "setlistfm-ts",
-        version: "0.1.0",
-      };
-
-      expect(libraryInfo.name).toBe("setlistfm-ts");
-      expect(libraryInfo.version).toBe("0.1.0");
-      expect(libraryInfo.buildTime).toBeUndefined();
-      expect(libraryInfo.commit).toBeUndefined();
     });
   });
 });

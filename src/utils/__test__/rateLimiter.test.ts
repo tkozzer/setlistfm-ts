@@ -7,7 +7,7 @@
 
 import { getProfileSettings, RateLimiter, RateLimitProfile } from "@utils/rateLimiter";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 describe("Rate Limiter", () => {
   beforeEach(() => {
@@ -41,7 +41,9 @@ describe("Rate Limiter", () => {
 
     it("should throw error for unknown profile", () => {
       // Test the default case in the switch statement
-      expect(() => getProfileSettings("unknown" as any)).toThrow("Unknown rate limit profile: unknown");
+      expect(() => getProfileSettings("unknown" as unknown as RateLimitProfile)).toThrow(
+        "Unknown rate limit profile: unknown",
+      );
     });
   });
 
@@ -244,8 +246,7 @@ describe("Rate Limiter", () => {
         // Try to exceed limit
         try {
           await limiter.waitForNextSlot();
-        }
-        catch (error) {
+        } catch (error) {
           expect(onExceeded).toHaveBeenCalled();
           expect(error).toBeInstanceOf(Error);
           expect((error as Error).message).toContain("Rate limit exceeded");
@@ -344,7 +345,7 @@ describe("Rate Limiter", () => {
         vi.useRealTimers();
       });
 
-      it("should handle multiple queued requests", async () => {
+      it("should handle multiple queued requests across separate rate-limit windows", async () => {
         vi.useFakeTimers();
 
         const limiter = new RateLimiter({
@@ -357,18 +358,176 @@ describe("Rate Limiter", () => {
         limiter.recordRequest();
 
         // Queue multiple requests
-        const promises = [
-          limiter.waitForNextSlot(),
-          limiter.waitForNextSlot(),
-        ];
+        let firstDone = false;
+        let secondDone = false;
+        const p1 = limiter.waitForNextSlot().then(() => {
+          firstDone = true;
+        });
+        const p2 = limiter.waitForNextSlot().then(() => {
+          secondDone = true;
+        });
 
-        // Advance time to process queue
-        vi.advanceTimersByTime(2000);
+        // After 1 second, only the first queued request may run (1 req/sec)
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(firstDone).toBe(true);
+        expect(secondDone).toBe(false);
 
-        // Both should resolve
-        await expect(Promise.all(promises)).resolves.toEqual([undefined, undefined]);
+        // After a second window, the second queued request resolves
+        await vi.advanceTimersByTimeAsync(1000);
+        await Promise.all([p1, p2]);
+        expect(secondDone).toBe(true);
 
         vi.useRealTimers();
+      });
+
+      it("should reserve slots atomically for concurrent waitForNextSlot calls", async () => {
+        vi.useFakeTimers();
+
+        const limiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 2,
+        });
+
+        let resolved = 0;
+        const promises = [
+          limiter.waitForNextSlot().then(() => resolved++),
+          limiter.waitForNextSlot().then(() => resolved++),
+          limiter.waitForNextSlot().then(() => resolved++),
+          limiter.waitForNextSlot().then(() => resolved++),
+        ];
+
+        await Promise.resolve();
+        expect(resolved).toBe(2);
+        expect(limiter.getStatus().queueSize).toBe(2);
+
+        await vi.advanceTimersByTimeAsync(1000);
+        await Promise.all(promises);
+        expect(resolved).toBe(4);
+
+        vi.useRealTimers();
+      });
+
+      it("should reject pre-aborted callers immediately without consuming a slot", async () => {
+        const limiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 1,
+        });
+
+        const preAbortedError = new AbortController();
+        preAbortedError.abort(new Error("caller canceled"));
+        await expect(limiter.waitForNextSlot(preAbortedError.signal)).rejects.toThrow(
+          "caller canceled",
+        );
+
+        const preAbortedString = new AbortController();
+        preAbortedString.abort("custom string reason");
+        await expect(limiter.waitForNextSlot(preAbortedString.signal)).rejects.toThrow(
+          "custom string reason",
+        );
+
+        const preAbortedDefault = new AbortController();
+        preAbortedDefault.abort("");
+        await expect(limiter.waitForNextSlot(preAbortedDefault.signal)).rejects.toThrow(
+          "The operation was aborted",
+        );
+
+        // Zero slots consumed; next request still proceeds immediately
+        expect(limiter.getStatus().requestsThisSecond).toBe(0);
+        expect(limiter.canMakeRequest()).toBe(true);
+      });
+
+      it("should promptly remove aborted queued requests without consuming a slot or delaying later callers", async () => {
+        vi.useFakeTimers();
+
+        const limiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 1,
+          requestsPerDay: 1,
+          maxQueueSize: 2,
+        });
+
+        // Exhaust daily quota (next slot would be ~24h away)
+        limiter.recordRequest();
+
+        const cancelFirst = new AbortController();
+        const firstPromise = limiter.waitForNextSlot(cancelFirst.signal);
+        expect(limiter.getStatus().queueSize).toBe(1);
+
+        // Aborting immediately rejects without waiting for next UTC day and clears idle timer
+        cancelFirst.abort(new Error("stop waiting"));
+        await expect(firstPromise).rejects.toThrow("stop waiting");
+        expect(limiter.getStatus().queueSize).toBe(0);
+
+        // Now verify a second-limited queue with two callers: aborting the first frees both queue slot & window slot
+        const secondLimiter = new RateLimiter({
+          profile: RateLimitProfile.STANDARD,
+          requestsPerSecond: 1,
+          maxQueueSize: 1,
+        });
+        secondLimiter.recordRequest();
+
+        const abortQueued = new AbortController();
+        const canceledPromise = secondLimiter.waitForNextSlot(abortQueued.signal);
+        expect(secondLimiter.getStatus().queueSize).toBe(1);
+
+        abortQueued.abort();
+        await expect(canceledPromise).rejects.toThrow();
+        expect(secondLimiter.getStatus().queueSize).toBe(0);
+
+        // Because the canceled entry was removed, a new caller fits in maxQueueSize=1 and takes the very next window
+        let nextResolved = false;
+        const nextPromise = secondLimiter.waitForNextSlot().then(() => {
+          nextResolved = true;
+        });
+
+        await vi.advanceTimersByTimeAsync(1000);
+        await nextPromise;
+        expect(nextResolved).toBe(true);
+        expect(secondLimiter.getStatus().requestsThisSecond).toBe(1);
+
+        vi.useRealTimers();
+      });
+
+      it("should settle queued caller and keep draining queue when onRateLimitApproached throws", async () => {
+        vi.useFakeTimers();
+        try {
+          let calls = 0;
+          const limiter = new RateLimiter({
+            profile: RateLimitProfile.STANDARD,
+            requestsPerSecond: 1,
+            onRateLimitApproached: () => {
+              calls++;
+              if (calls === 2) {
+                throw new Error("callback failure");
+              }
+            },
+          });
+
+          // First slot succeeds synchronously
+          await limiter.waitForNextSlot();
+
+          // Second and third requests are queued across subsequent windows
+          const secondPromise = limiter.waitForNextSlot();
+          let thirdResolved = false;
+          const thirdPromise = limiter.waitForNextSlot().then(() => {
+            thirdResolved = true;
+          });
+
+          // Attach catch handler before advancing timer so no unhandled rejection fires
+          const secondError = secondPromise.catch((err: unknown) => err);
+          await vi.advanceTimersByTimeAsync(1000);
+          const caught = await secondError;
+          expect(caught).toBeInstanceOf(Error);
+          expect((caught as Error).message).toBe("callback failure");
+
+          // Remaining queued caller still acquires the next window cleanly
+          await vi.advanceTimersByTimeAsync(1000);
+          await thirdPromise;
+          expect(thirdResolved).toBe(true);
+          expect(limiter.getStatus().queueSize).toBe(0);
+        } finally {
+          vi.useRealTimers();
+        }
       });
     });
 
@@ -578,7 +737,13 @@ describe("Rate Limiter", () => {
         });
 
         // Force limits to be undefined to exercise Infinity branches
-        const internal: any = limiter;
+        const internal = limiter as unknown as {
+          config: {
+            requestsPerSecond?: number;
+            requestsPerDay?: number;
+            onRateLimitApproached?: ReturnType<typeof vi.fn>;
+          };
+        };
         internal.config.requestsPerSecond = undefined;
         internal.config.requestsPerDay = undefined;
 

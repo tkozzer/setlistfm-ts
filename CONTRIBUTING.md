@@ -1,326 +1,79 @@
 # Contributing to `setlistfm-ts`
 
-Welcome! 👋 Thank you for considering contributing to **setlistfm-ts**, a modern TypeScript client for the [setlist.fm](https://www.setlist.fm/) API.
+Thanks for contributing to **setlistfm-ts**, a zero-dependency TypeScript client for the [setlist.fm REST API v1.0](https://api.setlist.fm/docs/1.0/index.html).
 
-This document provides guidelines and best practices to help you contribute effectively and make the process smooth for everyone involved.
+## Prerequisites
 
----
+- **Development Node.js:** `^22.18.0 || ^24.11.0 || >=26.0.0` (published library supports Node `>=20.0.0`)
+- **[Vite+](https://viteplus.dev) (`vp`)** and **`pnpm@12.31.0`** (`packageManager` in [`package.json`](./package.json))
 
-## 🚀 Getting Started
+## Branch Lifecycle (`dev -> preview -> main`)
 
-1. **Fork the repository**
+1. **Feature / `dev` work -> PR to `preview`:** Develop on `dev` or short-lived feature branches and open a PR into `preview`. CI runs the single fast offline gate (`Quality & Offline Gate`) using synthetic fixtures with zero external network calls.
+2. **Release candidate -> PR from `preview` to `main`:** Only reviewed, same-repo `preview -> main` PRs with an explicit version bump may target `main`. Release PRs must pass CI (`Release Branch & Version Guard`, `Quality & Offline Gate` with dependency audit, and the cross-OS compatibility matrix), **both distinct Codex Code Review (`@codex review`) and Codex Security Review (`@codex security review`) on the exact candidate SHA**, the authorized live smoke gate, and maintainer approval.
+3. **No direct pushes or shortcuts:** Direct pushes to `preview` or `main` and direct `dev -> main` PRs are blocked by branch rulesets and workflow guards. Merging an approved `preview -> main` PR triggers the gated OIDC release workflow ([`docs/releasing.md`](./docs/releasing.md)).
 
-2. **Clone your fork**
-
-   ```bash
-   git clone https://github.com/tkozzer/setlistfm-ts.git
-   cd setlistfm-ts
-   ```
-
-3. **Install dependencies**
-
-   ```bash
-   pnpm install
-   ```
-
-4. **Run the type checker**
-
-   ```bash
-   pnpm type-check
-   ```
-
-5. **Run tests**
-
-   ```bash
-   pnpm test
-   ```
-
----
-
-## 🔄 Development Workflow
-
-We use a **three-branch strategy** with automated release preparation:
-
-### Branch Structure
-
-```
-main ← preview ← your-feature-branch
- ↑         ↑            ↑
- │         │            └── Your development work
- │         └────────────── Automated release preparation
- └──────────────────────── Production releases
-```
-
-- **`main`** - Production-ready releases only
-- **`preview`** - Release staging and preparation
-- **Development branches** - Feature work (any naming convention)
-
-### Development Process
-
-1. **Create a feature branch** from `main` (any descriptive name):
-
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b feat/new-feature
-   # or fix/bug-description, chore/task-name, etc.
-   ```
-
-2. **Make your changes** with proper documentation and tests
-
-3. **Create a PR** from your branch → `preview`
-
-   - Our CI will validate your changes
-   - AI will enhance your PR description automatically
-   - Request review if needed
-
-4. **Manual merge to `preview`** (after CI passes and review approval)
-
-   - This triggers our automated release preparation workflow
-   - Version bump and changelog generation happen automatically
-
-5. **Automated PR creation** `preview` → `main`
-
-   - An automated PR is created with AI-generated description
-   - Contains the changelog and version bump
-
-6. **Manual release** (maintainer reviews and merges the auto-generated PR)
-   - Final quality check before production release
-   - Maintains human oversight of releases
-
-### Automated Workflows
-
-Our GitHub Actions handle:
-
-- **PR Enhancement** - AI-powered description improvements for PRs to `preview` (`.github/workflows/pr-enhance.yml`)
-- **Release Preparation** - Automatic version bumping and changelog generation using OpenAI (`.github/workflows/release-prepare.yml`)
-- **PR Creation** - Automated PRs from `preview` to `main` with professional descriptions (`.github/workflows/release-pr.yml`)
-- **CI Validation** - Linting, type-checking, and testing on all PRs (`.github/workflows/ci.yml`)
-- **Local CI Testing** - Act-optimized workflow for local testing (`.github/workflows/ci-local.yml`)
-
----
-
-## 🧠 Guidelines
-
-### Code Style
-
-- Use **TypeScript** best practices.
-
-- Follow the existing **project structure** and naming conventions.
-
-- Format with Prettier and lint with ESLint:
-
-  ```bash
-  pnpm lint
-  ```
-
-- Prefer functional, composable utilities when possible.
-
-### Commit Messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) to keep history clean and enable automated changelog generation.
-
-Our release automation understands these patterns:
-
-- **Breaking changes**: `feat!:` or `BREAKING CHANGE:` in commit body
-- **New features**: `feat:`
-- **Bug fixes**: `fix:`
-- **Documentation**: `docs:`
-- **Chores**: `chore:`
-
-Examples:
-
-- `fix(api): correct pagination metadata`
-- `feat(artist): add support for getArtistSetlists`
-- `feat!: change API response format` (breaking change)
-- `chore(deps): update dev dependencies`
-
-**Important**: The automated changelog generation reads your commit messages, so write them clearly and descriptively!
-
-### Branch Naming
-
-Use short, descriptive branch names - any convention works:
+## Getting Started
 
 ```bash
-# All of these are fine:
-git checkout -b feat/get-user-events
-git checkout -b fix-pagination-bug
-git checkout -b update-docs
-git checkout -b tkozzer/new-feature
-```
-
-The key is making it clear what the branch does.
-
----
-
-## 🧪 Testing
-
-We use **Vitest** for unit testing.
-
-- All new features must include test coverage.
-- Place tests alongside source files in `.test.ts` files.
-
-To run the test suite:
-
-```bash
+git clone https://github.com/tkozzer/setlistfm-ts.git
+cd setlistfm-ts
+vp install
+vp check
 pnpm test
 ```
 
-To run in watch mode:
+## Quick Local & Pre-Commit Checks
+
+Before opening a PR, run the fast local offline checks:
 
 ```bash
-pnpm test:watch
+vp check                  # Format (Oxfmt), type-aware lint (Oxlint), and tsrs type check (<2s)
+pnpm test                 # Offline unit, synthetic contract & regression tests
 ```
 
-To view coverage:
+Optional local staged-file hook (configured via `staged` in [`vite.config.ts`](./vite.config.ts)):
 
 ```bash
-pnpm test:coverage
+vp staged                 # Run vp check --fix on staged files
+# Optional: vp hooks enable  (opt in to local pre-commit hooks)
 ```
 
----
-
-## 📚 Documentation
-
-All code must follow our documentation standards:
-
-> See: [`.cursor/rules/documentation-standards.mdc`](.cursor/rules/documentation-standards.mdc)
-
-This includes:
-
-- A JSDoc-formatted header at the top of each `.ts` file
-- Comments for functions, interfaces, constants, and complex logic
-- Clear, present-tense phrasing
-- Examples where appropriate
-
-Even if you don't use [Cursor](https://cursor.so), the rule file is readable Markdown and reflects our documentation expectations.
-
----
-
-## 🤖 Release Process
-
-Our release process is **mostly automated** but maintains human oversight:
-
-### For Contributors
-
-1. **Focus on your feature** - Create PR to `preview`
-2. **Wait for CI** - Ensure all checks pass
-3. **That's it!** - Maintainers handle the rest
-
-### For Maintainers
-
-1. **Review and merge** development PRs to `preview`
-2. **Automated release prep** runs (version bump + changelog)
-3. **Review the auto-generated** `preview` → `main` PR
-4. **Merge when ready** to publish the release
-
-### What's Automated
-
-- ✅ **PR descriptions** - AI enhances your PR when targeting `preview`
-- ✅ **Version bumping** - Follows semantic versioning based on commits
-- ✅ **Changelog generation** - Uses OpenAI to analyze commits
-- ✅ **Release PR creation** - Automated PRs from `preview` to `main`
-- ✅ **CI validation** - Linting, type-checking, and testing
-
-### What Requires Human Review
-
-- 🧑‍💻 **Development PRs** - Merging your feature to `preview`
-- 🧑‍💻 **Release approval** - Final review of `preview` → `main` PR
-- 🧑‍💻 **Emergency fixes** - Special releases outside normal flow
-
----
-
-## 🧼 Before Submitting a PR
-
-✅ **Type-check**: `pnpm type-check`
-✅ **Lint and fix**: `pnpm lint --fix`
-✅ **Run tests**: `pnpm test`
-✅ **Update docs** if applicable
-✅ **Write clear commit messages** (they become part of the changelog!)
-✅ **Squash commits** if needed
-
----
-
-## 🔧 Local Development Tips
-
-### Environment Setup
-
-Create a `.env` file for local testing:
+## All Commands & Scripts
 
 ```bash
-# Optional: for testing API endpoints locally
-SETLISTFM_API_KEY=your_api_key_here
+vp check                  # Format check (Oxfmt), type-aware lint (Oxlint), and tsrs type check
+vp check --fix            # Auto-format and apply safe lint fixes
+vp fmt                    # Format codebase with Oxfmt
+vp lint                   # Lint codebase with Oxlint
+vp test                   # Run all discovered Vitest suites
+vp pack                   # Build minified ESM/CJS bundles & TypeScript declarations
+pnpm test                 # Offline unit, contract & regression tests (src/ + tests/contract/)
+pnpm test:coverage        # Offline tests with V8 coverage thresholds (95/90/95/95)
+pnpm type-check           # Type-check src, examples, tests, playground, configs with tsc
+pnpm type-check:publish   # Type-check published src only with tsc
+pnpm build:dev            # Development build with sourcemaps
+pnpm build:verify         # Production build + isolated pnpm pack consumer check
+pnpm playground           # Offline-first local developer playground (synthetic fixtures)
+pnpm check                # Run vp check + type-check + type-check:publish
 ```
 
-### Build and Verify
+## Standards
+
+- **Zero runtime dependencies:** Use native platform primitives (`fetch`, `URL`, `URLSearchParams`, `AbortController`, ES2022).
+- **Type safety:** Keep canonical domain types in [`src/shared/types.ts`](./src/shared/types.ts) and prefer `type` over `interface`.
+- **Testing:** Import test APIs from `"vite-plus/test"`, add unit tests alongside source files, and cover HTTP/encoding/error regressions in [`src/__test__/contract.test.ts`](./src/__test__/contract.test.ts) and [`tests/contract/offlineRegression.test.ts`](./tests/contract/offlineRegression.test.ts) using the original synthetic fixtures in [`tests/fixtures/`](./tests/fixtures/syntheticData.ts). All Vitest runs load [`tests/setup/offlineGuard.ts`](./tests/setup/offlineGuard.ts), which fails closed on any non-loopback network call.
+- **Documentation:** Keep one authoritative home per fact ([API Reference](./docs/api-reference.md), [Guides](./docs/guides.md), [Examples & Playground](./examples/README.md), [Releasing](./docs/releasing.md)).
+- **Conventional Commits:** Use `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:`, and `feat!:` / `BREAKING CHANGE:` for breaking changes.
+
+## Running Examples Locally
+
+Use `pnpm playground` for offline exploration (no API key needed). To run standalone live examples with your own key, build first so Node resolves `"setlistfm-ts"`:
 
 ```bash
-# Build the library
-pnpm build
-
-# Verify the build works
-pnpm test:build
-
-# Check bundle size
-pnpm build:analyze
+vp pack
+echo "SETLISTFM_API_KEY=your-api-key-here" > .env
+node --env-file=.env examples/artists/basicArtistLookup.ts
 ```
 
-### Testing with Examples
-
-Run the example scripts to test your changes:
-
-```bash
-# Test artist endpoints
-cd examples/artists
-pnpm tsx getArtist.ts
-
-# Test other endpoints
-cd examples/setlists
-pnpm tsx getSetlist.ts
-```
-
----
-
-## 🛠️ Troubleshooting
-
-### Common Issues
-
-**CI failing on type errors:**
-
-```bash
-pnpm type-check
-# Fix any TypeScript issues
-```
-
-**Linting errors:**
-
-```bash
-pnpm lint --fix
-# Review and commit the fixes
-```
-
-**Tests failing:**
-
-```bash
-pnpm test:watch
-# Debug in watch mode
-```
-
-**Build verification failing:**
-
-```bash
-pnpm build:verify
-# Ensure the built package works correctly
-```
-
----
-
-## 🗣️ Questions or Feedback?
-
-- **Bug reports**: [Create an issue](https://github.com/tkozzer/setlistfm-ts/issues)
-- **Feature requests**: [Start a discussion](https://github.com/tkozzer/setlistfm-ts/discussions)
-- **Questions**: [Ask in discussions](https://github.com/tkozzer/setlistfm-ts/discussions)
-
-We'd love to hear from you!
-
-Thanks again for contributing! 🎸
+For branch rulesets, release gates, and npm Trusted Publishing, see [`docs/releasing.md`](./docs/releasing.md).

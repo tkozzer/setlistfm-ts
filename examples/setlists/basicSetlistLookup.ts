@@ -1,11 +1,11 @@
+import { pathToFileURL } from "node:url";
 /**
  * @file basicSetlistLookup.ts
  * @description Basic example of looking up a setlist by ID.
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Example: Basic setlist lookup by ID
@@ -32,7 +32,9 @@ async function basicSetlistLookup(): Promise<void> {
     console.log(`Artist: ${setlist.artist.name}`);
     console.log(`Venue: ${setlist.venue.name}`);
     if (setlist.venue.city) {
-      console.log(`Location: ${setlist.venue.city.name}, ${setlist.venue.city.state || setlist.venue.city.country?.name}`);
+      console.log(
+        `Location: ${setlist.venue.city.name}, ${setlist.venue.city.state || setlist.venue.city.country?.name}`,
+      );
     }
     console.log(`Date: ${setlist.eventDate}`);
     if (setlist.tour) {
@@ -41,16 +43,16 @@ async function basicSetlistLookup(): Promise<void> {
     console.log(`Last Updated: ${setlist.lastUpdated}`);
 
     // Show sets and songs
-    console.log(`\n🎵 Setlist (${setlist.sets.set.length} set${setlist.sets.set.length === 1 ? "" : "s"}):`);
+    console.log(
+      `\n🎵 Setlist (${setlist.sets.set.length} set${setlist.sets.set.length === 1 ? "" : "s"}):`,
+    );
 
     setlist.sets.set.forEach((set, setIndex) => {
       if (set.encore) {
         console.log(`\n  Encore ${set.encore}:`);
-      }
-      else if (set.name) {
+      } else if (set.name) {
         console.log(`\n  ${set.name}:`);
-      }
-      else {
+      } else {
         console.log(`\n  Set ${setIndex + 1}:`);
       }
 
@@ -85,10 +87,13 @@ async function basicSetlistLookup(): Promise<void> {
     console.log("\n📊 Rate limiting information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error looking up setlist:", error);
 
     if (error instanceof Error) {
@@ -98,8 +103,8 @@ async function basicSetlistLookup(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
-  basicSetlistLookup();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void basicSetlistLookup();
 }
 
 export { basicSetlistLookup };

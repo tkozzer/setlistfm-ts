@@ -10,7 +10,7 @@ Represents a paginated result consisting of a list of countries.
 
 | Name         | Data Type                          | Description                                      |
 |--------------|------------------------------------|--------------------------------------------------|
-| country      | array of [country](json_Country.html) | Result list of countries                     |
+| country      | array of [country](./country.md) | Result list of countries                     |
 | total        | number                             | The total amount of items matching the query      |
 | page         | number                             | The current page (starts at 1)                    |
 | itemsPerPage | number                             | The amount of items you get per page              |

@@ -1,12 +1,12 @@
+import type { Setlist } from "setlistfm-ts";
 /**
  * @file advancedAnalysis.ts
  * @description Advanced setlist analysis demonstrating data processing and statistics.
  * @author tkozzer
  */
 
-import type { Setlist } from "../../src/endpoints/setlists";
-import { createSetlistFMClient } from "../../src/client";
-import "dotenv/config";
+import { pathToFileURL } from "node:url";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Example: Advanced setlist analysis and statistics
@@ -189,9 +189,8 @@ async function advancedSetlistAnalysis(): Promise<void> {
         });
 
         console.log(`   ✓ Processed ${detailedSetlist.eventDate} - ${detailedSetlist.venue.name}`);
-      }
-      catch (error) {
-        console.log(`   ❌ Could not process setlist ${setlistSummary.id}: ${error}`);
+      } catch (error) {
+        console.log(`   ❌ Could not process setlist ${setlistSummary.id}: ${String(error)}`);
       }
     }
 
@@ -202,8 +201,10 @@ async function advancedSetlistAnalysis(): Promise<void> {
     console.log(`Cover songs: ${songAnalysis.coverSongs.size}`);
     console.log(`Guest appearances: ${songAnalysis.guestAppearances.size}`);
 
-    const avgSongsPerShow = Math.round(songAnalysis.totalSongs / sampleSetlists.length);
-    const avgSetsPerShow = Math.round(songAnalysis.totalSets / sampleSetlists.length);
+    const avgSongsPerShow =
+      sampleSetlists.length > 0 ? Math.round(songAnalysis.totalSongs / sampleSetlists.length) : 0;
+    const avgSetsPerShow =
+      sampleSetlists.length > 0 ? Math.round(songAnalysis.totalSets / sampleSetlists.length) : 0;
     console.log(`Average songs per show: ${avgSongsPerShow}`);
     console.log(`Average sets per show: ${avgSetsPerShow}`);
     console.log(`Total encores: ${songAnalysis.totalEncores}`);
@@ -215,8 +216,11 @@ async function advancedSetlistAnalysis(): Promise<void> {
       .slice(0, 10);
 
     mostPlayed.forEach(([song, data], index) => {
-      const percentage = Math.round((data.count / sampleSetlists.length) * 100);
-      console.log(`${index + 1}. "${song}" - ${data.count}/${sampleSetlists.length} shows (${percentage}%)`);
+      const percentage =
+        sampleSetlists.length > 0 ? Math.round((data.count / sampleSetlists.length) * 100) : 0;
+      console.log(
+        `${index + 1}. "${song}" - ${data.count}/${sampleSetlists.length} shows (${percentage}%)`,
+      );
     });
 
     // Cover song analysis
@@ -235,8 +239,9 @@ async function advancedSetlistAnalysis(): Promise<void> {
     // Guest appearance analysis
     if (songAnalysis.guestAppearances.size > 0) {
       console.log(`\n🤝 Guest Appearances:`);
-      const guests = Array.from(songAnalysis.guestAppearances.entries())
-        .sort(([, a], [, b]) => b.count - a.count);
+      const guests = Array.from(songAnalysis.guestAppearances.entries()).sort(
+        ([, a], [, b]) => b.count - a.count,
+      );
 
       guests.forEach(([guest, data]) => {
         console.log(`   ${guest} - ${data.count} song${data.count === 1 ? "" : "s"}`);
@@ -277,7 +282,21 @@ async function advancedSetlistAnalysis(): Promise<void> {
     console.log("📊 Touring patterns:");
 
     // Month analysis
-    const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthNames = [
+      "",
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
     console.log("\nShows by month:");
     Array.from(temporalAnalysis.byMonth.entries())
       .sort(([a], [b]) => a - b)
@@ -311,10 +330,13 @@ async function advancedSetlistAnalysis(): Promise<void> {
     console.log("\n📊 Rate Limiting Information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error in advanced setlist analysis:", error);
 
     if (error instanceof Error) {
@@ -324,8 +346,8 @@ async function advancedSetlistAnalysis(): Promise<void> {
 }
 
 // Run the example if this script is executed directly
-if (require.main === module) {
-  advancedSetlistAnalysis();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void advancedSetlistAnalysis();
 }
 
 export { advancedSetlistAnalysis };

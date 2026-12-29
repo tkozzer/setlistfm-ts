@@ -10,7 +10,7 @@ Represents a paginated result consisting of a list of cities.
 
 | Name         | Data Type                        | Description                                      |
 |--------------|----------------------------------|--------------------------------------------------|
-| cities       | array of [city](json_City.html)  | Result list of cities                            |
+| cities       | array of [city](./city.md)  | Result list of cities                            |
 | total        | number                           | The total amount of items matching the query      |
 | page         | number                           | The current page (starts at 1)                    |
 | itemsPerPage | number                           | The amount of items you get per page              |

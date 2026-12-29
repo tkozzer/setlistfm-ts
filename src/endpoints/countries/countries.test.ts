@@ -9,9 +9,14 @@ import type { HttpClient } from "@utils/http";
 
 import type { Countries, Country, SearchCountriesParams } from "./types";
 
-import { AuthenticationError, NotFoundError, SetlistFMAPIError, ValidationError } from "@shared/error";
+import {
+  AuthenticationError,
+  NotFoundError,
+  SetlistFMAPIError,
+  ValidationError,
+} from "@shared/error";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { searchCountries } from "./searchCountries";
 
@@ -131,15 +136,7 @@ describe("countries types and validation", () => {
     });
 
     it("should reject non-object types", () => {
-      const invalidTypes = [
-        "US",
-        123,
-        null,
-        undefined,
-        [],
-        "string",
-        true,
-      ];
+      const invalidTypes = ["US", 123, null, undefined, [], "string", true];
 
       for (const invalid of invalidTypes) {
         expect(() => CountrySchema.parse(invalid)).toThrow();
@@ -174,9 +171,7 @@ describe("countries types and validation", () => {
 
     it("should validate countries response with pagination", () => {
       const paginatedCountries: Countries = {
-        country: [
-          { code: "US", name: "United States" },
-        ],
+        country: [{ code: "US", name: "United States" }],
         total: 195,
         page: 5,
         itemsPerPage: 50,
@@ -225,14 +220,7 @@ describe("countries types and validation", () => {
     });
 
     it("should reject non-object types", () => {
-      const invalidTypes = [
-        "string",
-        123,
-        null,
-        undefined,
-        [],
-        true,
-      ];
+      const invalidTypes = ["string", 123, null, undefined, [], true];
 
       for (const invalid of invalidTypes) {
         expect(() => CountriesSchema.parse(invalid)).toThrow();
@@ -260,14 +248,7 @@ describe("countries types and validation", () => {
     });
 
     it("should reject non-object types", () => {
-      const invalidTypes = [
-        "string",
-        123,
-        null,
-        undefined,
-        [],
-        true,
-      ];
+      const invalidTypes = ["string", 123, null, undefined, [], true];
 
       for (const invalid of invalidTypes) {
         expect(() => SearchCountriesParamsSchema.parse(invalid)).toThrow();
@@ -294,7 +275,7 @@ describe("searchCountries", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -395,8 +376,8 @@ describe("searchCountries", () => {
       const result = await searchCountries(mockHttpClient, {});
 
       expect(result).toEqual(localizedResponse);
-      expect(result.country.find(c => c.code === "DE")?.name).toBe("Deutschland");
-      expect(result.country.find(c => c.code === "ES")?.name).toBe("España");
+      expect(result.country.find((c) => c.code === "DE")?.name).toBe("Deutschland");
+      expect(result.country.find((c) => c.code === "ES")?.name).toBe("España");
     });
   });
 
@@ -410,37 +391,42 @@ describe("searchCountries", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchCountries(mockHttpClient, params as any))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(
+          searchCountries(
+            mockHttpClient,
+            params as unknown as Parameters<typeof searchCountries>[1],
+          ),
+        ).rejects.toThrow(ValidationError);
 
-        await expect(searchCountries(mockHttpClient, params as any))
-          .rejects
-          .toThrow("Invalid search parameters");
+        await expect(
+          searchCountries(
+            mockHttpClient,
+            params as unknown as Parameters<typeof searchCountries>[1],
+          ),
+        ).rejects.toThrow("Invalid search parameters");
       }
     });
 
     it("should throw ValidationError for non-object parameters", async () => {
-      const invalidTypes = [
-        "string",
-        123,
-        null,
-        [],
-        true,
-      ];
+      const invalidTypes = ["string", 123, null, [], true];
 
       for (const invalid of invalidTypes) {
-        await expect(searchCountries(mockHttpClient, invalid as any))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(
+          searchCountries(
+            mockHttpClient,
+            invalid as unknown as Parameters<typeof searchCountries>[1],
+          ),
+        ).rejects.toThrow(ValidationError);
       }
     });
 
     it("should validate parameters before making HTTP request", async () => {
       // Should not call httpClient.get for invalid parameters
-      await expect(searchCountries(mockHttpClient, { invalid: "param" } as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(
+        searchCountries(mockHttpClient, { invalid: "param" } as unknown as Parameters<
+          typeof searchCountries
+        >[1]),
+      ).rejects.toThrow(ValidationError);
 
       expect(mockHttpClient.get).not.toHaveBeenCalled();
     });
@@ -451,48 +437,36 @@ describe("searchCountries", () => {
       const notFoundError = new NotFoundError("countries", "search query");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(NotFoundError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("countries with identifier 'search query' not found");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(
+        "countries with identifier 'search query' not found",
+      );
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(AuthenticationError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Invalid API key");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow("Invalid API key");
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(SetlistFMAPIError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("API rate limit exceeded");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow("API rate limit exceeded");
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Network error");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -503,9 +477,7 @@ describe("searchCountries", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow("Internal server error");
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -515,9 +487,7 @@ describe("searchCountries", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow("Connection failed");
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -527,9 +497,9 @@ describe("searchCountries", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Failed to search countries");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(
+        "Failed to search countries",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -538,18 +508,18 @@ describe("searchCountries", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Failed to search countries");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(
+        "Failed to search countries",
+      );
     });
 
     it("should handle errors without any properties", async () => {
       const emptyError = {};
       vi.mocked(mockHttpClient.get).mockRejectedValue(emptyError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Failed to search countries");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(
+        "Failed to search countries",
+      );
     });
   });
 
@@ -565,9 +535,7 @@ describe("searchCountries", () => {
       for (const error of knownErrors) {
         vi.mocked(mockHttpClient.get).mockRejectedValue(error);
 
-        await expect(searchCountries(mockHttpClient, {}))
-          .rejects
-          .toThrow(error);
+        await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(error);
       }
     });
 
@@ -575,9 +543,9 @@ describe("searchCountries", () => {
       const unknownError = new TypeError("Cannot read property 'data' of undefined");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unknownError);
 
-      await expect(searchCountries(mockHttpClient, {}))
-        .rejects
-        .toThrow("Cannot read property 'data' of undefined");
+      await expect(searchCountries(mockHttpClient, {})).rejects.toThrow(
+        "Cannot read property 'data' of undefined",
+      );
     });
   });
 
@@ -640,7 +608,10 @@ describe("searchCountries", () => {
 
       expect(result.country).toHaveLength(3);
       expect(result.country[0]).toEqual({ code: "US", name: "United States of America" });
-      expect(result.country[1]).toEqual({ code: "GB", name: "United Kingdom of Great Britain and Northern Ireland" });
+      expect(result.country[1]).toEqual({
+        code: "GB",
+        name: "United Kingdom of Great Britain and Northern Ireland",
+      });
       expect(result.country[2]).toEqual({ code: "CI", name: "Côte d'Ivoire" });
       expect(result.total).toBe(195);
       expect(result.page).toBe(1);

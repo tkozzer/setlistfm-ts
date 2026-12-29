@@ -13,9 +13,14 @@ import type { Artist, MBID } from "@shared/types";
 import type { HttpClient } from "@utils/http";
 import type { Artists, GetArtistSetlistsParams, SearchArtistsParams, Setlists } from "./types";
 
-import { AuthenticationError, NotFoundError, SetlistFMAPIError, ValidationError } from "@shared/error";
+import {
+  AuthenticationError,
+  NotFoundError,
+  SetlistFMAPIError,
+  ValidationError,
+} from "@shared/error";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getArtist } from "./getArtist";
 import { getArtistSetlists } from "./getArtistSetlists";
@@ -55,7 +60,7 @@ describe("getArtist", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -87,19 +92,17 @@ describe("getArtist", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for missing MBID", async () => {
-      await expect(getArtist(mockHttpClient, "" as MBID))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getArtist(mockHttpClient, "" as MBID)).rejects.toThrow(ValidationError);
 
-      await expect(getArtist(mockHttpClient, "" as MBID))
-        .rejects
-        .toThrow("Invalid artist MBID: MBID is required");
+      await expect(getArtist(mockHttpClient, "" as MBID)).rejects.toThrow(
+        "Invalid artist MBID: MBID is required",
+      );
     });
 
     it("should throw ValidationError for null MBID", async () => {
-      await expect(getArtist(mockHttpClient, null as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getArtist(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid MBID format", async () => {
@@ -112,13 +115,13 @@ describe("getArtist", () => {
       ];
 
       for (const invalidMbid of invalidMbids) {
-        await expect(getArtist(mockHttpClient, invalidMbid as MBID))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getArtist(mockHttpClient, invalidMbid as MBID)).rejects.toThrow(
+          ValidationError,
+        );
 
-        await expect(getArtist(mockHttpClient, invalidMbid as MBID))
-          .rejects
-          .toThrow("Invalid artist MBID: MBID must be a valid UUID format");
+        await expect(getArtist(mockHttpClient, invalidMbid as MBID)).rejects.toThrow(
+          "Invalid artist MBID: MBID must be a valid UUID format",
+        );
       }
     });
   });
@@ -128,36 +131,28 @@ describe("getArtist", () => {
       const notFoundError = new NotFoundError("artist", validMbid);
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow(NotFoundError);
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow(AuthenticationError);
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow(SetlistFMAPIError);
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Network error");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -168,9 +163,7 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Internal server error");
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -180,9 +173,7 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Connection failed");
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -192,9 +183,9 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Failed to retrieve artist");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow(
+        "Failed to retrieve artist",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -203,9 +194,9 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Failed to retrieve artist");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow(
+        "Failed to retrieve artist",
+      );
     });
 
     it("should handle errors with name containing 'SetlistFM'", async () => {
@@ -215,9 +206,7 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(setlistFMError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Request timed out");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Request timed out");
     });
 
     it("should handle errors with name containing 'Error' but not SetlistFM", async () => {
@@ -227,9 +216,7 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(namedError);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Custom error message");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Custom error message");
     });
 
     it("should handle errors with falsy name property", async () => {
@@ -240,9 +227,7 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithFalsyName);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Bad request");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Bad request");
     });
 
     it("should handle errors with null name property", async () => {
@@ -253,9 +238,7 @@ describe("getArtist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithNullName);
 
-      await expect(getArtist(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Bad gateway");
+      await expect(getArtist(mockHttpClient, validMbid)).rejects.toThrow("Bad gateway");
     });
   });
 
@@ -316,7 +299,7 @@ describe("searchArtists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -441,13 +424,13 @@ describe("searchArtists", () => {
     it("should throw ValidationError when no search criteria provided", async () => {
       const emptyParams = {};
 
-      await expect(searchArtists(mockHttpClient, emptyParams as SearchArtistsParams))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(
+        searchArtists(mockHttpClient, emptyParams as SearchArtistsParams),
+      ).rejects.toThrow(ValidationError);
 
-      await expect(searchArtists(mockHttpClient, emptyParams as SearchArtistsParams))
-        .rejects
-        .toThrow("At least one of artistName, artistMbid, or artistTmid must be provided");
+      await expect(
+        searchArtists(mockHttpClient, emptyParams as SearchArtistsParams),
+      ).rejects.toThrow("At least one of artistName, artistMbid, or artistTmid must be provided");
     });
 
     it("should throw ValidationError for invalid artist name", async () => {
@@ -457,9 +440,9 @@ describe("searchArtists", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchArtists(mockHttpClient, params as SearchArtistsParams))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchArtists(mockHttpClient, params as SearchArtistsParams)).rejects.toThrow(
+          ValidationError,
+        );
       }
     });
 
@@ -472,14 +455,14 @@ describe("searchArtists", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchArtists(mockHttpClient, params as SearchArtistsParams))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchArtists(mockHttpClient, params as SearchArtistsParams)).rejects.toThrow(
+          ValidationError,
+        );
 
         if (params.artistMbid !== "") {
-          await expect(searchArtists(mockHttpClient, params as SearchArtistsParams))
-            .rejects
-            .toThrow("MBID must be a valid UUID format");
+          await expect(
+            searchArtists(mockHttpClient, params as SearchArtistsParams),
+          ).rejects.toThrow("MBID must be a valid UUID format");
         }
       }
     });
@@ -489,27 +472,25 @@ describe("searchArtists", () => {
         { artistTmid: 0 },
         { artistTmid: -1 },
         { artistTmid: 1.5 },
-        { artistTmid: "123" as any },
+        { artistTmid: "123" as unknown as number },
       ];
 
       for (const params of invalidParams) {
-        await expect(searchArtists(mockHttpClient, params as SearchArtistsParams))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchArtists(mockHttpClient, params as SearchArtistsParams)).rejects.toThrow(
+          ValidationError,
+        );
       }
     });
 
     it("should throw ValidationError for invalid sort parameter", async () => {
       const invalidParams = [
-        { artistName: "Beatles", sort: "invalid" as any },
-        { artistName: "Beatles", sort: "name" as any },
-        { artistName: "Beatles", sort: "" as any },
+        { artistName: "Beatles", sort: "invalid" as unknown as "relevance" | "sortName" },
+        { artistName: "Beatles", sort: "name" as unknown as "relevance" | "sortName" },
+        { artistName: "Beatles", sort: "" as unknown as "relevance" | "sortName" },
       ];
 
       for (const params of invalidParams) {
-        await expect(searchArtists(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchArtists(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
 
@@ -518,13 +499,11 @@ describe("searchArtists", () => {
         { artistName: "Beatles", p: 0 },
         { artistName: "Beatles", p: -1 },
         { artistName: "Beatles", p: 1.5 },
-        { artistName: "Beatles", p: "1" as any },
+        { artistName: "Beatles", p: "1" as unknown as number },
       ];
 
       for (const params of invalidParams) {
-        await expect(searchArtists(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchArtists(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
   });
@@ -536,36 +515,28 @@ describe("searchArtists", () => {
       const notFoundError = new NotFoundError("artist", "The Beatles");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(NotFoundError);
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(AuthenticationError);
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(SetlistFMAPIError);
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Network error");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -576,9 +547,9 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(
+        "Internal server error",
+      );
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -588,9 +559,7 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow("Connection failed");
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -600,9 +569,9 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Failed to search artists");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(
+        "Failed to search artists",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -611,9 +580,9 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Failed to search artists");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(
+        "Failed to search artists",
+      );
     });
 
     it("should handle errors with name containing 'SetlistFM'", async () => {
@@ -623,9 +592,7 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(setlistFMError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Request timed out");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow("Request timed out");
     });
 
     it("should handle errors with name containing 'Error' but not SetlistFM", async () => {
@@ -635,9 +602,9 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(namedError);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Custom error message");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow(
+        "Custom error message",
+      );
     });
 
     it("should handle errors with falsy name property", async () => {
@@ -648,9 +615,7 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithFalsyName);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Bad request");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow("Bad request");
     });
 
     it("should handle errors with null name property", async () => {
@@ -661,9 +626,7 @@ describe("searchArtists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithNullName);
 
-      await expect(searchArtists(mockHttpClient, validParams))
-        .rejects
-        .toThrow("Bad gateway");
+      await expect(searchArtists(mockHttpClient, validParams)).rejects.toThrow("Bad gateway");
     });
   });
 
@@ -763,6 +726,7 @@ describe("getArtistSetlists", () => {
         venue: {
           id: "venue123",
           name: "Abbey Road Studios",
+          url: "https://www.setlist.fm/venue/abbey-road-studios-london-england-venue123.html",
           city: {
             id: "london-uk",
             name: "London",
@@ -779,6 +743,7 @@ describe("getArtistSetlists", () => {
         sets: {
           set: [],
         },
+        url: "https://www.setlist.fm/setlist/the-beatles/2023/abbey-road-studios-london-england-setlist123.html",
       },
     ],
     total: 150,
@@ -789,7 +754,7 @@ describe("getArtistSetlists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -839,19 +804,17 @@ describe("getArtistSetlists", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for missing MBID", async () => {
-      await expect(getArtistSetlists(mockHttpClient, "" as MBID))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getArtistSetlists(mockHttpClient, "" as MBID)).rejects.toThrow(ValidationError);
 
-      await expect(getArtistSetlists(mockHttpClient, "" as MBID))
-        .rejects
-        .toThrow("Invalid artist MBID: MBID is required");
+      await expect(getArtistSetlists(mockHttpClient, "" as MBID)).rejects.toThrow(
+        "Invalid artist MBID: MBID is required",
+      );
     });
 
     it("should throw ValidationError for null MBID", async () => {
-      await expect(getArtistSetlists(mockHttpClient, null as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getArtistSetlists(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid MBID format", async () => {
@@ -863,28 +826,23 @@ describe("getArtistSetlists", () => {
       ];
 
       for (const invalidMbid of invalidMbids) {
-        await expect(getArtistSetlists(mockHttpClient, invalidMbid as MBID))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getArtistSetlists(mockHttpClient, invalidMbid as MBID)).rejects.toThrow(
+          ValidationError,
+        );
 
-        await expect(getArtistSetlists(mockHttpClient, invalidMbid as MBID))
-          .rejects
-          .toThrow("Invalid artist MBID: MBID must be a valid UUID format");
+        await expect(getArtistSetlists(mockHttpClient, invalidMbid as MBID)).rejects.toThrow(
+          "Invalid artist MBID: MBID must be a valid UUID format",
+        );
       }
     });
 
     it("should throw ValidationError for invalid pagination parameters", async () => {
-      const invalidParams = [
-        { p: 0 },
-        { p: -1 },
-        { p: 1.5 },
-        { p: "1" as any },
-      ];
+      const invalidParams = [{ p: 0 }, { p: -1 }, { p: 1.5 }, { p: "1" as unknown as number }];
 
       for (const params of invalidParams) {
-        await expect(getArtistSetlists(mockHttpClient, validMbid, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getArtistSetlists(mockHttpClient, validMbid, params)).rejects.toThrow(
+          ValidationError,
+        );
       }
     });
   });
@@ -894,36 +852,30 @@ describe("getArtistSetlists", () => {
       const notFoundError = new NotFoundError("artist", validMbid);
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(NotFoundError);
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        AuthenticationError,
+      );
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(SetlistFMAPIError);
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Network error");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -934,9 +886,9 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        "Internal server error",
+      );
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -946,9 +898,9 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        "Connection failed",
+      );
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -958,9 +910,9 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Failed to retrieve artist setlists");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        "Failed to retrieve artist setlists",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -969,9 +921,9 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Failed to retrieve artist setlists");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        "Failed to retrieve artist setlists",
+      );
     });
 
     it("should handle errors with name containing 'SetlistFM'", async () => {
@@ -981,9 +933,9 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(setlistFMError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Request timed out");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        "Request timed out",
+      );
     });
 
     it("should handle errors with name containing 'Error' but not SetlistFM", async () => {
@@ -993,9 +945,9 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(namedError);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Custom error message");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow(
+        "Custom error message",
+      );
     });
 
     it("should handle errors with falsy name property", async () => {
@@ -1006,9 +958,7 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithFalsyName);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Bad request");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow("Bad request");
     });
 
     it("should handle errors with null name property", async () => {
@@ -1019,9 +969,7 @@ describe("getArtistSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithNullName);
 
-      await expect(getArtistSetlists(mockHttpClient, validMbid))
-        .rejects
-        .toThrow("Bad gateway");
+      await expect(getArtistSetlists(mockHttpClient, validMbid)).rejects.toThrow("Bad gateway");
     });
   });
 
@@ -1099,7 +1047,7 @@ describe("getArtistSetlists", () => {
                 },
                 {
                   name: "Encore",
-                  encore: true,
+                  encore: 1,
                   song: [
                     {
                       name: "Hey Jude",

@@ -1,9 +1,13 @@
 /**
  * @file metadata.ts
- * @description Metadata utilities for setlist.fm API responses.
+ * @description Metadata utilities for setlist.fm API responses and library information.
  * @author tkozzer
  * @module metadata
  */
+
+declare const __SETLISTFM_TS_VERSION__: string | undefined;
+
+const FALLBACK_VERSION = "0.8.0";
 
 /**
  * API response metadata.
@@ -35,7 +39,7 @@ export type LibraryInfo = {
  * Creates response metadata from HTTP headers and other sources.
  *
  * @param {Record<string, string>} headers - HTTP response headers.
- * @param {string} apiVersion - API version used for the request.
+ * @param {string} [apiVersion] - API version used for the request.
  * @returns {ResponseMetadata} Response metadata object.
  */
 export function createResponseMetadata(
@@ -47,9 +51,9 @@ export function createResponseMetadata(
     apiVersion,
   };
 
-  // Extract request ID if available
-  if (headers["x-request-id"]) {
-    metadata.requestId = headers["x-request-id"];
+  const requestId = headers["x-request-id"] ?? headers["X-Request-Id"];
+  if (requestId) {
+    metadata.requestId = requestId;
   }
 
   return metadata;
@@ -61,11 +65,13 @@ export function createResponseMetadata(
  * @returns {LibraryInfo} Library version and build information.
  */
 export function getLibraryInfo(): LibraryInfo {
-  // These would typically be injected at build time
+  const version =
+    typeof __SETLISTFM_TS_VERSION__ === "string" ? __SETLISTFM_TS_VERSION__ : FALLBACK_VERSION;
+
   return {
     name: "setlistfm-ts",
-    version: "0.1.0", // This would normally be injected at build time
-    buildTime: undefined, // This would normally be injected at build time
-    commit: undefined, // This would normally be injected at build time
+    version,
+    buildTime: undefined,
+    commit: undefined,
   };
 }

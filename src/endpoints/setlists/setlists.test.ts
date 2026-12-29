@@ -9,9 +9,14 @@ import type { HttpClient } from "@utils/http";
 
 import type { Setlist, Setlists } from "./types";
 
-import { AuthenticationError, NotFoundError, SetlistFMAPIError, ValidationError } from "@shared/error";
+import {
+  AuthenticationError,
+  NotFoundError,
+  SetlistFMAPIError,
+  ValidationError,
+} from "@shared/error";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { getSetlist } from "./getSetlist";
 import { searchSetlists } from "./searchSetlists";
 import {
@@ -285,7 +290,7 @@ describe("getSetlist", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -431,19 +436,17 @@ describe("getSetlist", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for missing setlist ID", async () => {
-      await expect(getSetlist(mockHttpClient, ""))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getSetlist(mockHttpClient, "")).rejects.toThrow(ValidationError);
 
-      await expect(getSetlist(mockHttpClient, ""))
-        .rejects
-        .toThrow("Invalid setlist ID parameter: Setlist ID is required");
+      await expect(getSetlist(mockHttpClient, "")).rejects.toThrow(
+        "Invalid setlist ID parameter: Setlist ID is required",
+      );
     });
 
     it("should throw ValidationError for null setlist ID", async () => {
-      await expect(getSetlist(mockHttpClient, null as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getSetlist(mockHttpClient, null as unknown as string)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid setlist ID format", async () => {
@@ -458,13 +461,11 @@ describe("getSetlist", () => {
       ];
 
       for (const invalidId of invalidSetlistIds) {
-        await expect(getSetlist(mockHttpClient, invalidId))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getSetlist(mockHttpClient, invalidId)).rejects.toThrow(ValidationError);
 
-        await expect(getSetlist(mockHttpClient, invalidId))
-          .rejects
-          .toThrow("Invalid setlist ID parameter: Setlist ID must be a 7-8 character hexadecimal string");
+        await expect(getSetlist(mockHttpClient, invalidId)).rejects.toThrow(
+          "Invalid setlist ID parameter: Setlist ID must be a 7-8 character hexadecimal string",
+        );
       }
     });
 
@@ -476,13 +477,11 @@ describe("getSetlist", () => {
 
       vi.mocked(mockHttpClient.get).mockResolvedValue(invalidResponse);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(ValidationError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Invalid setlist response");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(
+        "Invalid setlist response",
+      );
     });
   });
 
@@ -491,36 +490,28 @@ describe("getSetlist", () => {
       const notFoundError = new NotFoundError("setlist", validSetlistId);
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(NotFoundError);
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(AuthenticationError);
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(SetlistFMAPIError);
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Network error");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -531,9 +522,9 @@ describe("getSetlist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(
+        "Internal server error",
+      );
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -543,9 +534,7 @@ describe("getSetlist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow("Connection failed");
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -555,9 +544,9 @@ describe("getSetlist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Failed to retrieve setlist");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(
+        "Failed to retrieve setlist",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -566,9 +555,9 @@ describe("getSetlist", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Failed to retrieve setlist");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow(
+        "Failed to retrieve setlist",
+      );
     });
 
     it("should re-throw known SetlistFM errors by name", async () => {
@@ -576,9 +565,7 @@ describe("getSetlist", () => {
       customError.name = "SetlistFMCustomError";
       vi.mocked(mockHttpClient.get).mockRejectedValue(customError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Custom error");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow("Custom error");
     });
 
     it("should re-throw errors with 'Error' in the name", async () => {
@@ -586,9 +573,7 @@ describe("getSetlist", () => {
       customError.name = "CustomError";
       vi.mocked(mockHttpClient.get).mockRejectedValue(customError);
 
-      await expect(getSetlist(mockHttpClient, validSetlistId))
-        .rejects
-        .toThrow("Custom error");
+      await expect(getSetlist(mockHttpClient, validSetlistId)).rejects.toThrow("Custom error");
     });
   });
 });
@@ -650,7 +635,7 @@ describe("searchSetlists", () => {
   beforeEach(() => {
     mockHttpClient = {
       get: vi.fn(),
-    } as any;
+    } as unknown as HttpClient;
   });
 
   describe("successful requests", () => {
@@ -660,7 +645,9 @@ describe("searchSetlists", () => {
       const result = await searchSetlists(mockHttpClient, { artistName: "The Beatles" });
 
       expect(result).toEqual(mockSetlistsResponse);
-      expect(mockHttpClient.get).toHaveBeenCalledWith("/search/setlists", { artistName: "The Beatles" });
+      expect(mockHttpClient.get).toHaveBeenCalledWith("/search/setlists", {
+        artistName: "The Beatles",
+      });
     });
 
     it("should search setlists by artist MBID", async () => {
@@ -800,13 +787,11 @@ describe("searchSetlists", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for empty search parameters", async () => {
-      await expect(searchSetlists(mockHttpClient, {}))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, {})).rejects.toThrow(ValidationError);
 
-      await expect(searchSetlists(mockHttpClient, {}))
-        .rejects
-        .toThrow("Invalid search parameters: At least one search parameter must be provided");
+      await expect(searchSetlists(mockHttpClient, {})).rejects.toThrow(
+        "Invalid search parameters: At least one search parameter must be provided",
+      );
     });
 
     it("should throw ValidationError for invalid date format", async () => {
@@ -815,13 +800,11 @@ describe("searchSetlists", () => {
         date: "1964-08-23", // wrong format, should be dd-MM-yyyy
       };
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(ValidationError);
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow("Invalid search parameters: Date must be in dd-MM-yyyy format");
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(
+        "Invalid search parameters: Date must be in dd-MM-yyyy format",
+      );
     });
 
     it("should throw ValidationError for invalid year", async () => {
@@ -830,13 +813,11 @@ describe("searchSetlists", () => {
         year: 1800, // too early
       };
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(ValidationError);
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow("Invalid search parameters: Number must be greater than or equal to 1900");
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(
+        "Invalid search parameters: Number must be greater than or equal to 1900",
+      );
     });
 
     it("should throw ValidationError for future year", async () => {
@@ -847,9 +828,7 @@ describe("searchSetlists", () => {
         year: futureYear,
       };
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for invalid page number", async () => {
@@ -858,13 +837,11 @@ describe("searchSetlists", () => {
         p: 0, // page must be at least 1
       };
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(ValidationError);
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow("Invalid search parameters: Page number must be greater than 0");
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(
+        "Invalid search parameters: Page number must be greater than 0",
+      );
     });
 
     it("should throw ValidationError for invalid lastUpdated format", async () => {
@@ -873,13 +850,11 @@ describe("searchSetlists", () => {
         lastUpdated: "2013-10-20", // wrong format, should be yyyyMMddHHmmss
       };
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(ValidationError);
 
-      await expect(searchSetlists(mockHttpClient, invalidParams))
-        .rejects
-        .toThrow("Invalid search parameters: Last updated must be in yyyyMMddHHmmss format");
+      await expect(searchSetlists(mockHttpClient, invalidParams)).rejects.toThrow(
+        "Invalid search parameters: Last updated must be in yyyyMMddHHmmss format",
+      );
     });
 
     it("should throw ValidationError for invalid response structure", async () => {
@@ -890,13 +865,13 @@ describe("searchSetlists", () => {
 
       vi.mocked(mockHttpClient.get).mockResolvedValue(invalidResponse);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        ValidationError,
+      );
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Invalid setlists search response");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Invalid setlists search response",
+      );
     });
 
     it("should throw ValidationError for negative total", async () => {
@@ -909,9 +884,9 @@ describe("searchSetlists", () => {
 
       vi.mocked(mockHttpClient.get).mockResolvedValue(invalidResponse);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid page in response", async () => {
@@ -924,9 +899,9 @@ describe("searchSetlists", () => {
 
       vi.mocked(mockHttpClient.get).mockResolvedValue(invalidResponse);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid itemsPerPage in response", async () => {
@@ -939,9 +914,9 @@ describe("searchSetlists", () => {
 
       vi.mocked(mockHttpClient.get).mockResolvedValue(invalidResponse);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        ValidationError,
+      );
     });
   });
 
@@ -950,36 +925,36 @@ describe("searchSetlists", () => {
       const notFoundError = new NotFoundError("setlists", "search criteria");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "Nonexistent Artist" }))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(
+        searchSetlists(mockHttpClient, { artistName: "Nonexistent Artist" }),
+      ).rejects.toThrow(NotFoundError);
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        AuthenticationError,
+      );
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        SetlistFMAPIError,
+      );
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Network error");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Network error",
+      );
     });
 
     it("should handle errors with status codes", async () => {
@@ -990,9 +965,9 @@ describe("searchSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Internal server error",
+      );
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -1002,9 +977,9 @@ describe("searchSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Connection failed",
+      );
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -1014,9 +989,9 @@ describe("searchSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Failed to search setlists");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Failed to search setlists",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -1025,9 +1000,9 @@ describe("searchSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Failed to search setlists");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Failed to search setlists",
+      );
     });
 
     it("should re-throw known SetlistFM errors by name", async () => {
@@ -1035,9 +1010,9 @@ describe("searchSetlists", () => {
       customError.name = "SetlistFMCustomError";
       vi.mocked(mockHttpClient.get).mockRejectedValue(customError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Custom error");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Custom error",
+      );
     });
 
     it("should re-throw errors with 'Error' in the name", async () => {
@@ -1045,9 +1020,9 @@ describe("searchSetlists", () => {
       customError.name = "CustomError";
       vi.mocked(mockHttpClient.get).mockRejectedValue(customError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Custom error");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Custom error",
+      );
     });
 
     it("should handle timeout errors", async () => {
@@ -1055,9 +1030,9 @@ describe("searchSetlists", () => {
       timeoutError.name = "TimeoutError";
       vi.mocked(mockHttpClient.get).mockRejectedValue(timeoutError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Request timeout");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Request timeout",
+      );
     });
 
     it("should handle network connection errors", async () => {
@@ -1065,9 +1040,9 @@ describe("searchSetlists", () => {
       connectionError.name = "ConnectionError";
       vi.mocked(mockHttpClient.get).mockRejectedValue(connectionError);
 
-      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" }))
-        .rejects
-        .toThrow("Connection refused");
+      await expect(searchSetlists(mockHttpClient, { artistName: "The Beatles" })).rejects.toThrow(
+        "Connection refused",
+      );
     });
   });
 });

@@ -5,41 +5,22 @@
  * @module venues
  */
 
-import type { City } from "@endpoints/cities/types";
+import type { PaginationMetadata, PaginationParams, Venue } from "@shared/types";
 
-/**
- * Represents a venue where concerts take place. Venues usually consist of a venue name
- * and a city, but some venues may not have a city attached yet.
- */
-export type Venue = {
-  /** The city in which the venue is located (may be omitted if not available) */
-  city?: City;
-  /** The attribution URL to the venue on setlist.fm */
-  url: string;
-  /** Unique identifier for the venue */
-  id: string;
-  /** The name of the venue, usually without city and country (e.g., "Madison Square Garden") */
-  name: string;
-};
+export type { Venue };
 
 /**
  * Represents a paginated result consisting of a list of venues.
  */
-export type Venues = {
+export type Venues = PaginationMetadata & {
   /** Result list of venues */
   venue: Venue[];
-  /** The total amount of items matching the query */
-  total: number;
-  /** The current page (starts at 1) */
-  page: number;
-  /** The amount of items you get per page */
-  itemsPerPage: number;
 };
 
 /**
- * Query parameters for searching venues.
+ * Query parameters for searching venues via `GET /1.0/search/venues`.
  */
-export type SearchVenuesParams = {
+export type SearchVenuesParams = PaginationParams & {
   /** The city's geoId */
   cityId?: string;
   /** Name of the city where the venue is located */
@@ -48,8 +29,6 @@ export type SearchVenuesParams = {
   country?: string;
   /** Name of the venue */
   name?: string;
-  /** The number of the result page you'd like to have (default: 1) */
-  p?: number;
   /** The city's state */
   state?: string;
   /** The city's state code */
@@ -57,9 +36,6 @@ export type SearchVenuesParams = {
 };
 
 /**
- * Query parameters for getting setlists by venue.
+ * Query parameters for getting setlists by venue via `GET /1.0/venue/{venueId}/setlists`.
  */
-export type GetVenueSetlistsParams = {
-  /** The number of the result page you'd like to have (default: 1) */
-  p?: number;
-};
+export type GetVenueSetlistsParams = PaginationParams;

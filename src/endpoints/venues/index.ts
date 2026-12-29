@@ -11,12 +11,7 @@ export { getVenueSetlists } from "./getVenueSetlists";
 export { searchVenues } from "./searchVenues";
 
 // Export types
-export type {
-  GetVenueSetlistsParams,
-  SearchVenuesParams,
-  Venue,
-  Venues,
-} from "./types";
+export type { GetVenueSetlistsParams, SearchVenuesParams, Venue, Venues } from "./types";
 
 // Export validation schemas
 export {
