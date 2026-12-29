@@ -49,7 +49,10 @@ export type ReleaseVersionInput = {
   pkgVersion?: string;
   fallbackVersion?: string | null;
   baseVersion?: string | null;
+  hasChangelogEntry?: boolean;
+  tagExists?: boolean;
   npmExists?: boolean;
+  allowPrerelease?: boolean;
 };
 
 export type ReleaseVersionResult = {
@@ -63,6 +66,8 @@ export function evaluateCiBranchPolicy(input: CiBranchPolicyInput): CiBranchPoli
 export function evaluateReleaseProvenance(input: ReleaseProvenanceInput): ReleaseProvenanceResult;
 export function evaluateReleaseVersion(input: ReleaseVersionInput): ReleaseVersionResult;
 export function readGitPackageVersion(gitRef?: string, repoRoot?: string): string | null;
+export function checkGitTagExists(version: string, repoRoot?: string): boolean;
+export function hasDatedChangelogEntry(version: string, repoRoot?: string): boolean;
 export function readFallbackVersion(repoRoot?: string): string | null;
 export function checkNpmVersionExists(
   pkgName: string,

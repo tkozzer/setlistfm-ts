@@ -18,24 +18,47 @@ This project uses the simple **`dev -> preview -> main`** branch lifecycle and *
 
 ---
 
-## 2. Current Version Baseline (To Reconcile Before First Release)
+## 2. Deterministic SemVer Decision Rules & `0.8.0` Baseline
 
-Before opening the first `preview -> main` release PR, choose and reconcile the 3-way version drift:
+`package.json` `"version"` is the **single authoritative version source** (`vp pack` injects it at build time as `__SETLISTFM_TS_VERSION__`).
 
-| Source | Current Version |
+### SemVer Decision Matrix
+
+| Series | Bump | When to Use |
+| --- | --- | --- |
+| **Pre-1.0 (`0.y.z`, current)** | **Patch (`0.y.(z+1)`)** | Backwards-compatible bug fixes, type/doc fixes, internal refactors, or security/tooling updates with no breaking API or runtime changes. |
+| **Pre-1.0 (`0.y.z`, current)** | **Minor (`0.(y+1).0`)** | **Breaking changes** (`feat!:`, `fix!:`, `BREAKING CHANGE:`, runtime baseline raises, public export/type changes) or notable new features/endpoints. |
+| **Stable (`1.0.0+`)** | **Major (`(x+1).0.0`)** | Breaking API, behavior, or runtime baseline changes (including initial `1.0.0` graduation after live smoke verification and maintainer approval). |
+| **Stable (`1.0.0+`)** | **Minor (`x.(y+1).0`)** | Backwards-compatible new features or endpoints. |
+| **Stable (`1.0.0+`)** | **Patch (`x.y.(z+1)`)** | Backwards-compatible bug fixes and security patches. |
+| **Prerelease** | **`X.Y.Z-(alpha\|beta\|rc).N`** | Explicit opt-in validation builds only; published under a matching npm dist-tag (`--tag next` / `rc`) and blocked by `releaseGuard.mjs` from publishing to `latest` via `main`. |
+
+### Automated Consistency Checks (Fail-Closed in `releaseGuard.mjs`)
+
+Every `preview -> main` PR and `main` release checks all six invariants automatically:
+
+1. **Strict SemVer format:** `package.json` `"version"` matches `X.Y.Z` (no leading `v`, no leading zeros, no accidental prerelease on `latest`).
+2. **Strictly monotonic bump:** `package.json` `"version"` is strictly greater than `main`'s current version (rejects equal or downgraded versions).
+3. **Runtime fallback parity:** `FALLBACK_VERSION` in [`src/shared/metadata.ts`](../src/shared/metadata.ts) equals `package.json` `"version"`.
+4. **Dated changelog entry:** [`CHANGELOG.md`](../CHANGELOG.md) contains `## [<version>] - YYYY-MM-DD` with at least one release note bullet.
+5. **No Git tag collision:** `v<version>` does not already exist as a Git tag.
+6. **No duplicate npm publish:** `GET https://registry.npmjs.org/setlistfm-ts/<version>` returns HTTP `404`.
+
+### Current `0.8.0` Release Candidate Baseline
+
+| Source | Version |
 | --- | --- |
-| Published on npm (`npm view setlistfm-ts version`) | `0.5.0` |
+| Live on npm (`npm view setlistfm-ts version`) | `0.5.0` |
 | Latest Git tag on `origin` | `v0.7.1` (`v0.7.2`–`v0.7.6` untagged) |
-| `package.json` & `FALLBACK_VERSION` | `0.7.6` |
+| Current `origin/main` `package.json` | `0.7.6` |
+| Prepared release candidate (`package.json`, `FALLBACK_VERSION`, `CHANGELOG.md`) | **`0.8.0`** |
 
-Because the revived SDK introduces breaking changes since `0.5.0` (zero runtime dependencies, `"type": "module"`, Node `>=20.0.0`, unified `Set.encore`/`City`/`Venue`/`User` types), choose either **`0.8.0`** (pre-1.0 minor breaking release) or **`1.0.0`** (stable API v1.0 release), and update all four places together on `preview`:
+When bumping for future releases, update all four files together before opening `preview -> main`:
 
 1. [`package.json`](../package.json) (`"version"`)
 2. [`src/shared/metadata.ts`](../src/shared/metadata.ts) (`FALLBACK_VERSION`)
 3. [`src/shared/__test__/metadata.test.ts`](../src/shared/__test__/metadata.test.ts) & [`tests/buildVerification.test.ts`](../tests/buildVerification.test.ts) (expected version assertions)
-4. [`CHANGELOG.md`](../CHANGELOG.md) (promote `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD`)
-
-`releaseGuard.mjs` enforces that `package.json` `version` is valid SemVer, equals `FALLBACK_VERSION`, is strictly greater than `main`'s current `package.json` version (`0.7.6`), and is not already published on npm.
+4. [`CHANGELOG.md`](../CHANGELOG.md) (dated `## [X.Y.Z] - YYYY-MM-DD` section)
 
 ---
 

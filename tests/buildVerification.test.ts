@@ -120,7 +120,7 @@ console.log(JSON.stringify({ esm: true, version: getLibraryInfo().version }));
 
         const esmRun = await execFileAsync(process.execPath, [esmScript], { cwd: workDir });
         expect(esmRun.stderr).toBe("");
-        expect(JSON.parse(esmRun.stdout.trim())).toEqual({ esm: true, version: "0.7.6" });
+        expect(JSON.parse(esmRun.stdout.trim())).toEqual({ esm: true, version: "0.8.0" });
 
         // 4. Test real Node.js CommonJS require()
         const cjsScript = join(workDir, "consume.cjs");
@@ -139,7 +139,7 @@ console.log(JSON.stringify({ cjs: true, version: sdk.getLibraryInfo().version })
 
         const cjsRun = await execFileAsync(process.execPath, [cjsScript], { cwd: workDir });
         expect(cjsRun.stderr).toBe("");
-        expect(JSON.parse(cjsRun.stdout.trim())).toEqual({ cjs: true, version: "0.7.6" });
+        expect(JSON.parse(cjsRun.stdout.trim())).toEqual({ cjs: true, version: "0.8.0" });
 
         // 5. Test strict external TypeScript compilation WITHOUT --skipLibCheck (ESM NodeNext)
         await writeFile(

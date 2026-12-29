@@ -1,8 +1,8 @@
 /**
  * @file releaseGuard.mjs
- * @description Zero-dependency release and branch lifecycle policy verifier for
- * `dev -> preview -> main`. Executed in GitHub Actions (`ci.yml`, `release.yml`)
- * and unit-tested locally with deterministic mocks.
+ * @description Zero-dependency release, SemVer, and branch lifecycle policy
+ * verifier for `dev -> preview -> main`. Executed in GitHub Actions (`ci.yml`,
+ * `release.yml`) and unit-tested locally with deterministic mocks.
  */
 
 import { execFileSync } from "node:child_process";
@@ -10,25 +10,35 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-((?:alpha|beta|rc)\.\d+))?$/;
 
 /**
- * Parses a SemVer string into comparable components, or returns `null` if invalid.
+ * Parses a strict SemVer string (`X.Y.Z` or `X.Y.Z-(alpha|beta|rc).N`) into
+ * comparable components, or returns `null` if invalid.
  */
 export function parseSemver(version) {
   if (typeof version !== "string") return null;
-  const match = SEMVER_RE.exec(version.trim());
+  const trimmed = version.trim();
+  const match = SEMVER_RE.exec(trimmed);
   if (!match) return null;
+  const major = Number.parseInt(match[1], 10);
+  const minor = Number.parseInt(match[2], 10);
+  const patch = Number.parseInt(match[3], 10);
+  // Reject non-canonical leading zeros (e.g. "01.0.0")
+  if (String(major) !== match[1] || String(minor) !== match[2] || String(patch) !== match[3]) {
+    return null;
+  }
   return {
-    major: Number.parseInt(match[1], 10),
-    minor: Number.parseInt(match[2], 10),
-    patch: Number.parseInt(match[3], 10),
+    major,
+    minor,
+    patch,
     prerelease: match[4] ?? null,
   };
 }
 
 /**
- * Compares two valid SemVer strings. Returns >0 if a > b, <0 if a < b, 0 if equal.
+ * Compares two valid SemVer strings (including numeric prerelease precedence,
+ * e.g. `1.0.0-rc.10 > 1.0.0-rc.2` and `1.0.0 > 1.0.0-rc.1`).
  */
 export function compareSemver(a, b) {
   const pa = parseSemver(a);
@@ -42,15 +52,15 @@ export function compareSemver(a, b) {
   if (pa.prerelease === pb.prerelease) return 0;
   if (pa.prerelease === null) return 1;
   if (pb.prerelease === null) return -1;
-  return pa.prerelease.localeCompare(pb.prerelease);
+
+  const [aTag, aNum] = pa.prerelease.split(".");
+  const [bTag, bNum] = pb.prerelease.split(".");
+  if (aTag !== bTag) return aTag.localeCompare(bTag);
+  return Number.parseInt(aNum, 10) - Number.parseInt(bNum, 10);
 }
 
 /**
  * Evaluates CI workflow routing and branch policy for `dev -> preview -> main`.
- * - PRs targeting `preview`: allowed (`tier: "preview"`, fast offline gate).
- * - PRs targeting `main`: ONLY allowed from same-repo `preview` (`tier: "release-pr"`).
- *   Direct `dev -> main`, feature-to-`main`, and fork-to-`main` PRs fail closed.
- * - `workflow_dispatch`: allowed (`tier: "preview"`).
  */
 export function evaluateCiBranchPolicy({
   eventName,
@@ -110,9 +120,6 @@ export function evaluateCiBranchPolicy({
 
 /**
  * Evaluates merged-PR provenance for `release.yml`.
- * Fails closed on direct pushes to `main`, unmerged PRs, `dev -> main`, fork PRs,
- * or checked-out HEAD mismatches. Manual `workflow_dispatch` with `dryRun: true`
- * runs verification + dry-run pack safely without publishing.
  */
 export function evaluateReleaseProvenance({
   eventName,
@@ -187,22 +194,36 @@ export function evaluateReleaseProvenance({
 }
 
 /**
- * Verifies package version hygiene:
- * - Valid SemVer in `package.json`
+ * Verifies deterministic SemVer & cross-artifact consistency:
+ * - Authoritative `package.json` `"version"` is strict SemVer
+ * - Prereleases are blocked from publishing to `main`/`latest` unless explicitly allowed
  * - Exact match with `FALLBACK_VERSION` in `src/shared/metadata.ts`
- * - Strictly greater than previous `main` version (when `baseVersion` is supplied)
+ * - Matching dated non-empty entry in `CHANGELOG.md`
+ * - Strictly greater than previous `main` version (no equal/downgrade)
+ * - No existing `v<version>` Git tag collision
  * - Not already published on npm (`npmExists === false`)
  */
 export function evaluateReleaseVersion({
   pkgVersion,
   fallbackVersion,
   baseVersion,
+  hasChangelogEntry,
+  tagExists = false,
   npmExists,
+  allowPrerelease = false,
 }) {
-  if (!parseSemver(pkgVersion)) {
+  const parsed = parseSemver(pkgVersion);
+  if (!parsed) {
     return {
       allowed: false,
-      reason: `package.json version "${pkgVersion ?? ""}" is not valid SemVer.`,
+      reason: `package.json version "${pkgVersion ?? ""}" is not valid SemVer (expected X.Y.Z or X.Y.Z-(alpha|beta|rc).N).`,
+    };
+  }
+
+  if (parsed.prerelease !== null && !allowPrerelease) {
+    return {
+      allowed: false,
+      reason: `Prerelease version "${pkgVersion}" cannot publish to the default "latest" dist-tag via main. Use a stable X.Y.Z version or explicit prerelease dist-tag workflow.`,
     };
   }
 
@@ -210,6 +231,13 @@ export function evaluateReleaseVersion({
     return {
       allowed: false,
       reason: `Version drift: package.json is "${pkgVersion}" but src/shared/metadata.ts FALLBACK_VERSION is "${fallbackVersion ?? "missing"}".`,
+    };
+  }
+
+  if (hasChangelogEntry === false) {
+    return {
+      allowed: false,
+      reason: `CHANGELOG.md is missing a dated release section "## [${pkgVersion}] - YYYY-MM-DD" with notes.`,
     };
   }
 
@@ -223,9 +251,16 @@ export function evaluateReleaseVersion({
     if (compareSemver(pkgVersion, baseVersion) <= 0) {
       return {
         allowed: false,
-        reason: `Release version "${pkgVersion}" must be strictly greater than current main version "${baseVersion}". Bump package.json, FALLBACK_VERSION, tests, and CHANGELOG.md before releasing.`,
+        reason: `Release version "${pkgVersion}" must be strictly greater than current main version "${baseVersion}" (no equal or downgrade versions).`,
       };
     }
+  }
+
+  if (tagExists) {
+    return {
+      allowed: false,
+      reason: `Git tag "v${pkgVersion}" already exists. Choose a new SemVer version.`,
+    };
   }
 
   if (npmExists !== false) {
@@ -240,7 +275,7 @@ export function evaluateReleaseVersion({
 
   return {
     allowed: true,
-    reason: `Version "${pkgVersion}" is valid, synchronized, bumped, and unpublished on npm`,
+    reason: `Version "${pkgVersion}" is valid, synchronized (package/fallback/changelog), bumped, untagged, and unpublished on npm`,
   };
 }
 
@@ -259,6 +294,44 @@ export function readGitPackageVersion(gitRef, repoRoot = ".") {
     return typeof parsed.version === "string" ? parsed.version : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Returns `true` if `v<version>` already exists as a Git tag.
+ */
+export function checkGitTagExists(version, repoRoot = ".") {
+  if (!version) return false;
+  try {
+    const out = execFileSync("git", ["tag", "-l", `v${version}`], {
+      cwd: repoRoot,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return out.trim() === `v${version}`;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns `true` if `CHANGELOG.md` contains a dated heading `## [<version>] - YYYY-MM-DD`
+ * followed by at least one non-empty bullet or note before the next `## [` heading.
+ */
+export function hasDatedChangelogEntry(version, repoRoot = ".") {
+  if (!version) return false;
+  try {
+    const text = readFileSync(resolve(repoRoot, "CHANGELOG.md"), "utf-8");
+    const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const headingRe = new RegExp(`^## \\[${escaped}\\] - \\d{4}-\\d{2}-\\d{2}\\s*$`, "m");
+    const match = headingRe.exec(text);
+    if (!match) return false;
+    const after = text.slice(match.index + match[0].length);
+    const nextHeadingIdx = after.search(/^## \[/m);
+    const sectionBody = nextHeadingIdx === -1 ? after : after.slice(0, nextHeadingIdx);
+    return /^\s*-\s+\S+/m.test(sectionBody);
+  } catch {
+    return false;
   }
 }
 
@@ -311,6 +384,8 @@ async function runCli() {
   const command = process.argv[2];
   const pkg = JSON.parse(readFileSync(resolve("package.json"), "utf-8"));
   const fallbackVersion = readFallbackVersion(".");
+  const hasChangelogEntry = hasDatedChangelogEntry(pkg.version, ".");
+  const tagExists = checkGitTagExists(pkg.version, ".");
 
   if (command === "ci-release-pr") {
     const branchResult = evaluateCiBranchPolicy({
@@ -334,6 +409,8 @@ async function runCli() {
       pkgVersion: pkg.version,
       fallbackVersion,
       baseVersion,
+      hasChangelogEntry,
+      tagExists,
       npmExists,
     });
     if (!versionResult.allowed) {
@@ -382,6 +459,8 @@ async function runCli() {
       pkgVersion: pkg.version,
       fallbackVersion,
       baseVersion,
+      hasChangelogEntry,
+      tagExists: dryRun ? false : tagExists,
       npmExists: dryRun && npmExists ? false : npmExists,
     });
     if (!dryRun && !versionResult.allowed) {
@@ -392,13 +471,13 @@ async function runCli() {
     console.log(`PASS: ${provenance.reason}`);
     console.log(
       dryRun
-        ? `DRY-RUN INFO: package.json=${pkg.version}, FALLBACK_VERSION=${fallbackVersion}, alreadyOnNpm=${npmExists}`
+        ? `DRY-RUN INFO: package.json=${pkg.version}, FALLBACK_VERSION=${fallbackVersion}, changelogEntry=${hasChangelogEntry}, tagExists=${tagExists}, alreadyOnNpm=${npmExists}`
         : `PASS: ${versionResult.reason}`,
     );
     return;
   }
 
-  console.error('Usage: node .github/scripts/releaseGuard.mjs <ci-release-pr|release-verify>');
+  console.error("Usage: node .github/scripts/releaseGuard.mjs <ci-release-pr|release-verify>");
   process.exit(1);
 }
 

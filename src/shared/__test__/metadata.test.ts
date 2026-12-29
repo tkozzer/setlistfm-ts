@@ -46,7 +46,7 @@ describe("Metadata Utilities", () => {
 
       expect(result).toEqual({
         name: "setlistfm-ts",
-        version: "0.7.6",
+        version: "0.8.0",
         buildTime: undefined,
         commit: undefined,
       });
@@ -66,7 +66,7 @@ describe("Metadata Utilities", () => {
       };
       const libraryInfo: LibraryInfo = {
         name: "setlistfm-ts",
-        version: "0.7.6",
+        version: "0.8.0",
         buildTime: "2025-01-01T00:00:00.000Z",
         commit: "abc123",
       };

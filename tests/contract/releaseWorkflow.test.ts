@@ -12,12 +12,15 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  checkGitTagExists,
   checkNpmVersionExists,
   compareSemver,
   evaluateCiBranchPolicy,
   evaluateReleaseProvenance,
   evaluateReleaseVersion,
   fetchAssociatedPulls,
+  hasDatedChangelogEntry,
+  parseSemver,
   readFallbackVersion,
 } from "../../.github/scripts/releaseGuard.mjs";
 
@@ -224,32 +227,101 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
   });
 
   describe("Version Bump, Sync & Duplicate npm Protection", () => {
-    it("should validate SemVer bumps, FALLBACK_VERSION sync, and reject duplicates or unbumped versions", () => {
+    it("should validate SemVer rules, numeric prereleases, changelog/tag/fallback sync, and reject invalid/downgrade/duplicate versions", () => {
       expect(compareSemver("0.8.0", "0.7.6")).toBeGreaterThan(0);
       expect(compareSemver("1.0.0", "1.0.0-rc.1")).toBeGreaterThan(0);
+      expect(compareSemver("1.0.0-rc.10", "1.0.0-rc.2")).toBeGreaterThan(0);
+      expect(parseSemver("v0.8.0")).toBeNull();
+      expect(parseSemver("01.0.0")).toBeNull();
+      expect(parseSemver("0.8.0-nightly.1")).toBeNull();
 
-      // Current repo package.json and src/shared/metadata.ts stay synchronized
+      // Current repo package.json, FALLBACK_VERSION, CHANGELOG.md, and git tags stay consistent
       const pkg = JSON.parse(readFileSync(resolve("package.json"), "utf-8")) as {
         version: string;
       };
-      expect(readFallbackVersion(".")).toBe(pkg.version);
+      expect(pkg.version).toBe("0.8.0");
+      expect(readFallbackVersion(".")).toBe("0.8.0");
+      expect(hasDatedChangelogEntry("0.8.0", ".")).toBe(true);
+      expect(checkGitTagExists("0.8.0", ".")).toBe(false);
+      expect(checkGitTagExists("0.7.1", ".")).toBe(true);
 
-      // Valid bump not yet on npm passes
+      // Valid bump with changelog, no tag collision, and not yet on npm passes
       expect(
         evaluateReleaseVersion({
           pkgVersion: "0.8.0",
           fallbackVersion: "0.8.0",
           baseVersion: "0.7.6",
+          hasChangelogEntry: true,
+          tagExists: false,
           npmExists: false,
         }),
       ).toMatchObject({ allowed: true });
 
-      // Unbumped version fails closed
+      // Equal or downgraded version fails closed
       expect(
         evaluateReleaseVersion({
           pkgVersion: "0.7.6",
           fallbackVersion: "0.7.6",
           baseVersion: "0.7.6",
+          hasChangelogEntry: true,
+          tagExists: false,
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: false });
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.7.5",
+          fallbackVersion: "0.7.5",
+          baseVersion: "0.7.6",
+          hasChangelogEntry: true,
+          tagExists: false,
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: false });
+
+      // Prerelease blocked from default latest release unless explicitly enabled
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "1.0.0-rc.1",
+          fallbackVersion: "1.0.0-rc.1",
+          baseVersion: "0.8.0",
+          hasChangelogEntry: true,
+          tagExists: false,
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: false });
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "1.0.0-rc.1",
+          fallbackVersion: "1.0.0-rc.1",
+          baseVersion: "0.8.0",
+          hasChangelogEntry: true,
+          tagExists: false,
+          npmExists: false,
+          allowPrerelease: true,
+        }),
+      ).toMatchObject({ allowed: true });
+
+      // Missing dated CHANGELOG entry fails closed
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.8.0",
+          fallbackVersion: "0.8.0",
+          baseVersion: "0.7.6",
+          hasChangelogEntry: false,
+          tagExists: false,
+          npmExists: false,
+        }),
+      ).toMatchObject({ allowed: false });
+
+      // Existing vX.Y.Z Git tag fails closed
+      expect(
+        evaluateReleaseVersion({
+          pkgVersion: "0.8.0",
+          fallbackVersion: "0.8.0",
+          baseVersion: "0.7.6",
+          hasChangelogEntry: true,
+          tagExists: true,
           npmExists: false,
         }),
       ).toMatchObject({ allowed: false });
@@ -260,6 +332,8 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
           pkgVersion: "0.5.0",
           fallbackVersion: "0.5.0",
           baseVersion: "0.4.0",
+          hasChangelogEntry: true,
+          tagExists: false,
           npmExists: true,
         }),
       ).toMatchObject({ allowed: false });
@@ -270,6 +344,8 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
           pkgVersion: "0.8.0",
           fallbackVersion: "0.7.6",
           baseVersion: "0.7.6",
+          hasChangelogEntry: true,
+          tagExists: false,
           npmExists: false,
         }),
       ).toMatchObject({ allowed: false });
@@ -280,6 +356,8 @@ describe("Branch Lifecycle & Release Policy (dev -> preview -> main)", () => {
           pkgVersion: "0.8.0",
           fallbackVersion: "0.8.0",
           baseVersion: "0.7.6",
+          hasChangelogEntry: true,
+          tagExists: false,
           npmExists: undefined,
         }),
       ).toMatchObject({ allowed: false });

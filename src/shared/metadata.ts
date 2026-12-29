@@ -7,7 +7,7 @@
 
 declare const __SETLISTFM_TS_VERSION__: string | undefined;
 
-const FALLBACK_VERSION = "0.7.6";
+const FALLBACK_VERSION = "0.8.0";
 
 /**
  * API response metadata.
