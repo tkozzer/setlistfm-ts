@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Example: Get setlists for an artist
@@ -67,9 +67,9 @@ async function getArtistSetlistsExample(): Promise<void> {
         `📊 Total pages available: ${Math.ceil(secondPage.total / secondPage.itemsPerPage)}\n`,
       );
 
-      // Display setlist count by year
+      // Display setlist count by year (eventDate is dd-MM-yyyy)
       const setlistsByYear = secondPage.setlist.reduce<Record<string, number>>((acc, setlist) => {
-        const year = setlist.eventDate.split("-")[0];
+        const year = setlist.eventDate.split("-")[2] ?? "Unknown";
         acc[year] = (acc[year] || 0) + 1;
         return acc;
       }, {});

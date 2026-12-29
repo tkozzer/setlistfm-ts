@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Example: Basic venue lookup by venue ID
@@ -186,7 +186,7 @@ async function basicVenueLookup(): Promise<void> {
         for (const venue of topVenues) {
           console.log(`- ${venue.name} (ID: ${venue.id})`);
           if (venue.city) {
-            console.log(`  Location: ${venue.city.name}, ${venue.city.state}`);
+            console.log(`  Location: ${venue.city.name}, ${venue.city.state ?? "N/A"}`);
           }
         }
 

@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
+import type { Venue } from "setlistfm-ts";
 
 /**
  * Complete example: Advanced venue analysis workflow
@@ -71,7 +72,7 @@ async function completeVenueExample(): Promise<void> {
     const cityVenueData: Array<{
       city: string;
       totalVenues: number;
-      sampleVenues: any[];
+      sampleVenues: Venue[];
     }> = [];
 
     for (const city of musicCities) {
@@ -181,7 +182,7 @@ async function completeVenueExample(): Promise<void> {
 
     const venueAnalysis: Array<{
       name: string;
-      details: any;
+      details: Venue;
       setlistCount: number;
       recentArtists: string[];
       topArtists: Array<{ name: string; count: number }>;

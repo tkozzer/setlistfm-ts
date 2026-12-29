@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient, NotFoundError } from "setlistfm-ts";
 
 /**
  * Example: Search for cities using different criteria
@@ -43,7 +43,7 @@ async function searchCitiesExample(): Promise<void> {
     console.log(`📄 Page ${nameSearch.page}, showing ${nameSearch.cities.length} results\n`);
 
     nameSearch.cities.slice(0, 5).forEach((city, index) => {
-      console.log(`${index + 1}. ${city.name}, ${city.state}`);
+      console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}`);
       console.log(`   Country: ${city.country.name} (${city.country.code})`);
       console.log(`   GeoId: ${city.id}`);
       console.log(`   Coordinates: ${city.coords.lat}, ${city.coords.long}`);
@@ -70,7 +70,7 @@ async function searchCitiesExample(): Promise<void> {
 
     countrySearch.cities.slice(0, 3).forEach((city, index) => {
       console.log(`${index + 1}. ${city.name}`);
-      console.log(`   State: ${city.state} (${city.stateCode})`);
+      console.log(`   State: ${city.state ?? "N/A"} (${city.stateCode ?? "N/A"})`);
       console.log(`   GeoId: ${city.id}`);
       console.log("");
     });
@@ -88,7 +88,7 @@ async function searchCitiesExample(): Promise<void> {
     console.log(`📄 Page ${stateSearch.page}, showing ${stateSearch.cities.length} results\n`);
 
     stateSearch.cities.slice(0, 4).forEach((city, index) => {
-      console.log(`${index + 1}. ${city.name}, ${city.state}`);
+      console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}`);
       console.log(`   Country: ${city.country.name}`);
       console.log(`   Coordinates: ${city.coords.lat}, ${city.coords.long}`);
       console.log("");
@@ -109,8 +109,8 @@ async function searchCitiesExample(): Promise<void> {
     );
 
     stateCodeSearch.cities.slice(0, 3).forEach((city, index) => {
-      console.log(`${index + 1}. ${city.name}, ${city.state}`);
-      console.log(`   State Code: ${city.stateCode}`);
+      console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}`);
+      console.log(`   State Code: ${city.stateCode ?? "N/A"}`);
       console.log(`   GeoId: ${city.id}`);
       console.log("");
     });
@@ -135,8 +135,8 @@ async function searchCitiesExample(): Promise<void> {
     if (combinedSearch.cities.length > 0) {
       console.log("\n📋 Different Springfields in the US:");
       combinedSearch.cities.slice(0, 5).forEach((city, index) => {
-        console.log(`${index + 1}. ${city.name}, ${city.state}`);
-        console.log(`   State Code: ${city.stateCode}`);
+        console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}`);
+        console.log(`   State Code: ${city.stateCode ?? "N/A"}`);
         console.log(`   GeoId: ${city.id}`);
         console.log("");
       });
@@ -155,8 +155,8 @@ async function searchCitiesExample(): Promise<void> {
     console.log(`📄 Page ${ukSearch.page}, showing ${ukSearch.cities.length} results\n`);
 
     ukSearch.cities.slice(0, 4).forEach((city, index) => {
-      console.log(`${index + 1}. ${city.name}, ${city.state}`);
-      console.log(`   State Code: ${city.stateCode}`);
+      console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}`);
+      console.log(`   State Code: ${city.stateCode ?? "N/A"}`);
       console.log(`   GeoId: ${city.id}`);
       console.log("");
     });
@@ -189,14 +189,22 @@ async function searchCitiesExample(): Promise<void> {
     console.log("\n🔍 Example 8: Handle empty search results");
     console.log("Searching for a non-existent city...\n");
 
-    const emptySearch = await client.searchCities({
-      name: "ThisCityDoesNotExistForSure123456",
-    });
+    try {
+      const emptySearch = await client.searchCities({
+        name: "ThisCityDoesNotExistForSure123456",
+      });
 
-    if (emptySearch.total === 0) {
-      console.log("❌ No cities found matching the search criteria");
-      console.log(`📊 Total results: ${emptySearch.total}`);
-      console.log(`📄 Page: ${emptySearch.page}`);
+      if (emptySearch.total === 0) {
+        console.log("❌ No cities found matching the search criteria");
+        console.log(`📊 Total results: ${emptySearch.total}`);
+        console.log(`📄 Page: ${emptySearch.page}`);
+      }
+    } catch (searchError: unknown) {
+      if (searchError instanceof NotFoundError) {
+        console.log("❌ No cities found matching the search criteria (404 response)");
+      } else {
+        throw searchError;
+      }
     }
 
     // Example 9: Search with no parameters (get all cities with pagination)
@@ -214,7 +222,7 @@ async function searchCitiesExample(): Promise<void> {
 
     console.log("📋 Sample cities from the database:");
     allCitiesSearch.cities.slice(0, 3).forEach((city, index) => {
-      console.log(`${index + 1}. ${city.name}, ${city.state}, ${city.country.name}`);
+      console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}, ${city.country.name}`);
       console.log(`   GeoId: ${city.id}`);
       console.log("");
     });
@@ -233,8 +241,8 @@ async function searchCitiesExample(): Promise<void> {
     console.log(`📄 Page ${texasSearch.page}, showing ${texasSearch.cities.length} results\n`);
 
     texasSearch.cities.slice(0, 3).forEach((city, index) => {
-      console.log(`${index + 1}. ${city.name}, ${city.state}`);
-      console.log(`   State Code: ${city.stateCode}`);
+      console.log(`${index + 1}. ${city.name}, ${city.state ?? "N/A"}`);
+      console.log(`   State Code: ${city.stateCode ?? "N/A"}`);
       console.log(`   Coordinates: ${city.coords.lat}, ${city.coords.long}`);
       console.log("");
     });

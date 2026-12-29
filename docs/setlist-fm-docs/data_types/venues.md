@@ -10,7 +10,7 @@ A result consisting of a list of venues, typically returned from a paginated API
 
 | Name         | Data Type                                 | Description                                  |
 |--------------|-------------------------------------------|----------------------------------------------|
-| venue        | array of [venue](json_Venue.html)         | Result list of venues                        |
+| venue        | array of [venue](./venue.md)         | Result list of venues                        |
 | total        | number                                    | The total amount of items matching the query |
 | page         | number                                    | The current page (starts at 1)               |
 | itemsPerPage | number                                    | The amount of items you get per page         |

@@ -10,7 +10,7 @@ A result consisting of a list of setlists, typically returned from a paginated A
 
 | Name         | Data Type                                 | Description                                  |
 |--------------|-------------------------------------------|----------------------------------------------|
-| setlist      | array of [setlist](json_Setlist.html)     | Result list of setlists                      |
+| setlist      | array of [setlist](./setlist.md)     | Result list of setlists                      |
 | total        | number                                    | The total amount of items matching the query |
 | page         | number                                    | The current page (starts at 1)               |
 | itemsPerPage | number                                    | The amount of items you get per page         |

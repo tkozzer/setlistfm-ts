@@ -25,9 +25,14 @@ setlistfm-ts/
 │   ├── shared/                    # error.ts, metadata.ts, pagination.ts, types.ts, validation.ts
 │   └── utils/                     # http.ts (native fetch), rateLimiter.ts, logger.ts
 ├── tests/
-│   └── buildVerification.test.ts  # dist + isolated npm pack ESM/CJS/strict tsc consumer test
-├── examples/                      # 18 runnable TS examples + run-all-examples.sh
-├── docs/                          # Setlist.fm API reference docs & fixture JSON
+│   └── buildVerification.test.ts  # dist + isolated pnpm pack ESM/CJS/strict tsc consumer test
+├── docs/
+│   ├── api-reference.md           # Authoritative reference for all public exports & endpoints
+│   ├── guides.md                  # Auth, rate limiting, pagination, errors, runtime & migration
+│   ├── releasing.md               # Version reconciliation & npm Trusted Publishing (OIDC)
+│   └── setlist-fm-docs/           # Preserved upstream API v1.0 spec mirror & JSON test fixture
+├── examples/                      # 19 typed examples across all 6 resources + run-all-examples.sh
+├── .github/workflows/             # Minimal Vite+ CI (ci.yml) & gated OIDC release (release.yml)
 ├── vite.config.ts                 # Unified Vite+ config (pack, test, resolve, fmt, lint)
 ├── pnpm-workspace.yaml            # Pinned toolchain catalog (vite-plus, typescript, coverage)
 ├── tsconfig.json                  # Development TypeScript configuration
@@ -37,9 +42,10 @@ setlistfm-ts/
 
 ## Coding & Documentation Standards
 
-- Strict TypeScript (`vp check`, `pnpm type-check`, and `pnpm type-check:publish`), no `any` in production code.
+- Strict TypeScript (`vp check`, `pnpm type-check`, and `pnpm type-check:publish`), avoid `any` in production code.
 - Import test APIs from `"vite-plus/test"` (never `"vitest"` directly).
 - Prefer `type` over `interface`, double quotes, 2-space indentation, semicolons, named exports, and JSDoc on exported files/functions/types.
+- Maintain one home per fact in documentation (`README.md` minimal; details in `docs/api-reference.md`, `docs/guides.md`, `docs/releasing.md`, `CONTRIBUTING.md`, `examples/README.md`).
 - Percent-encode all path parameters with `encodeURIComponent` and serialize query parameters via `URLSearchParams`.
 - Never expose real API keys or run live Setlist.fm API calls in automated tests; use local `node:http` contract tests or mocks.
 
@@ -52,7 +58,7 @@ vp pack                   # Minified ESM/CJS/d.ts production bundle (tsdown via 
 pnpm type-check           # TypeScript checks across src, examples, tests, configs
 pnpm type-check:publish   # Strict publish-target type-check (src only)
 pnpm test:coverage        # V8 coverage with enforced thresholds (95/90/95/95)
-pnpm build:verify         # Production vp pack + isolated npm pack ESM/CJS/tsc consumer test
+pnpm build:verify         # Production vp pack + isolated package ESM/CJS/tsc consumer test
 pnpm check                # vp check + type-check + type-check:publish
 ```
 

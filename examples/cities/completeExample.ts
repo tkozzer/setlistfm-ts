@@ -1,4 +1,4 @@
-import type { City } from "../../src/endpoints/cities";
+import type { City } from "setlistfm-ts";
 /**
  * @file completeExample.ts
  * @description Complete workflow example using all cities endpoints with data analysis.
@@ -6,7 +6,7 @@ import type { City } from "../../src/endpoints/cities";
  */
 
 import { pathToFileURL } from "node:url";
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Complete cities workflow example
@@ -96,7 +96,7 @@ async function completeExample(): Promise<void> {
       .forEach(([country, cities]) => {
         console.log(`  ${country}: ${cities.length} cities`);
         cities.slice(0, 2).forEach((city) => {
-          console.log(`    - ${city.name}, ${city.state} (${city.stateCode})`);
+          console.log(`    - ${city.name}, ${city.state ?? "N/A"} (${city.stateCode ?? "N/A"})`);
         });
         if (cities.length > 2) {
           console.log(`    ... and ${cities.length - 2} more`);
@@ -294,7 +294,7 @@ async function completeExample(): Promise<void> {
 
     const stateDistribution = londonCities.reduce(
       (acc, city) => {
-        const key = `${city.state}, ${city.country.name}`;
+        const key = `${city.state ?? "N/A"}, ${city.country.name}`;
         acc[key] = (acc[key] || 0) + 1;
         return acc;
       },

@@ -11,6 +11,11 @@ if [ ! -f ".env" ]; then
   exit 1
 fi
 
+if [ ! -f "dist/index.mjs" ]; then
+  echo "Error: dist/index.mjs not found. Run 'vp pack' before running examples." >&2
+  exit 1
+fi
+
 TIMEOUT_CMD=""
 if command -v timeout >/dev/null 2>&1; then
   TIMEOUT_CMD="timeout ${TIMEOUT_DURATION}"
@@ -64,6 +69,9 @@ for script in \
 done
 sleep "$DELAY_BETWEEN_CATEGORIES"
 
+run_script "examples/users/userActivity.ts" "User Activity (Attended & Edited)"
+sleep "$DELAY_BETWEEN_CATEGORIES"
+
 for script in \
   "examples/venues/basicVenueLookup.ts:Basic Venue Lookup" \
   "examples/venues/searchVenues.ts:Search Venues" \
@@ -72,4 +80,4 @@ for script in \
   run_script "${script%%:*}" "${script#*:}"
 done
 
-echo "All examples finished."
+echo "All 19 examples finished."

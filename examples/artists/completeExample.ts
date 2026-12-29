@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Comprehensive example showcasing all artist endpoints
@@ -93,10 +93,17 @@ async function completeArtistExample(): Promise<void> {
     console.log("📊 Step 4: Analyze setlist data");
     console.log("==============================\n");
 
-    // Show recent setlists
+    // Show recent setlists (eventDate is dd-MM-yyyy)
+    const toChronologicalKey = (eventDate: string): string => {
+      const [day = "00", month = "00", year = "0000"] = eventDate.split("-");
+      return `${year}-${month}-${day}`;
+    };
+
     console.log("🎤 Recent performances:");
-    setlists.setlist
-      .sort((a, b) => b.eventDate.localeCompare(a.eventDate))
+    [...setlists.setlist]
+      .sort((a, b) =>
+        toChronologicalKey(b.eventDate).localeCompare(toChronologicalKey(a.eventDate)),
+      )
       .slice(0, 5)
       .forEach((setlist, index) => {
         console.log(`  ${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}`);
@@ -143,9 +150,9 @@ async function completeArtistExample(): Promise<void> {
         console.log(`   ${country}: ${count} performance${count === 1 ? "" : "s"}`);
       });
 
-    // Performance years
+    // Performance years (eventDate is dd-MM-yyyy)
     const yearCounts = setlists.setlist.reduce<Record<string, number>>((acc, setlist) => {
-      const year = setlist.eventDate.split("-")[0];
+      const year = setlist.eventDate.split("-")[2] ?? "Unknown";
       acc[year] = (acc[year] || 0) + 1;
       return acc;
     }, {});

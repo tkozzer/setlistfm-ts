@@ -1,4 +1,4 @@
-import type { Setlist } from "../../src/endpoints/setlists";
+import type { Setlist } from "setlistfm-ts";
 /**
  * @file advancedAnalysis.ts
  * @description Advanced setlist analysis demonstrating data processing and statistics.
@@ -6,7 +6,7 @@ import type { Setlist } from "../../src/endpoints/setlists";
  */
 
 import { pathToFileURL } from "node:url";
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
 
 /**
  * Example: Advanced setlist analysis and statistics
@@ -201,8 +201,10 @@ async function advancedSetlistAnalysis(): Promise<void> {
     console.log(`Cover songs: ${songAnalysis.coverSongs.size}`);
     console.log(`Guest appearances: ${songAnalysis.guestAppearances.size}`);
 
-    const avgSongsPerShow = Math.round(songAnalysis.totalSongs / sampleSetlists.length);
-    const avgSetsPerShow = Math.round(songAnalysis.totalSets / sampleSetlists.length);
+    const avgSongsPerShow =
+      sampleSetlists.length > 0 ? Math.round(songAnalysis.totalSongs / sampleSetlists.length) : 0;
+    const avgSetsPerShow =
+      sampleSetlists.length > 0 ? Math.round(songAnalysis.totalSets / sampleSetlists.length) : 0;
     console.log(`Average songs per show: ${avgSongsPerShow}`);
     console.log(`Average sets per show: ${avgSetsPerShow}`);
     console.log(`Total encores: ${songAnalysis.totalEncores}`);
@@ -214,7 +216,8 @@ async function advancedSetlistAnalysis(): Promise<void> {
       .slice(0, 10);
 
     mostPlayed.forEach(([song, data], index) => {
-      const percentage = Math.round((data.count / sampleSetlists.length) * 100);
+      const percentage =
+        sampleSetlists.length > 0 ? Math.round((data.count / sampleSetlists.length) * 100) : 0;
       console.log(
         `${index + 1}. "${song}" - ${data.count}/${sampleSetlists.length} shows (${percentage}%)`,
       );

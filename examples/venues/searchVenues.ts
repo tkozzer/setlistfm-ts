@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
+import type { Venue } from "setlistfm-ts";
 
 /**
  * Example: Comprehensive venue search functionality
@@ -117,7 +118,7 @@ async function searchVenuesExample(): Promise<void> {
 
     if (californiaSearch.venue.length > 0) {
       // Group venues by city
-      const venuesByCity = new Map<string, any[]>();
+      const venuesByCity = new Map<string, Venue[]>();
       californiaSearch.venue.forEach((venue) => {
         const cityName = venue.city?.name || "Unknown City";
         if (!venuesByCity.has(cityName)) {

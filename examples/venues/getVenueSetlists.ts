@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient } from "setlistfm-ts";
+import type { Setlist } from "setlistfm-ts";
 
 /**
  * Example: Getting setlists for venues
@@ -204,21 +205,27 @@ async function getVenueSetlistsExample(): Promise<void> {
         console.log(`📍 Location: ${venueDetails.city.name}, ${venueDetails.city.country.name}`);
       }
 
-      // Get multiple pages
-      const allSetlists: any[] = [];
+      // Get up to two pages using client.getVenueSetlists(venueId, page)
+      const allSetlists: Setlist[] = [];
       console.log("Getting venue setlists...");
 
       try {
-        const pageSetlists = await client.getVenueSetlists(venue.id);
+        for (let page = 1; page <= 2; page++) {
+          const pageSetlists = await client.getVenueSetlists(venue.id, page);
+          if (pageSetlists.setlist.length === 0) break;
 
-        if (pageSetlists.setlist.length === 0) {
-          console.log("No setlists found for this venue.");
-        } else {
           allSetlists.push(...pageSetlists.setlist);
           console.log(
-            `📄 Retrieved ${pageSetlists.setlist.length} setlists (showing first page of ${pageSetlists.total} total)`,
+            `📄 Retrieved page ${pageSetlists.page} (${pageSetlists.setlist.length} setlists of ${pageSetlists.total} total)`,
           );
 
+          const totalPages = Math.ceil(pageSetlists.total / pageSetlists.itemsPerPage);
+          if (page >= totalPages) break;
+        }
+
+        if (allSetlists.length === 0) {
+          console.log("No setlists found for this venue.");
+        } else {
           // Display rate limiting status
           const duringPagination = client.getRateLimitStatus();
           console.log(

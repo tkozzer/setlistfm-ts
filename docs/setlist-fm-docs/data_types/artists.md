@@ -10,7 +10,7 @@ Represents a paginated result consisting of a list of artists.
 
 | Name         | Data Type                        | Description                                      |
 |--------------|----------------------------------|--------------------------------------------------|
-| artist       | array of [artist](json_Artist.html) | Result list of artists                        |
+| artist       | array of [artist](./artist.md) | Result list of artists                        |
 | total        | number                           | The total amount of items matching the query      |
 | page         | number                           | The current page (starts at 1)                    |
 | itemsPerPage | number                           | The amount of items you get per page              |

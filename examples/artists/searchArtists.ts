@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
  * @author tkozzer
  */
 
-import { createSetlistFMClient } from "../../src/client";
+import { createSetlistFMClient, NotFoundError } from "setlistfm-ts";
 
 /**
  * Example: Search for artists using different criteria
@@ -96,9 +96,9 @@ async function searchArtistsExample(): Promise<void> {
         console.log("❌ No artists found matching the search criteria");
         console.log(`📊 Total results: ${emptySearch.total}`);
       }
-    } catch (searchError: any) {
+    } catch (searchError: unknown) {
       // Handle expected 404 when no results are found
-      if (searchError.statusCode === 404) {
+      if (searchError instanceof NotFoundError) {
         console.log("❌ No artists found matching the search criteria (404 response)");
         console.log("   This is expected when searching for non-existent artists");
       } else {
