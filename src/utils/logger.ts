@@ -104,8 +104,7 @@ export class Logger {
 
     try {
       const stack = new Error("Stack trace for logging").stack;
-      if (!stack)
-        return null;
+      if (!stack) return null;
 
       const lines = stack.split("\n");
       // Skip the first few lines which are internal to the logger
@@ -116,17 +115,17 @@ export class Logger {
       // Line 4: actual caller (what we want)
       const callerLine = lines[4];
 
-      if (!callerLine)
-        return null;
+      if (!callerLine) return null;
 
       // Extract file and line number from stack trace
       // Format varies by environment but typically: "at functionName (file:line:column)"
       // Handle various formats including Windows paths with backslashes
-      const match = callerLine.match(/\(([^)]+):(\d+):\d+\)/)
-        || callerLine.match(/at ([^:]+):(\d+):\d+/)
-        || callerLine.match(/\(([^)]+\.[jt]s):(\d+):\d+\)/) // Match .js/.ts files specifically
-        || callerLine.match(/at [^(]*\(([^\\/\s]+\.[jt]s):(\d+):\d+\)/) // Match files ending in .js/.ts in parentheses
-        || callerLine.match(/at ([^\\/\s]+\.[jt]s):(\d+):\d+/); // Direct file references
+      const match =
+        callerLine.match(/\(([^)]+):(\d+):\d+\)/) ||
+        callerLine.match(/at ([^:]+):(\d+):\d+/) ||
+        callerLine.match(/\(([^)]+\.[jt]s):(\d+):\d+\)/) || // Match .js/.ts files specifically
+        callerLine.match(/at [^(]*\(([^\\/\s]+\.[jt]s):(\d+):\d+\)/) || // Match files ending in .js/.ts in parentheses
+        callerLine.match(/at ([^\\/\s]+\.[jt]s):(\d+):\d+/); // Direct file references
 
       if (match) {
         const [, filePath, lineNumber] = match;
@@ -136,8 +135,7 @@ export class Logger {
       }
 
       return null;
-    }
-    catch {
+    } catch {
       return null;
     }
   }
@@ -150,9 +148,7 @@ export class Logger {
    * @param {...any} args - Additional arguments to log.
    */
   private log(level: string, message: string, ...args: any[]): void {
-    const timestamp = this.config.includeTimestamp
-      ? new Date().toISOString()
-      : null;
+    const timestamp = this.config.includeTimestamp ? new Date().toISOString() : null;
 
     const location = this.getCallerLocation();
 
@@ -164,7 +160,7 @@ export class Logger {
       message,
     ].filter(Boolean);
 
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(parts.join(" "), ...args);
   }
 }

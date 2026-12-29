@@ -54,7 +54,7 @@ const client = createSetlistFMClient({
 const client = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name (your-email@example.com)",
-  rateLimit: { profile: RateLimitProfile.PREMIUM }
+  rateLimit: { profile: RateLimitProfile.PREMIUM },
 });
 ```
 
@@ -64,7 +64,7 @@ const client = createSetlistFMClient({
 const client = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name (your-email@example.com)",
-  rateLimit: { profile: RateLimitProfile.DISABLED }
+  rateLimit: { profile: RateLimitProfile.DISABLED },
 });
 ```
 
@@ -215,8 +215,7 @@ async function exampleFunction(): Promise<void> {
       const setlists = await client.getVenueSetlists(venues.venue[0].id);
       console.log(`Setlists: ${setlists.total}`);
     }
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error:", error);
   }
 }

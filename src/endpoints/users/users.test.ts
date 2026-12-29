@@ -10,7 +10,7 @@ import type { User } from "@shared/types";
 import type { HttpClient } from "@utils/http";
 
 import { AuthenticationError, NotFoundError, ValidationError } from "@shared/error";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getUser } from "./getUser";
 import { getUserAttended } from "./getUserAttended";
@@ -103,7 +103,10 @@ describe("users endpoints", () => {
       vi.mocked(mockHttpClient.get).mockRejectedValueOnce(new AuthenticationError());
       await expect(getUser(mockHttpClient, "concertfan")).rejects.toThrow(AuthenticationError);
 
-      vi.mocked(mockHttpClient.get).mockRejectedValueOnce({ statusCode: 500, message: "Server fail" });
+      vi.mocked(mockHttpClient.get).mockRejectedValueOnce({
+        statusCode: 500,
+        message: "Server fail",
+      });
       await expect(getUser(mockHttpClient, "concertfan")).rejects.toThrow("Server fail");
     });
   });
@@ -122,13 +125,17 @@ describe("users endpoints", () => {
 
     it("should validate inputs and propagate errors", async () => {
       await expect(getUserAttended(mockHttpClient, "")).rejects.toThrow(ValidationError);
-      await expect(getUserAttended(mockHttpClient, "concertfan", { p: 0 })).rejects.toThrow(ValidationError);
+      await expect(getUserAttended(mockHttpClient, "concertfan", { p: 0 })).rejects.toThrow(
+        ValidationError,
+      );
 
       vi.mocked(mockHttpClient.get).mockRejectedValueOnce(new NotFoundError("user", "ghost"));
       await expect(getUserAttended(mockHttpClient, "ghost")).rejects.toThrow(NotFoundError);
 
       vi.mocked(mockHttpClient.get).mockRejectedValueOnce({ statusCode: 502 });
-      await expect(getUserAttended(mockHttpClient, "ghost")).rejects.toThrow("Failed to retrieve user attended setlists");
+      await expect(getUserAttended(mockHttpClient, "ghost")).rejects.toThrow(
+        "Failed to retrieve user attended setlists",
+      );
     });
   });
 
@@ -146,13 +153,17 @@ describe("users endpoints", () => {
 
     it("should validate inputs and propagate errors", async () => {
       await expect(getUserEdited(mockHttpClient, "   ")).rejects.toThrow(ValidationError);
-      await expect(getUserEdited(mockHttpClient, "concertfan", { p: -2 })).rejects.toThrow(ValidationError);
+      await expect(getUserEdited(mockHttpClient, "concertfan", { p: -2 })).rejects.toThrow(
+        ValidationError,
+      );
 
       vi.mocked(mockHttpClient.get).mockRejectedValueOnce(new NotFoundError("user", "ghost"));
       await expect(getUserEdited(mockHttpClient, "ghost")).rejects.toThrow(NotFoundError);
 
       vi.mocked(mockHttpClient.get).mockRejectedValueOnce({ statusCode: 500 });
-      await expect(getUserEdited(mockHttpClient, "ghost")).rejects.toThrow("Failed to retrieve user edited setlists");
+      await expect(getUserEdited(mockHttpClient, "ghost")).rejects.toThrow(
+        "Failed to retrieve user edited setlists",
+      );
     });
   });
 });

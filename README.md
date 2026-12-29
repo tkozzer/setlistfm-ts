@@ -68,23 +68,23 @@ You can also import individual endpoint functions directly (`getArtist`, `search
 
 ## 🔍 Setlist.fm API v1.0 Coverage
 
-| Resource | Endpoint | Client Method | Standalone Export | Status |
-| --- | --- | --- | --- | --- |
-| Artists | `GET /1.0/artist/{mbid}` | `client.getArtist(mbid)` | `getArtist` | ✅ Supported |
-| Artists | `GET /1.0/artist/{mbid}/setlists` | `client.getArtistSetlists(mbid, page?)` | `getArtistSetlists` | ✅ Supported |
-| Artists | `GET /1.0/search/artists` | `client.searchArtists(params)` | `searchArtists` | ✅ Supported |
-| Cities | `GET /1.0/city/{geoId}` | `client.getCityByGeoId(geoId)` | `getCityByGeoId` | ✅ Supported |
-| Cities | `GET /1.0/search/cities` | `client.searchCities(params?)` | `searchCities` | ✅ Supported |
-| Countries | `GET /1.0/search/countries` | `client.searchCountries()` | `searchCountries` | ✅ Supported |
-| Setlists | `GET /1.0/setlist/{setlistId}` | `client.getSetlist(id)` | `getSetlist` | ✅ Supported |
-| Setlists | `GET /1.0/search/setlists` | `client.searchSetlists(params)` | `searchSetlists` | ✅ Supported |
-| Setlists | `GET /1.0/setlist/version/{versionId}` | — | — | ⛔ Permanently returns `404` upstream (deprecated) |
-| Venues | `GET /1.0/venue/{venueId}` | `client.getVenue(id)` | `getVenue` | ✅ Supported |
-| Venues | `GET /1.0/venue/{venueId}/setlists` | `client.getVenueSetlists(id, page?)` | `getVenueSetlists` | ✅ Supported |
-| Venues | `GET /1.0/search/venues` | `client.searchVenues(params?)` | `searchVenues` | ✅ Supported |
-| Users | `GET /1.0/user/{userId}` | `client.getUser(userId)` | `getUser` | ⚠️ Deprecated upstream (always returns `200`) |
-| Users | `GET /1.0/user/{userId}/attended` | `client.getUserAttended(userId, page?)` | `getUserAttended` | ✅ Supported |
-| Users | `GET /1.0/user/{userId}/edited` | `client.getUserEdited(userId, page?)` | `getUserEdited` | ✅ Supported |
+| Resource  | Endpoint                               | Client Method                           | Standalone Export   | Status                                             |
+| --------- | -------------------------------------- | --------------------------------------- | ------------------- | -------------------------------------------------- |
+| Artists   | `GET /1.0/artist/{mbid}`               | `client.getArtist(mbid)`                | `getArtist`         | ✅ Supported                                       |
+| Artists   | `GET /1.0/artist/{mbid}/setlists`      | `client.getArtistSetlists(mbid, page?)` | `getArtistSetlists` | ✅ Supported                                       |
+| Artists   | `GET /1.0/search/artists`              | `client.searchArtists(params)`          | `searchArtists`     | ✅ Supported                                       |
+| Cities    | `GET /1.0/city/{geoId}`                | `client.getCityByGeoId(geoId)`          | `getCityByGeoId`    | ✅ Supported                                       |
+| Cities    | `GET /1.0/search/cities`               | `client.searchCities(params?)`          | `searchCities`      | ✅ Supported                                       |
+| Countries | `GET /1.0/search/countries`            | `client.searchCountries()`              | `searchCountries`   | ✅ Supported                                       |
+| Setlists  | `GET /1.0/setlist/{setlistId}`         | `client.getSetlist(id)`                 | `getSetlist`        | ✅ Supported                                       |
+| Setlists  | `GET /1.0/search/setlists`             | `client.searchSetlists(params)`         | `searchSetlists`    | ✅ Supported                                       |
+| Setlists  | `GET /1.0/setlist/version/{versionId}` | —                                       | —                   | ⛔ Permanently returns `404` upstream (deprecated) |
+| Venues    | `GET /1.0/venue/{venueId}`             | `client.getVenue(id)`                   | `getVenue`          | ✅ Supported                                       |
+| Venues    | `GET /1.0/venue/{venueId}/setlists`    | `client.getVenueSetlists(id, page?)`    | `getVenueSetlists`  | ✅ Supported                                       |
+| Venues    | `GET /1.0/search/venues`               | `client.searchVenues(params?)`          | `searchVenues`      | ✅ Supported                                       |
+| Users     | `GET /1.0/user/{userId}`               | `client.getUser(userId)`                | `getUser`           | ⚠️ Deprecated upstream (always returns `200`)      |
+| Users     | `GET /1.0/user/{userId}/attended`      | `client.getUserAttended(userId, page?)` | `getUserAttended`   | ✅ Supported                                       |
+| Users     | `GET /1.0/user/{userId}/edited`        | `client.getUserEdited(userId, page?)`   | `getUserEdited`     | ✅ Supported                                       |
 
 ---
 
@@ -135,14 +135,20 @@ All API errors extend `SetlistFMAPIError` (which extends `SetlistFMError`):
 
 ## 🛠️ Development
 
+This project uses the unified **[Vite+](https://viteplus.dev)** toolchain (`vp`) with `pnpm` and `TypeScript`, consolidated in [`vite.config.ts`](./vite.config.ts).
+
 ```bash
-pnpm install              # Install dev/test tooling
-pnpm type-check           # Type-check src, examples, tests, configs
-pnpm lint                 # Run ESLint
-pnpm test                 # Run unit & local HTTP contract tests
+vp install                # Install pinned dev/test tooling via pnpm
+vp check                  # Run Oxfmt, Oxlint (type-aware), and tsrs type checks
+vp fmt                    # Format files with Oxfmt
+vp lint                   # Lint with Oxlint
+vp test                   # Run unit & local HTTP contract tests (Vitest)
+vp pack                   # Build minified ESM/CJS bundles + TypeScript declarations
 pnpm test:coverage        # Run tests with V8 coverage thresholds
-pnpm build:verify         # Build minified ESM/CJS/d.ts & run isolated npm pack consumer test
-pnpm check                # type-check + lint + test
+pnpm type-check           # Type-check src, examples, tests, configs with tsc
+pnpm type-check:publish   # Strict publish-target type-check (src only)
+pnpm build:verify         # Build minified package & run isolated npm pack consumer test
+pnpm check                # vp check + tsc type-check + publish type-check
 ```
 
 ### Running Examples (from a cloned repo)

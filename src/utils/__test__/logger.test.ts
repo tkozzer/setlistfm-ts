@@ -5,9 +5,9 @@
  * @module logger
  */
 
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createLogger, createSilentLogger, defaultLogger, Logger, LogLevel } from "../logger";
 
@@ -50,9 +50,7 @@ describe("Logger", () => {
 
         logger.debug("test message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[CustomPrefix] [DEBUG] test message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[CustomPrefix] [DEBUG] test message");
       });
 
       it("should handle includeTimestamp: true", () => {
@@ -65,7 +63,9 @@ describe("Logger", () => {
 
         // Should include timestamp in the format [YYYY-MM-DDTHH:mm:ss.sssZ]
         expect(console.log).toHaveBeenCalledWith(
-          expect.stringMatching(/^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\] \[SetlistFM\] \[INFO\] test message$/),
+          expect.stringMatching(
+            /^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\] \[SetlistFM\] \[INFO\] test message$/,
+          ),
         );
       });
 
@@ -77,9 +77,7 @@ describe("Logger", () => {
 
         logger.info("test message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [INFO] test message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] test message");
       });
 
       it("should handle custom prefix", () => {
@@ -124,9 +122,7 @@ describe("Logger", () => {
 
         logger.info("test message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [INFO] test message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] test message");
       });
 
       it("should handle both timestamp and location", () => {
@@ -145,7 +141,9 @@ describe("Logger", () => {
 
         // If location is detected, it should be in the right format with timestamp
         if (call.includes(".test.ts:")) {
-          expect(call).toMatch(/^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\] \[.+\.test\.ts:\d+\] \[SetlistFM\] \[INFO\] test message$/);
+          expect(call).toMatch(
+            /^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\] \[.+\.test\.ts:\d+\] \[SetlistFM\] \[INFO\] test message$/,
+          );
         }
       });
     });
@@ -159,9 +157,7 @@ describe("Logger", () => {
 
         logger.error("error message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [ERROR] error message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [ERROR] error message");
       });
 
       it("should log warn messages when level allows", () => {
@@ -172,9 +168,7 @@ describe("Logger", () => {
 
         logger.warn("warning message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [WARN] warning message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [WARN] warning message");
       });
 
       it("should log info messages when level allows", () => {
@@ -185,9 +179,7 @@ describe("Logger", () => {
 
         logger.info("info message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [INFO] info message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] info message");
       });
 
       it("should log debug messages when level allows", () => {
@@ -198,9 +190,7 @@ describe("Logger", () => {
 
         logger.debug("debug message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [DEBUG] debug message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [DEBUG] debug message");
       });
 
       it("should handle additional arguments", () => {
@@ -214,11 +204,7 @@ describe("Logger", () => {
 
         logger.info("message with args", obj, num);
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [INFO] message with args",
-          obj,
-          num,
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] message with args", obj, num);
       });
     });
 
@@ -269,9 +255,7 @@ describe("Logger", () => {
 
         logger.error("error message");
 
-        expect(console.log).toHaveBeenCalledWith(
-          "[SetlistFM] [ERROR] error message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[SetlistFM] [ERROR] error message");
       });
 
       it("should log error and warn at INFO level", () => {
@@ -352,9 +336,7 @@ describe("Logger", () => {
         logger.info("test message");
 
         // Should only include non-empty parts
-        expect(console.log).toHaveBeenCalledWith(
-          "[INFO] test message",
-        );
+        expect(console.log).toHaveBeenCalledWith("[INFO] test message");
       });
     });
   });
@@ -376,9 +358,7 @@ describe("Logger", () => {
       const logger = createLogger(config);
       logger.debug("test");
 
-      expect(console.log).toHaveBeenCalledWith(
-        "[Test] [DEBUG] test",
-      );
+      expect(console.log).toHaveBeenCalledWith("[Test] [DEBUG] test");
     });
   });
 
@@ -430,7 +410,9 @@ describe("Logger", () => {
       defaultLogger.warn("test message");
 
       expect(console.log).toHaveBeenCalledWith(
-        expect.stringMatching(/^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\] \[SetlistFM\] \[WARN\] test message$/),
+        expect.stringMatching(
+          /^\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\] \[SetlistFM\] \[WARN\] test message$/,
+        ),
       );
     });
 
@@ -452,9 +434,7 @@ describe("Logger", () => {
 
       logger.info("");
 
-      expect(console.log).toHaveBeenCalledWith(
-        "[SetlistFM] [INFO]",
-      );
+      expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO]");
     });
 
     it("should handle message with special characters", () => {
@@ -484,10 +464,7 @@ describe("Logger", () => {
 
       logger.info("Complex object:", complexObj);
 
-      expect(console.log).toHaveBeenCalledWith(
-        "[SetlistFM] [INFO] Complex object:",
-        complexObj,
-      );
+      expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] Complex object:", complexObj);
     });
   });
 
@@ -511,9 +488,7 @@ describe("Logger", () => {
       logger.info("test message");
 
       // Should still log without location
-      expect(console.log).toHaveBeenCalledWith(
-        "[SetlistFM] [INFO] test message",
-      );
+      expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] test message");
 
       // Restore original Error
       globalThis.Error = originalError;
@@ -565,16 +540,15 @@ describe("Logger", () => {
       globalThis.Error = class MockError extends originalError {
         constructor(message?: string) {
           super(message);
-          this.stack = "Error\n    at malformed stack line\n    at another line\n    at third line\n    at malformed:caller:info";
+          this.stack =
+            "Error\n    at malformed stack line\n    at another line\n    at third line\n    at malformed:caller:info";
         }
       } as any;
 
       logger.info("test message");
 
       // Should still log without location when stack trace can't be parsed
-      expect(console.log).toHaveBeenCalledWith(
-        "[SetlistFM] [INFO] test message",
-      );
+      expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] test message");
 
       // Restore original Error
       globalThis.Error = originalError;
@@ -599,9 +573,7 @@ describe("Logger", () => {
       logger.info("test message");
 
       // Should still log without location when caller line is missing
-      expect(console.log).toHaveBeenCalledWith(
-        "[SetlistFM] [INFO] test message",
-      );
+      expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] test message");
 
       // Restore original Error
       globalThis.Error = originalError;
@@ -630,9 +602,7 @@ describe("Logger", () => {
       logger.info("test message");
 
       // Should still log without location when exception occurs
-      expect(console.log).toHaveBeenCalledWith(
-        "[SetlistFM] [INFO] test message",
-      );
+      expect(console.log).toHaveBeenCalledWith("[SetlistFM] [INFO] test message");
 
       // Restore original Error
       globalThis.Error = originalError;
@@ -652,7 +622,8 @@ describe("Logger", () => {
           super(message);
           // This stack trace line has a filepath that ends with "/"
           // When "path/".split("/").pop() is called, it returns "" (empty string)
-          this.stack = "Error\n    at getCallerLocation\n    at log\n    at info\n    at function (path/:123:45)";
+          this.stack =
+            "Error\n    at getCallerLocation\n    at log\n    at info\n    at function (path/:123:45)";
         }
       } as any;
 
@@ -662,9 +633,7 @@ describe("Logger", () => {
       // "path/".split("/").pop() returns "" (empty string is falsy)
       // So it falls back to the original filePath which is "path/"
       // Final location becomes "path/:123"
-      expect(console.log).toHaveBeenCalledWith(
-        "[path/:123] [SetlistFM] [INFO] test message",
-      );
+      expect(console.log).toHaveBeenCalledWith("[path/:123] [SetlistFM] [INFO] test message");
 
       // Restore original Error
       globalThis.Error = originalError;

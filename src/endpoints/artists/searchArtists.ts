@@ -29,13 +29,16 @@ export async function searchArtists(
   httpClient: HttpClient,
   params: SearchArtistsParams,
 ): Promise<Artists> {
-  const validatedParams = validateWithSchema(SearchArtistsParamsSchema, params, "search parameters");
+  const validatedParams = validateWithSchema(
+    SearchArtistsParamsSchema,
+    params,
+    "search parameters",
+  );
   const endpoint = "/search/artists";
 
   try {
     return await httpClient.get<Artists>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to search artists");
   }
 }

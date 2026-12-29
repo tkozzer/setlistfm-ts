@@ -53,7 +53,9 @@ async function searchArtistsExample(): Promise<void> {
     });
 
     console.log(`✅ Found ${paginatedSearch.total} artists matching "Beatles"`);
-    console.log(`📄 Page ${paginatedSearch.page}, ${paginatedSearch.itemsPerPage} items per page\n`);
+    console.log(
+      `📄 Page ${paginatedSearch.page}, ${paginatedSearch.itemsPerPage} items per page\n`,
+    );
 
     paginatedSearch.artist.slice(0, 5).forEach((artist, index) => {
       console.log(`${index + 1}. ${artist.name}`);
@@ -94,14 +96,12 @@ async function searchArtistsExample(): Promise<void> {
         console.log("❌ No artists found matching the search criteria");
         console.log(`📊 Total results: ${emptySearch.total}`);
       }
-    }
-    catch (searchError: any) {
+    } catch (searchError: any) {
       // Handle expected 404 when no results are found
       if (searchError.statusCode === 404) {
         console.log("❌ No artists found matching the search criteria (404 response)");
         console.log("   This is expected when searching for non-existent artists");
-      }
-      else {
+      } else {
         // Re-throw unexpected errors
         throw searchError;
       }
@@ -111,10 +111,13 @@ async function searchArtistsExample(): Promise<void> {
     console.log("\n📊 Rate limiting information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error searching for artists:", error);
 
     if (error instanceof Error) {
@@ -125,7 +128,7 @@ async function searchArtistsExample(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  searchArtistsExample();
+  void searchArtistsExample();
 }
 
 export { searchArtistsExample };

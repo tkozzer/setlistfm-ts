@@ -7,12 +7,9 @@
 
 import type { LibraryInfo, ResponseMetadata } from "../metadata";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
-import {
-  createResponseMetadata,
-  getLibraryInfo,
-} from "../metadata";
+import { createResponseMetadata, getLibraryInfo } from "../metadata";
 
 describe("Metadata Utilities", () => {
   describe("createResponseMetadata", () => {

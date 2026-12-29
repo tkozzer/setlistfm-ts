@@ -35,8 +35,7 @@ export async function getSetlist(httpClient: HttpClient, setlistId: string): Pro
   try {
     const response = await httpClient.get<Setlist>(endpoint);
     return validateWithSchema(SetlistSchema, response, "setlist response");
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve setlist");
   }
 }

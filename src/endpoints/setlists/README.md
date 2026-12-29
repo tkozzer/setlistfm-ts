@@ -143,7 +143,7 @@ import { searchSetlists } from "./setlists";
 
 // Search by artist name
 const results: Setlists = await searchSetlists(httpClient, {
-  artistName: "The Beatles"
+  artistName: "The Beatles",
 });
 
 console.log(results.total); // Total number of matching setlists
@@ -154,21 +154,21 @@ const filteredResults: Setlists = await searchSetlists(httpClient, {
   artistName: "The Beatles",
   cityName: "Hollywood",
   year: 1964,
-  p: 1 // First page
+  p: 1, // First page
 });
 
 // Search by date and venue
 const concert: Setlists = await searchSetlists(httpClient, {
   artistMbid: "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
   date: "23-08-1964",
-  venueName: "Hollywood Bowl"
+  venueName: "Hollywood Bowl",
 });
 
 // Search with pagination
 const page2: Setlists = await searchSetlists(httpClient, {
   artistName: "Beatles",
   year: 1964,
-  p: 2 // Second page
+  p: 2, // Second page
 });
 ```
 
@@ -195,7 +195,7 @@ import { createSetlistFMClient } from "setlistfm-ts";
 
 const client = createSetlistFMClient({
   apiKey: "your-api-key",
-  userAgent: "YourApp/1.0.0"
+  userAgent: "YourApp/1.0.0",
 });
 
 try {
@@ -210,19 +210,14 @@ try {
   if (setlist.set[0]?.song) {
     console.log("Songs:");
     setlist.set[0].song.forEach((song, index) => {
-      const guestInfo = song.with
-        ? ` (with ${song.with.name})`
-        : "";
-      const coverInfo = song.cover
-        ? ` (${song.cover.name} cover)`
-        : "";
+      const guestInfo = song.with ? ` (with ${song.with.name})` : "";
+      const coverInfo = song.cover ? ` (${song.cover.name} cover)` : "";
       const tapeInfo = song.tape ? " [TAPE]" : "";
 
       console.log(`${index + 1}. ${song.name}${guestInfo}${coverInfo}${tapeInfo}`);
     });
   }
-}
-catch (error) {
+} catch (error) {
   console.error("Error fetching setlist:", error.message);
 }
 ```
@@ -234,7 +229,7 @@ import { createSetlistFMClient } from "setlistfm-ts";
 
 const client = createSetlistFMClient({
   apiKey: "your-api-key",
-  userAgent: "YourApp/1.0.0"
+  userAgent: "YourApp/1.0.0",
 });
 
 try {
@@ -242,7 +237,7 @@ try {
   const recentSetlists = await client.setlists.searchSetlists({
     cityName: "New York",
     year: 2024,
-    p: 1
+    p: 1,
   });
 
   console.log(`Found ${recentSetlists.total} setlists in New York for 2024`);
@@ -265,13 +260,12 @@ try {
     const nextPage = await client.setlists.searchSetlists({
       cityName: "New York",
       year: 2024,
-      p: recentSetlists.page + 1
+      p: recentSetlists.page + 1,
     });
 
     console.log(`Page ${nextPage.page} has ${nextPage.setlist.length} more setlists`);
   }
-}
-catch (error) {
+} catch (error) {
   console.error("Error searching setlists:", error.message);
 }
 ```
@@ -283,26 +277,28 @@ import { createSetlistFMClient } from "setlistfm-ts";
 
 const client = createSetlistFMClient({
   apiKey: "your-api-key",
-  userAgent: "YourApp/1.0.0"
+  userAgent: "YourApp/1.0.0",
 });
 
 async function findTourSetlists(artistName: string, tourName: string) {
   try {
     const results = await client.setlists.searchSetlists({
       artistName,
-      tourName
+      tourName,
     });
 
     console.log(`Found ${results.total} setlists for ${artistName} - ${tourName}`);
 
     // Group setlists by year
-    const setlistsByYear = results.setlist.reduce((acc, setlist) => {
-      const year = setlist.eventDate.split("-")[2]; // Extract year from dd-MM-yyyy
-      if (!acc[year])
-        acc[year] = [];
-      acc[year].push(setlist);
-      return acc;
-    }, {} as Record<string, typeof results.setlist>);
+    const setlistsByYear = results.setlist.reduce(
+      (acc, setlist) => {
+        const year = setlist.eventDate.split("-")[2]; // Extract year from dd-MM-yyyy
+        if (!acc[year]) acc[year] = [];
+        acc[year].push(setlist);
+        return acc;
+      },
+      {} as Record<string, typeof results.setlist>,
+    );
 
     // Display results by year
     Object.entries(setlistsByYear).forEach(([year, setlists]) => {
@@ -313,8 +309,7 @@ async function findTourSetlists(artistName: string, tourName: string) {
     });
 
     return results;
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error finding tour setlists:", error.message);
     throw error;
   }
@@ -343,26 +338,21 @@ import {
   AuthenticationError,
   NotFoundError,
   SetlistFMAPIError,
-  ValidationError
+  ValidationError,
 } from "setlistfm-ts";
 
 try {
   const setlist = await client.setlists.getSetlist("invalid-id");
-}
-catch (error) {
+} catch (error) {
   if (error instanceof ValidationError) {
     console.error("Invalid input:", error.message);
-  }
-  else if (error instanceof NotFoundError) {
+  } else if (error instanceof NotFoundError) {
     console.error("Setlist not found:", error.message);
-  }
-  else if (error instanceof AuthenticationError) {
+  } else if (error instanceof AuthenticationError) {
     console.error("Authentication failed:", error.message);
-  }
-  else if (error instanceof SetlistFMAPIError) {
+  } else if (error instanceof SetlistFMAPIError) {
     console.error("API error:", error.message, "Status:", error.statusCode);
-  }
-  else {
+  } else {
     console.error("Unexpected error:", error.message);
   }
 }

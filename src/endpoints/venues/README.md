@@ -106,19 +106,19 @@ console.log(results.venue.length); // Number of venues on this page
 const nyResults = await searchVenues(httpClient, {
   cityName: "New York",
   country: "US",
-  p: 1
+  p: 1,
 });
 
 // Search by state
 const californiaResults = await searchVenues(httpClient, {
   state: "California",
   stateCode: "CA",
-  p: 2
+  p: 2,
 });
 
 // Search by city geoId
 const geoResults = await searchVenues(httpClient, {
-  cityId: "5128581"
+  cityId: "5128581",
 });
 
 // Complex search with multiple criteria
@@ -126,7 +126,7 @@ const complexSearch = await searchVenues(httpClient, {
   name: "Arena",
   cityName: "Los Angeles",
   country: "US",
-  state: "California"
+  state: "California",
 });
 ```
 
@@ -249,7 +249,7 @@ async function exploreVenues(httpClient: HttpClient) {
     // Search for venues in New York
     const searchResults = await searchVenues(httpClient, {
       cityName: "New York",
-      country: "US"
+      country: "US",
     });
 
     console.log(`Found ${searchResults.total} venues in New York`);
@@ -274,8 +274,7 @@ async function exploreVenues(httpClient: HttpClient) {
         console.log(`- ${setlist.artist.name} (${setlist.eventDate})`);
       });
     }
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error exploring venues:", error);
   }
 }

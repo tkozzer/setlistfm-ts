@@ -17,11 +17,7 @@ export {
   SearchArtistsParamsSchema,
 } from "./artists";
 
-export type {
-  Artists,
-  GetArtistSetlistsParams,
-  SearchArtistsParams,
-} from "./artists";
+export type { Artists, GetArtistSetlistsParams, SearchArtistsParams } from "./artists";
 
 // Export cities (excluding Country/Countries exported from countries)
 export {
@@ -34,12 +30,7 @@ export {
   SearchCitiesParamsSchema,
 } from "./cities";
 
-export type {
-  Cities,
-  City,
-  Coords,
-  SearchCitiesParams,
-} from "./cities";
+export type { Cities, City, Coords, SearchCitiesParams } from "./cities";
 
 // Export countries
 export {
@@ -50,11 +41,7 @@ export {
   SearchCountriesParamsSchema,
 } from "./countries";
 
-export type {
-  Countries,
-  Country,
-  SearchCountriesParams,
-} from "./countries";
+export type { Countries, Country, SearchCountriesParams } from "./countries";
 
 // Export setlists
 export {
@@ -114,9 +101,4 @@ export {
   VenuesSchema,
 } from "./venues";
 
-export type {
-  GetVenueSetlistsParams,
-  SearchVenuesParams,
-  Venue,
-  Venues,
-} from "./venues";
+export type { GetVenueSetlistsParams, SearchVenuesParams, Venue, Venues } from "./venues";

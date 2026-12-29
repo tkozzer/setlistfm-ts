@@ -31,7 +31,9 @@ async function searchSetlistsExample(): Promise<void> {
     });
 
     console.log(`✅ Search successful! Found ${beatlesSetlists.total} Beatles setlists`);
-    console.log(`Page ${beatlesSetlists.page} of ${Math.ceil(beatlesSetlists.total / beatlesSetlists.itemsPerPage)}`);
+    console.log(
+      `Page ${beatlesSetlists.page} of ${Math.ceil(beatlesSetlists.total / beatlesSetlists.itemsPerPage)}`,
+    );
     console.log(`Showing ${beatlesSetlists.setlist.length} setlists:\n`);
 
     beatlesSetlists.setlist.slice(0, 3).forEach((setlist, index) => {
@@ -40,7 +42,9 @@ async function searchSetlistsExample(): Promise<void> {
       if (setlist.tour) {
         console.log(`   Tour: ${setlist.tour.name}`);
       }
-      console.log(`   Songs: ${setlist.sets.set.reduce((total, set) => total + set.song.length, 0)}`);
+      console.log(
+        `   Songs: ${setlist.sets.set.reduce((total, set) => total + set.song.length, 0)}`,
+      );
       console.log(`   URL: ${setlist.url}\n`);
     });
 
@@ -54,7 +58,9 @@ async function searchSetlistsExample(): Promise<void> {
       p: 1,
     });
 
-    console.log(`✅ Search successful! Found ${msgSetlists.total} setlists at Madison Square Garden in 2023`);
+    console.log(
+      `✅ Search successful! Found ${msgSetlists.total} setlists at Madison Square Garden in 2023`,
+    );
 
     if (msgSetlists.setlist.length > 0) {
       console.log("Recent shows:\n");
@@ -64,7 +70,9 @@ async function searchSetlistsExample(): Promise<void> {
         if (setlist.tour) {
           console.log(`   Tour: ${setlist.tour.name}`);
         }
-        console.log(`   Songs: ${setlist.sets.set.reduce((total, set) => total + set.song.length, 0)}`);
+        console.log(
+          `   Songs: ${setlist.sets.set.reduce((total, set) => total + set.song.length, 0)}`,
+        );
       });
     }
 
@@ -82,28 +90,31 @@ async function searchSetlistsExample(): Promise<void> {
 
     if (londonSetlists.setlist.length > 0) {
       // Group by venue
-      const venueGroups = londonSetlists.setlist.reduce((acc, setlist) => {
-        const venueName = setlist.venue.name;
-        if (!acc[venueName]) {
-          acc[venueName] = [];
-        }
-        acc[venueName].push(setlist);
-        return acc;
-      }, {} as Record<string, typeof londonSetlists.setlist>);
+      const venueGroups = londonSetlists.setlist.reduce(
+        (acc, setlist) => {
+          const venueName = setlist.venue.name;
+          if (!acc[venueName]) {
+            acc[venueName] = [];
+          }
+          acc[venueName].push(setlist);
+          return acc;
+        },
+        {} as Record<string, typeof londonSetlists.setlist>,
+      );
 
       console.log("\nShows by venue:\n");
-      Object.entries(venueGroups).slice(0, 3).forEach(([venue, setlists]) => {
-        console.log(`📍 ${venue} (${setlists.length} show${setlists.length === 1
-          ? ""
-          : "s"}):`);
-        setlists.slice(0, 2).forEach((setlist) => {
-          console.log(`   • ${setlist.artist.name} - ${setlist.eventDate}`);
+      Object.entries(venueGroups)
+        .slice(0, 3)
+        .forEach(([venue, setlists]) => {
+          console.log(`📍 ${venue} (${setlists.length} show${setlists.length === 1 ? "" : "s"}):`);
+          setlists.slice(0, 2).forEach((setlist) => {
+            console.log(`   • ${setlist.artist.name} - ${setlist.eventDate}`);
+          });
+          if (setlists.length > 2) {
+            console.log(`   ... and ${setlists.length - 2} more`);
+          }
+          console.log();
         });
-        if (setlists.length > 2) {
-          console.log(`   ... and ${setlists.length - 2} more`);
-        }
-        console.log();
-      });
     }
 
     // Example 4: Search with pagination
@@ -131,7 +142,9 @@ async function searchSetlistsExample(): Promise<void> {
       console.log("Most recent setlists from page 2:\n");
 
       page2.setlist.slice(0, 3).forEach((setlist, index) => {
-        console.log(`${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}, ${setlist.venue.city?.name}`);
+        console.log(
+          `${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}, ${setlist.venue.city?.name}`,
+        );
       });
     }
 
@@ -144,14 +157,18 @@ async function searchSetlistsExample(): Promise<void> {
       date: specificDate,
     });
 
-    console.log(`✅ Search successful! Found ${dateSetlists.total} setlist${dateSetlists.total === 1
-      ? ""
-      : "s"} on ${specificDate}`);
+    console.log(
+      `✅ Search successful! Found ${dateSetlists.total} setlist${
+        dateSetlists.total === 1 ? "" : "s"
+      } on ${specificDate}`,
+    );
 
     dateSetlists.setlist.forEach((setlist, index) => {
       console.log(`${index + 1}. ${setlist.artist.name} at ${setlist.venue.name}`);
       if (setlist.venue.city) {
-        console.log(`   Location: ${setlist.venue.city.name}, ${setlist.venue.city.state || setlist.venue.city.country?.name}`);
+        console.log(
+          `   Location: ${setlist.venue.city.name}, ${setlist.venue.city.state || setlist.venue.city.country?.name}`,
+        );
       }
       if (setlist.tour) {
         console.log(`   Tour: ${setlist.tour.name}`);
@@ -162,10 +179,13 @@ async function searchSetlistsExample(): Promise<void> {
     console.log("\n📊 Rate limiting information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error searching setlists:", error);
 
     if (error instanceof Error) {
@@ -176,7 +196,7 @@ async function searchSetlistsExample(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  searchSetlistsExample();
+  void searchSetlistsExample();
 }
 
 export { searchSetlistsExample };

@@ -34,10 +34,8 @@ const SETLIST_DATE_REGEX = /^(\d{2})-(\d{2})-(\d{4})$/;
 const LAST_UPDATED_QUERY_REGEX = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/;
 const LAST_UPDATED_RESPONSE_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{4}$/;
 
-const TrimmedStringSchema: Schema<string> = createSchema(input =>
-  typeof input === "string"
-    ? ok(input.trim())
-    : fail("Expected string"),
+const TrimmedStringSchema: Schema<string> = createSchema((input) =>
+  typeof input === "string" ? ok(input.trim()) : fail("Expected string"),
 );
 
 const PositiveIntSchema = createIntegerSchema({ min: 1 });
@@ -54,7 +52,7 @@ const EventYearSchema: Schema<number> = createSchema((input) => {
   }).safeParse(input);
 });
 
-const ResponseLastUpdatedSchema: Schema<string> = createSchema(input =>
+const ResponseLastUpdatedSchema: Schema<string> = createSchema((input) =>
   typeof input === "string" && LAST_UPDATED_RESPONSE_REGEX.test(input)
     ? ok(input)
     : fail("lastUpdated must be in yyyy-MM-ddTHH:mm:ss.SSSZZZZZ format"),
@@ -108,9 +106,7 @@ export const SetlistDateSchema: Schema<string> = createSchema((input) => {
   const day = Number.parseInt(match[1], 10);
   const month = Number.parseInt(match[2], 10);
   const year = Number.parseInt(match[3], 10);
-  return isValidCalendarDate(year, month, day)
-    ? ok(input)
-    : fail("Date must be a valid date");
+  return isValidCalendarDate(year, month, day) ? ok(input) : fail("Date must be a valid date");
 });
 
 /**
@@ -206,46 +202,54 @@ export const SetlistSchema: Schema<Setlist> = createObjectSchema<Setlist>(
 /**
  * Schema for setlists collection response validation.
  */
-export const SetlistsSchema: Schema<Setlists> = createPaginatedSchema("setlist", SetlistSchema, "Setlists response");
+export const SetlistsSchema: Schema<Setlists> = createPaginatedSchema(
+  "setlist",
+  SetlistSchema,
+  "Setlists response",
+);
 
 /**
  * Schema for search setlists parameters.
  * Requires at least one search filter parameter (excluding pagination `p`).
  */
-export const SearchSetlistsParamsSchema: Schema<SearchSetlistsParams> = createObjectSchema<SearchSetlistsParams>(
-  {
-    p: { schema: PageNumberSchema, optional: true },
-    artistMbid: { schema: MbidSchema, optional: true },
-    artistName: { schema: NonEmptyStringSchema, optional: true },
-    artistTmid: { schema: PositiveIntSchema, optional: true },
-    cityId: { schema: NonEmptyStringSchema, optional: true },
-    cityName: { schema: NonEmptyStringSchema, optional: true },
-    countryCode: { schema: CountryCodeSchema, optional: true },
-    date: { schema: SetlistDateSchema, optional: true },
-    lastFm: { schema: PositiveIntSchema, optional: true },
-    lastUpdated: { schema: LastUpdatedSchema, optional: true },
-    state: { schema: NonEmptyStringSchema, optional: true },
-    stateCode: { schema: NonEmptyStringSchema, optional: true },
-    tourName: { schema: NonEmptyStringSchema, optional: true },
-    venueId: { schema: NonEmptyStringSchema, optional: true },
-    venueName: { schema: NonEmptyStringSchema, optional: true },
-    year: { schema: EventYearSchema, optional: true },
-  },
-  {
-    objectMessage: "Search parameters must be an object",
-    refine: (data) => {
-      const hasFilter = Object.entries(data).some(([key, value]) => key !== "p" && value !== undefined);
-      return hasFilter ? null : "At least one search parameter must be provided";
+export const SearchSetlistsParamsSchema: Schema<SearchSetlistsParams> =
+  createObjectSchema<SearchSetlistsParams>(
+    {
+      p: { schema: PageNumberSchema, optional: true },
+      artistMbid: { schema: MbidSchema, optional: true },
+      artistName: { schema: NonEmptyStringSchema, optional: true },
+      artistTmid: { schema: PositiveIntSchema, optional: true },
+      cityId: { schema: NonEmptyStringSchema, optional: true },
+      cityName: { schema: NonEmptyStringSchema, optional: true },
+      countryCode: { schema: CountryCodeSchema, optional: true },
+      date: { schema: SetlistDateSchema, optional: true },
+      lastFm: { schema: PositiveIntSchema, optional: true },
+      lastUpdated: { schema: LastUpdatedSchema, optional: true },
+      state: { schema: NonEmptyStringSchema, optional: true },
+      stateCode: { schema: NonEmptyStringSchema, optional: true },
+      tourName: { schema: NonEmptyStringSchema, optional: true },
+      venueId: { schema: NonEmptyStringSchema, optional: true },
+      venueName: { schema: NonEmptyStringSchema, optional: true },
+      year: { schema: EventYearSchema, optional: true },
     },
-  },
-);
+    {
+      objectMessage: "Search parameters must be an object",
+      refine: (data) => {
+        const hasFilter = Object.entries(data).some(
+          ([key, value]) => key !== "p" && value !== undefined,
+        );
+        return hasFilter ? null : "At least one search parameter must be provided";
+      },
+    },
+  );
 
 /**
  * Schema for get setlist parameters.
  */
-export const GetSetlistParamsSchema: Schema<GetSetlistParams> = createObjectSchema<GetSetlistParams>(
-  {
-    setlistId: { schema: SetlistIdSchema },
-  },
-  { objectMessage: "Setlist parameters must be an object" },
-);
+export const GetSetlistParamsSchema: Schema<GetSetlistParams> =
+  createObjectSchema<GetSetlistParams>(
+    {
+      setlistId: { schema: SetlistIdSchema },
+    },
+    { objectMessage: "Setlist parameters must be an object" },
+  );

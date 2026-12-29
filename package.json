@@ -1,32 +1,36 @@
 {
   "name": "setlistfm-ts",
   "version": "0.7.6",
-  "type": "module",
-  "sideEffects": false,
-  "packageManager": "pnpm@10.34.10",
   "description": "A zero-dependency TypeScript client for the setlist.fm REST API",
-  "author": "tkozzer <tkoz.dev@gmail.com>",
-  "license": "MIT",
+  "keywords": [
+    "api",
+    "client",
+    "music",
+    "sdk",
+    "setlist.fm",
+    "typescript",
+    "zero-dependencies"
+  ],
   "homepage": "https://github.com/tkozzer/setlistfm-ts#readme",
+  "bugs": {
+    "url": "https://github.com/tkozzer/setlistfm-ts/issues"
+  },
+  "license": "MIT",
+  "author": "tkozzer <tkoz.dev@gmail.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tkozzer/setlistfm-ts.git"
   },
-  "bugs": {
-    "url": "https://github.com/tkozzer/setlistfm-ts/issues"
-  },
-  "keywords": [
-    "setlist.fm",
-    "api",
-    "music",
-    "client",
-    "sdk",
-    "typescript",
-    "zero-dependencies"
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
       "import": {
@@ -39,45 +43,45 @@
       }
     }
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "files": [
-    "LICENSE",
-    "README.md",
-    "dist"
-  ],
   "scripts": {
-    "build": "tsdown",
-    "build:minified": "NODE_ENV=production tsdown",
-    "build:analyze": "pnpm build:minified && ls -lh dist/",
+    "dev": "vp pack --watch --no-minify --sourcemap",
+    "build": "vp pack",
+    "build:dev": "vp pack --no-minify --sourcemap",
+    "build:minified": "vp pack --minify --no-sourcemap",
+    "build:analyze": "vp pack --minify --no-sourcemap",
     "build:verify": "pnpm build:minified && pnpm test:build",
-    "test": "vitest run src/",
-    "test:watch": "vitest watch src/",
-    "test:coverage": "vitest run --coverage src/",
-    "test:build": "vitest run tests/buildVerification.test.ts",
+    "test": "vp test run src/",
+    "test:watch": "vp test watch src/",
+    "test:coverage": "vp test run --coverage src/",
+    "test:build": "vp test run tests/buildVerification.test.ts",
     "test:all": "pnpm test && pnpm build:verify",
-    "lint": "eslint src examples tests *.ts *.mjs",
-    "lint:fix": "eslint src examples tests *.ts *.mjs --fix",
-    "lint:src": "eslint src",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "lint:src": "vp lint src",
     "type-check": "tsc --noEmit",
     "type-check:publish": "tsc -p tsconfig.publish.json --noEmit",
-    "check": "pnpm type-check && pnpm lint && pnpm test",
+    "check": "vp check && pnpm type-check && pnpm type-check:publish",
+    "check:fix": "vp check --fix",
     "prepack": "pnpm build:minified",
-    "prepublishOnly": "pnpm lint:src && pnpm type-check:publish && pnpm test && pnpm build:verify"
+    "prepublishOnly": "vp check && pnpm type-check:publish && pnpm test && pnpm build:verify"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^10.0.0",
-    "@types/node": "^24.19.5",
-    "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
-    "tsdown": "^0.23.13",
-    "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
-  "pnpm": {
-    "overrides": {
-      "katex": ">=0.18.2"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^22.18.0 || ^24.11.0 || >=26.0.0",
+      "onFail": "ignore"
     }
-  }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@12.31.0"
 }

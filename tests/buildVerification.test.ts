@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = resolve(".");
@@ -61,12 +61,7 @@ describe("Build & Package Consumer Verification", () => {
         // 1. Pack actual tarball into temp dir (skipping prepack since dist is already built)
         const { stdout: packStdout } = await execFileAsync(
           "npm",
-          [
-            "pack",
-            "--ignore-scripts",
-            "--pack-destination",
-            workDir,
-          ],
+          ["pack", "--ignore-scripts", "--pack-destination", workDir],
           { cwd: repoRoot },
         );
         const tgzName = packStdout.trim().split("\n").pop()!.trim();
@@ -75,13 +70,7 @@ describe("Build & Package Consumer Verification", () => {
         // 2. Unpack tarball into node_modules/setlistfm-ts of an isolated consumer project
         const pkgDir = join(workDir, "node_modules", "setlistfm-ts");
         await mkdir(pkgDir, { recursive: true });
-        await execFileAsync("tar", [
-          "-xzf",
-          tgzPath,
-          "-C",
-          pkgDir,
-          "--strip-components=1",
-        ]);
+        await execFileAsync("tar", ["-xzf", tgzPath, "-C", pkgDir, "--strip-components=1"]);
 
         // Confirm zero runtime dependencies in packed package.json
         const packedPkg = JSON.parse(await readFile(join(pkgDir, "package.json"), "utf-8")) as {
@@ -200,14 +189,12 @@ export async function verifyTypes(): Promise<void> {
         );
 
         const tscBin = resolve(repoRoot, "node_modules/.bin/tsc");
-        const tscRun = await execFileAsync(tscBin, [
-          "-p",
-          join(workDir, "tsconfig.json"),
-        ], { cwd: workDir });
+        const tscRun = await execFileAsync(tscBin, ["-p", join(workDir, "tsconfig.json")], {
+          cwd: workDir,
+        });
         expect(tscRun.stdout.trim()).toBe("");
         expect(tscRun.stderr.trim()).toBe("");
-      }
-      finally {
+      } finally {
         await rm(workDir, { recursive: true, force: true });
       }
     }, 30000);

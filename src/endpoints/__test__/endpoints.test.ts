@@ -5,12 +5,11 @@
  * @module endpoints
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
+import * as endpointsModule from "../index";
 
 describe("endpoints index exports", () => {
-  it("should export all artist, city, country, setlist, user, and venue functions and schemas", async () => {
-    const endpointsModule = await import("../index.js");
-
+  it("should export all artist, city, country, setlist, user, and venue functions and schemas", () => {
     expect(typeof endpointsModule.getArtist).toBe("function");
     expect(typeof endpointsModule.getArtistSetlists).toBe("function");
     expect(typeof endpointsModule.searchArtists).toBe("function");

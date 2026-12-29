@@ -43,8 +43,7 @@ export async function getUserEdited(
 
   try {
     return await httpClient.get<Setlists>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve user edited setlists");
   }
 }

@@ -30,8 +30,7 @@ export async function getArtist(httpClient: HttpClient, mbid: MBID): Promise<Art
 
   try {
     return await httpClient.get<Artist>(endpoint);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve artist");
   }
 }

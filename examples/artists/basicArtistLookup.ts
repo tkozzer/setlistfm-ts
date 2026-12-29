@@ -51,9 +51,10 @@ async function basicArtistLookup(): Promise<void> {
 
     if (searchResults.artist.length > 0) {
       // Get the first result that looks like the actual Metallica band
-      const metallica = searchResults.artist.find(artist =>
-        artist.name === "Metallica" || artist.name.includes("Metallica"),
-      ) || searchResults.artist[0];
+      const metallica =
+        searchResults.artist.find(
+          (artist) => artist.name === "Metallica" || artist.name.includes("Metallica"),
+        ) || searchResults.artist[0];
 
       console.log(`\n📋 Using artist from search results:`);
       console.log(`Name: ${metallica.name}`);
@@ -78,10 +79,13 @@ async function basicArtistLookup(): Promise<void> {
     console.log("\n📊 Rate limiting information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error looking up artist:", error);
 
     if (error instanceof Error) {
@@ -92,7 +96,7 @@ async function basicArtistLookup(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  basicArtistLookup();
+  void basicArtistLookup();
 }
 
 export { basicArtistLookup };

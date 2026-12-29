@@ -27,7 +27,9 @@ async function countriesAnalysis(): Promise<void> {
     // Display rate limiting information
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`📊 Rate Limiting: ${rateLimitStatus.profile.toUpperCase()} profile`);
-    console.log(`📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`);
+    console.log(
+      `📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`,
+    );
 
     // Phase 1: Get all countries
     console.log("🔍 Phase 1: Retrieving all supported countries");
@@ -38,35 +40,48 @@ async function countriesAnalysis(): Promise<void> {
 
     // Display rate limiting status after first request
     const afterPhase1 = client.getRateLimitStatus();
-    console.log(`📊 Rate Limiting Status: ${afterPhase1.requestsThisSecond}/${afterPhase1.secondLimit} requests this second\n`);
+    console.log(
+      `📊 Rate Limiting Status: ${afterPhase1.requestsThisSecond}/${afterPhase1.secondLimit} requests this second\n`,
+    );
 
     // Phase 2: Country analysis
     console.log("📊 Phase 2: Country data analysis");
     console.log("=".repeat(50));
 
     // Analyze country name lengths
-    const nameLengths = countriesResult.country.map(c => c.name.length);
+    const nameLengths = countriesResult.country.map((c) => c.name.length);
     const avgNameLength = nameLengths.reduce((a, b) => a + b, 0) / nameLengths.length;
-    const shortestCountry = countriesResult.country.reduce((a, b) => a.name.length < b.name.length
-      ? a
-      : b);
-    const longestCountry = countriesResult.country.reduce((a, b) => a.name.length > b.name.length
-      ? a
-      : b);
+    const shortestCountry = countriesResult.country.reduce((a, b) =>
+      a.name.length < b.name.length ? a : b,
+    );
+    const longestCountry = countriesResult.country.reduce((a, b) =>
+      a.name.length > b.name.length ? a : b,
+    );
 
     console.log(`📏 Country name statistics:`);
     console.log(`   Average name length: ${avgNameLength.toFixed(1)} characters`);
-    console.log(`   Shortest: "${shortestCountry.name}" (${shortestCountry.code}) - ${shortestCountry.name.length} chars`);
-    console.log(`   Longest: "${longestCountry.name}" (${longestCountry.code}) - ${longestCountry.name.length} chars\n`);
+    console.log(
+      `   Shortest: "${shortestCountry.name}" (${shortestCountry.code}) - ${shortestCountry.name.length} chars`,
+    );
+    console.log(
+      `   Longest: "${longestCountry.name}" (${longestCountry.code}) - ${longestCountry.name.length} chars\n`,
+    );
 
     // Analyze country codes
     console.log(`🏷️  Country code analysis:`);
     const codePattern = /^[A-Z]{2}$/;
-    const validCodes = countriesResult.country.filter(c => codePattern.test(c.code));
-    console.log(`   All codes follow ISO 3166-1 alpha-2 format: ${validCodes.length === countriesResult.country.length
-      ? "✅ Yes"
-      : "❌ No"}`);
-    console.log(`   Code examples: ${countriesResult.country.slice(0, 10).map(c => c.code).join(", ")}\n`);
+    const validCodes = countriesResult.country.filter((c) => codePattern.test(c.code));
+    console.log(
+      `   All codes follow ISO 3166-1 alpha-2 format: ${
+        validCodes.length === countriesResult.country.length ? "✅ Yes" : "❌ No"
+      }`,
+    );
+    console.log(
+      `   Code examples: ${countriesResult.country
+        .slice(0, 10)
+        .map((c) => c.code)
+        .join(", ")}\n`,
+    );
 
     // Phase 3: Regional groupings
     console.log("🌍 Phase 3: Regional country groupings");
@@ -118,18 +133,7 @@ async function countriesAnalysis(): Promise<void> {
         "UA",
         "VA",
       ],
-      "🌎 North America": [
-        "CA",
-        "US",
-        "MX",
-        "GT",
-        "BZ",
-        "SV",
-        "HN",
-        "NI",
-        "CR",
-        "PA",
-      ],
+      "🌎 North America": ["CA", "US", "MX", "GT", "BZ", "SV", "HN", "NI", "CR", "PA"],
       "🌏 Asia": [
         "CN",
         "JP",
@@ -209,16 +213,21 @@ async function countriesAnalysis(): Promise<void> {
     };
 
     for (const [regionName, codes] of Object.entries(regions)) {
-      const regionCountries = countriesResult.country.filter(c => codes.includes(c.code));
-      const foundCodes = regionCountries.map(c => c.code);
-      const coverage = (foundCodes.length / codes.length * 100).toFixed(1);
+      const regionCountries = countriesResult.country.filter((c) => codes.includes(c.code));
+      const foundCodes = regionCountries.map((c) => c.code);
+      const coverage = ((foundCodes.length / codes.length) * 100).toFixed(1);
 
       console.log(`${regionName}:`);
       console.log(`   Expected countries: ${codes.length}`);
       console.log(`   Found countries: ${foundCodes.length} (${coverage}% coverage)`);
 
       if (regionCountries.length > 0) {
-        console.log(`   Sample countries: ${regionCountries.slice(0, 5).map(c => `${c.name} (${c.code})`).join(", ")}`);
+        console.log(
+          `   Sample countries: ${regionCountries
+            .slice(0, 5)
+            .map((c) => `${c.name} (${c.code})`)
+            .join(", ")}`,
+        );
         if (regionCountries.length > 5) {
           console.log(`   ... and ${regionCountries.length - 5} more`);
         }
@@ -231,19 +240,11 @@ async function countriesAnalysis(): Promise<void> {
     console.log("=".repeat(50));
 
     // Test a few major countries to see their city data
-    const majorCountries = [
-      "US",
-      "GB",
-      "DE",
-      "FR",
-      "CA",
-      "AU",
-      "JP",
-    ];
+    const majorCountries = ["US", "GB", "DE", "FR", "CA", "AU", "JP"];
     const countryStats: Array<{ country: string; name: string; totalCities: number }> = [];
 
     for (const countryCode of majorCountries) {
-      const country = countriesResult.country.find(c => c.code === countryCode);
+      const country = countriesResult.country.find((c) => c.code === countryCode);
       if (country) {
         try {
           console.log(`🔍 Checking cities in ${country.name} (${countryCode})...`);
@@ -265,18 +266,19 @@ async function countriesAnalysis(): Promise<void> {
 
           if (citiesResult.cities.length > 0) {
             const sampleCities = citiesResult.cities.slice(0, 3);
-            console.log(`   🏙️  Sample cities: ${sampleCities.map(c => c.name).join(", ")}`);
+            console.log(`   🏙️  Sample cities: ${sampleCities.map((c) => c.name).join(", ")}`);
           }
 
           // Display rate limiting status during integration testing
           const duringIntegration = client.getRateLimitStatus();
-          console.log(`   📊 Rate Limiting: ${duringIntegration.requestsThisSecond}/${duringIntegration.secondLimit} requests this second`);
+          console.log(
+            `   📊 Rate Limiting: ${duringIntegration.requestsThisSecond}/${duringIntegration.secondLimit} requests this second`,
+          );
 
           // Small delay to be respectful to the API
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
-        catch (error) {
-          console.log(`   ❌ Error fetching cities for ${country.name}: ${error}`);
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        } catch (error) {
+          console.log(`   ❌ Error fetching cities for ${country.name}: ${String(error)}`);
         }
       }
       console.log();
@@ -287,17 +289,20 @@ async function countriesAnalysis(): Promise<void> {
     console.log("=".repeat(50));
 
     // Sort countries by city count
-    const sortedByCities = countryStats
-      .sort((a, b) => b.totalCities - a.totalCities);
+    const sortedByCities = countryStats.sort((a, b) => b.totalCities - a.totalCities);
 
     console.log("Top countries by number of cities:");
     sortedByCities.forEach((stat, index) => {
-      console.log(`${index + 1}. ${stat.name} (${stat.country}): ${stat.totalCities.toLocaleString()} cities`);
+      console.log(
+        `${index + 1}. ${stat.name} (${stat.country}): ${stat.totalCities.toLocaleString()} cities`,
+      );
     });
 
     // Calculate total cities across all tested countries
     const totalCitiesCount = sortedByCities.reduce((sum, stat) => sum + stat.totalCities, 0);
-    console.log(`\n📊 Total cities across ${sortedByCities.length} major countries: ${totalCitiesCount.toLocaleString()}`);
+    console.log(
+      `\n📊 Total cities across ${sortedByCities.length} major countries: ${totalCitiesCount.toLocaleString()}`,
+    );
 
     // Phase 6: Localization examples
     console.log("\n🌐 Phase 6: Country name localization examples");
@@ -316,10 +321,12 @@ async function countriesAnalysis(): Promise<void> {
     ];
 
     localizationExamples.forEach((example) => {
-      const country = countriesResult.country.find(c => c.code === example.code);
+      const country = countriesResult.country.find((c) => c.code === example.code);
       if (country) {
         const isLocalized = country.name !== example.englishName;
-        console.log(`${example.code}: ${country.name} ${isLocalized ? "🌐 (localized)" : "🇺🇸 (English)"}`);
+        console.log(
+          `${example.code}: ${country.name} ${isLocalized ? "🌐 (localized)" : "🇺🇸 (English)"}`,
+        );
       }
     });
 
@@ -327,7 +334,9 @@ async function countriesAnalysis(): Promise<void> {
     const finalStatus = client.getRateLimitStatus();
     console.log(`\n📊 Final Rate Limiting Status:`);
     console.log(`Profile: ${finalStatus.profile.toUpperCase()}`);
-    console.log(`Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`);
+    console.log(
+      `Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`,
+    );
     console.log(`Requests today: ${finalStatus.requestsThisDay}/${finalStatus.dayLimit}`);
 
     // Final summary
@@ -337,19 +346,24 @@ async function countriesAnalysis(): Promise<void> {
     console.log(`📊 Countries analyzed: ${countriesResult.country.length}`);
     console.log(`🏙️  Cities integration tested: ${countryStats.length} countries`);
     console.log(`🌍 Regional coverage: ${Object.keys(regions).length} regions analyzed`);
-    console.log(`📏 Name length range: ${shortestCountry.name.length}-${longestCountry.name.length} characters`);
-    console.log(`🔤 All country codes valid: ${validCodes.length === countriesResult.country.length
-      ? "Yes"
-      : "No"}`);
+    console.log(
+      `📏 Name length range: ${shortestCountry.name.length}-${longestCountry.name.length} characters`,
+    );
+    console.log(
+      `🔤 All country codes valid: ${
+        validCodes.length === countriesResult.country.length ? "Yes" : "No"
+      }`,
+    );
 
     if (countryStats.length > 0) {
       const topCountry = sortedByCities[0];
-      console.log(`🏆 Country with most cities: ${topCountry.name} (${topCountry.totalCities.toLocaleString()} cities)`);
+      console.log(
+        `🏆 Country with most cities: ${topCountry.name} (${topCountry.totalCities.toLocaleString()} cities)`,
+      );
     }
 
     console.log("\n✅ Countries analysis completed successfully with rate limiting protection!");
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error during countries analysis:", error);
 
     if (error instanceof Error) {
@@ -361,7 +375,7 @@ async function countriesAnalysis(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  countriesAnalysis();
+  void countriesAnalysis();
 }
 
 export { countriesAnalysis };

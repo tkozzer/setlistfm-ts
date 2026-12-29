@@ -143,9 +143,7 @@ export class SetlistFMClient implements SetlistFMClientPublic {
    * @returns {Promise<Setlists>} A promise that resolves to a paginated list of setlists.
    */
   getArtistSetlists(mbid: string, page?: number): Promise<Setlists> {
-    const params = page !== undefined
-      ? { p: page }
-      : {};
+    const params = page !== undefined ? { p: page } : {};
     return getArtistSetlists(this.httpClient, mbid, params);
   }
 
@@ -201,9 +199,7 @@ export class SetlistFMClient implements SetlistFMClientPublic {
    * @returns {Promise<Setlists>} A promise that resolves to a paginated list of setlists.
    */
   getVenueSetlists(id: string, page?: number): Promise<Setlists> {
-    const params = page !== undefined
-      ? { p: page }
-      : {};
+    const params = page !== undefined ? { p: page } : {};
     return getVenueSetlists(this.httpClient, id, params);
   }
 
@@ -263,9 +259,7 @@ export class SetlistFMClient implements SetlistFMClientPublic {
    * @returns {Promise<Setlists>} A promise that resolves to a paginated list of setlists.
    */
   getUserAttended(userId: string, page?: number): Promise<Setlists> {
-    const params = page !== undefined
-      ? { p: page }
-      : {};
+    const params = page !== undefined ? { p: page } : {};
     return getUserAttended(this.httpClient, userId, params);
   }
 
@@ -277,9 +271,7 @@ export class SetlistFMClient implements SetlistFMClientPublic {
    * @returns {Promise<Setlists>} A promise that resolves to a paginated list of setlists.
    */
   getUserEdited(userId: string, page?: number): Promise<Setlists> {
-    const params = page !== undefined
-      ? { p: page }
-      : {};
+    const params = page !== undefined ? { p: page } : {};
     return getUserEdited(this.httpClient, userId, params);
   }
 }

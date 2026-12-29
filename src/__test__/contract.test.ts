@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
   AuthenticationError,
@@ -62,7 +62,11 @@ describe("Local HTTP Contract Tests", () => {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
       const path = url.pathname;
 
-      const sendJson = (status: number, body: unknown, extraHeaders: Record<string, string> = {}): void => {
+      const sendJson = (
+        status: number,
+        body: unknown,
+        extraHeaders: Record<string, string> = {},
+      ): void => {
         res.writeHead(status, { "content-type": "application/json", ...extraHeaders });
         res.end(JSON.stringify(body));
       };
@@ -250,9 +254,7 @@ describe("Local HTTP Contract Tests", () => {
 
   afterAll(async () => {
     await new Promise<void>((resolveClose, rejectClose) => {
-      server.close(err => (err
-        ? rejectClose(err)
-        : resolveClose()));
+      server.close((err) => (err ? rejectClose(err) : resolveClose()));
     });
   });
 
@@ -268,10 +270,17 @@ describe("Local HTTP Contract Tests", () => {
     const artist = await client.getArtist("b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d");
     expect(artist.name).toBe("The Beatles");
 
-    const artistSearch = await client.searchArtists({ artistName: "The Beatles", sort: "relevance", p: 2 });
+    const artistSearch = await client.searchArtists({
+      artistName: "The Beatles",
+      sort: "relevance",
+      p: 2,
+    });
     expect(artistSearch.artist).toHaveLength(1);
 
-    const artistSetlists = await client.getArtistSetlists("b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", 2);
+    const artistSetlists = await client.getArtistSetlists(
+      "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+      2,
+    );
     expect(artistSetlists.page).toBe(2);
     expect(extractPaginationInfo(artistSetlists)).toEqual({
       currentPage: 2,
@@ -323,7 +332,7 @@ describe("Local HTTP Contract Tests", () => {
     expect(edited.setlist).toHaveLength(1);
 
     // Assert recorded HTTP paths, percent-encoding, and headers
-    expect(recorded.map(r => r.url)).toEqual([
+    expect(recorded.map((r) => r.url)).toEqual([
       "/rest/1.0/artist/b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
       "/rest/1.0/search/artists?p=2&artistName=The+Beatles&sort=relevance",
       "/rest/1.0/artist/b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d/setlists?p=2",
@@ -355,7 +364,7 @@ describe("Local HTTP Contract Tests", () => {
     });
 
     // 404 throws NotFoundError which is also SetlistFMAPIError & SetlistFMError
-    const err404 = await client.getArtist("11111111-1111-1111-1111-111111111111").catch(e => e);
+    const err404 = await client.getArtist("11111111-1111-1111-1111-111111111111").catch((e) => e);
     expect(err404).toBeInstanceOf(NotFoundError);
     expect(err404).toBeInstanceOf(SetlistFMAPIError);
     expect(err404).toBeInstanceOf(SetlistFMError);
@@ -368,7 +377,7 @@ describe("Local HTTP Contract Tests", () => {
       baseUrl,
       rateLimit: { profile: RateLimitProfile.DISABLED },
     });
-    const err401 = await unauthClient.searchCountries().catch(e => e);
+    const err401 = await unauthClient.searchCountries().catch((e) => e);
     expect(err401).toBeInstanceOf(AuthenticationError);
     expect(err401.statusCode).toBe(401);
 
@@ -378,16 +387,18 @@ describe("Local HTTP Contract Tests", () => {
       baseUrl,
       rateLimit: { profile: RateLimitProfile.DISABLED },
     });
-    const err403 = await forbiddenClient.searchCountries().catch(e => e);
+    const err403 = await forbiddenClient.searchCountries().catch((e) => e);
     expect(err403).toBeInstanceOf(AuthenticationError);
     expect(err403.statusCode).toBe(403);
 
     // 429 with Retry-After header
     customHandler = (_req, res) => {
       res.writeHead(429, { "content-type": "application/json", "retry-after": "3" });
-      res.end(JSON.stringify({ code: 429, status: "Too Many Requests", message: "Rate limit exceeded" }));
+      res.end(
+        JSON.stringify({ code: 429, status: "Too Many Requests", message: "Rate limit exceeded" }),
+      );
     };
-    const err429 = await client.searchCountries().catch(e => e);
+    const err429 = await client.searchCountries().catch((e) => e);
     expect(err429).toBeInstanceOf(RateLimitError);
     expect(err429.statusCode).toBe(429);
     expect(err429.retryAfter).toBe(3000);
@@ -395,26 +406,26 @@ describe("Local HTTP Contract Tests", () => {
     // 503 preserves exact 503 status code
     customHandler = (_req, res) => {
       res.writeHead(503, { "content-type": "application/json" });
-      res.end(JSON.stringify({ code: 503, status: "Service Unavailable", message: "Upstream maintenance" }));
+      res.end(
+        JSON.stringify({
+          code: 503,
+          status: "Service Unavailable",
+          message: "Upstream maintenance",
+        }),
+      );
     };
-    const err503 = await client.searchCountries().catch(e => e);
+    const err503 = await client.searchCountries().catch((e) => e);
     expect(err503).toBeInstanceOf(ServerError);
     expect(err503.statusCode).toBe(503);
     expect(err503.message).toBe("Upstream maintenance");
 
     // Client-side validation rejects page = 0 instead of dropping it
-    await expect(client.getArtistSetlists("b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", 0))
-      .rejects
-      .toBeInstanceOf(ValidationError);
-    await expect(client.getVenueSetlists("33d62cf9", 0))
-      .rejects
-      .toBeInstanceOf(ValidationError);
-    await expect(client.getUserAttended("jane", 0))
-      .rejects
-      .toBeInstanceOf(ValidationError);
-    await expect(client.searchSetlists({ p: 2 }))
-      .rejects
-      .toBeInstanceOf(ValidationError);
+    await expect(
+      client.getArtistSetlists("b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", 0),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(client.getVenueSetlists("33d62cf9", 0)).rejects.toBeInstanceOf(ValidationError);
+    await expect(client.getUserAttended("jane", 0)).rejects.toBeInstanceOf(ValidationError);
+    await expect(client.searchSetlists({ p: 2 })).rejects.toBeInstanceOf(ValidationError);
   });
 
   it("should enforce real request timeouts and block cross-origin redirects", async () => {
@@ -431,12 +442,14 @@ describe("Local HTTP Contract Tests", () => {
       const timer = setTimeout(() => {
         if (!res.writableEnded) {
           res.writeHead(200, { "content-type": "application/json" });
-          res.end(JSON.stringify({
-            country: [],
-            total: 0,
-            page: 1,
-            itemsPerPage: 20,
-          }));
+          res.end(
+            JSON.stringify({
+              country: [],
+              total: 0,
+              page: 1,
+              itemsPerPage: 20,
+            }),
+          );
         }
       }, 250);
       req.on("close", () => {
@@ -461,9 +474,9 @@ describe("Local HTTP Contract Tests", () => {
       res.writeHead(302, { location: "https://external.example.invalid/leak" });
       res.end();
     };
-    await expect(redirectClient.searchCountries())
-      .rejects
-      .toThrow("Cross-origin redirect blocked to prevent API key exposure");
+    await expect(redirectClient.searchCountries()).rejects.toThrow(
+      "Cross-origin redirect blocked to prevent API key exposure",
+    );
   });
 
   it("should throttle concurrent Promise.all bursts according to the configured rate limit", async () => {
@@ -473,12 +486,14 @@ describe("Local HTTP Contract Tests", () => {
         arrivalTimes.push(Date.now());
       }
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({
-        country: [],
-        total: 0,
-        page: 1,
-        itemsPerPage: 20,
-      }));
+      res.end(
+        JSON.stringify({
+          country: [],
+          total: 0,
+          page: 1,
+          itemsPerPage: 20,
+        }),
+      );
     };
 
     const client = createSetlistFMClient({

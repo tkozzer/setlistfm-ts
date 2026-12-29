@@ -122,11 +122,11 @@ export class RateLimiter {
       RateLimitConfig,
       "requestsPerSecond" | "requestsPerDay" | "onRateLimitApproached" | "onRateLimitExceeded"
     >
-  >
-  & Pick<
-    RateLimitConfig,
-    "requestsPerSecond" | "requestsPerDay" | "onRateLimitApproached" | "onRateLimitExceeded"
-  >;
+  > &
+    Pick<
+      RateLimitConfig,
+      "requestsPerSecond" | "requestsPerDay" | "onRateLimitApproached" | "onRateLimitExceeded"
+    >;
 
   private readonly state: RateLimitState;
 
@@ -166,10 +166,12 @@ export class RateLimiter {
 
     this.updateWindows();
 
-    const withinSecondLimit = this.config.requestsPerSecond === undefined
-      || this.state.requestsThisSecond < this.config.requestsPerSecond;
-    const withinDayLimit = this.config.requestsPerDay === undefined
-      || this.state.requestsThisDay < this.config.requestsPerDay;
+    const withinSecondLimit =
+      this.config.requestsPerSecond === undefined ||
+      this.state.requestsThisSecond < this.config.requestsPerSecond;
+    const withinDayLimit =
+      this.config.requestsPerDay === undefined ||
+      this.state.requestsThisDay < this.config.requestsPerDay;
 
     return withinSecondLimit && withinDayLimit;
   }
@@ -187,12 +189,14 @@ export class RateLimiter {
     this.state.requestsThisDay++;
 
     if (this.config.onRateLimitApproached) {
-      const secondsRemaining = this.config.requestsPerSecond !== undefined
-        ? this.config.requestsPerSecond - this.state.requestsThisSecond
-        : Number.POSITIVE_INFINITY;
-      const dayRemaining = this.config.requestsPerDay !== undefined
-        ? this.config.requestsPerDay - this.state.requestsThisDay
-        : Number.POSITIVE_INFINITY;
+      const secondsRemaining =
+        this.config.requestsPerSecond !== undefined
+          ? this.config.requestsPerSecond - this.state.requestsThisSecond
+          : Number.POSITIVE_INFINITY;
+      const dayRemaining =
+        this.config.requestsPerDay !== undefined
+          ? this.config.requestsPerDay - this.state.requestsThisDay
+          : Number.POSITIVE_INFINITY;
       const remaining = Math.min(secondsRemaining, dayRemaining);
 
       if (remaining <= 2) {
@@ -249,10 +253,12 @@ export class RateLimiter {
     this.updateWindows();
 
     const now = Date.now();
-    const secondLimitHit = this.config.requestsPerSecond !== undefined
-      && this.state.requestsThisSecond >= this.config.requestsPerSecond;
-    const dayLimitHit = this.config.requestsPerDay !== undefined
-      && this.state.requestsThisDay >= this.config.requestsPerDay;
+    const secondLimitHit =
+      this.config.requestsPerSecond !== undefined &&
+      this.state.requestsThisSecond >= this.config.requestsPerSecond;
+    const dayLimitHit =
+      this.config.requestsPerDay !== undefined &&
+      this.state.requestsThisDay >= this.config.requestsPerDay;
 
     if (dayLimitHit) {
       const nextDay = (this.state.currentDayWindow + 1) * MS_PER_DAY;
@@ -350,14 +356,12 @@ export class RateLimiter {
             this.recordRequest();
             resolve();
           }
-        }
-        else {
+        } else {
           const waitMs = Math.max(1, this.getRetryAfter());
-          await new Promise(resolve => setTimeout(resolve, waitMs));
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
         }
       }
-    }
-    finally {
+    } finally {
       this.state.processingQueue = false;
     }
   }

@@ -63,7 +63,9 @@ async function getArtistSetlistsExample(): Promise<void> {
       const secondPage = await client.getArtistSetlists(beatlesMbid, 2);
 
       console.log(`📄 Page ${secondPage.page}, showing ${secondPage.setlist.length} setlists`);
-      console.log(`📊 Total pages available: ${Math.ceil(secondPage.total / secondPage.itemsPerPage)}\n`);
+      console.log(
+        `📊 Total pages available: ${Math.ceil(secondPage.total / secondPage.itemsPerPage)}\n`,
+      );
 
       // Display setlist count by year
       const setlistsByYear = secondPage.setlist.reduce<Record<string, number>>((acc, setlist) => {
@@ -76,9 +78,7 @@ async function getArtistSetlistsExample(): Promise<void> {
       Object.entries(setlistsByYear)
         .sort(([yearA], [yearB]) => yearB.localeCompare(yearA))
         .forEach(([year, count]) => {
-          console.log(`   ${year}: ${count} setlist${count === 1
-            ? ""
-            : "s"}`);
+          console.log(`   ${year}: ${count} setlist${count === 1 ? "" : "s"}`);
         });
     }
 
@@ -86,8 +86,10 @@ async function getArtistSetlistsExample(): Promise<void> {
     console.log("\n🎵 Example 3: Analyze setlist data");
     console.log("Analyzing venue information...\n");
 
-    const uniqueVenues = new Set(firstPage.setlist.map(s => s.venue.name));
-    const uniqueCountries = new Set(firstPage.setlist.map(s => s.venue.city?.country.name).filter(Boolean));
+    const uniqueVenues = new Set(firstPage.setlist.map((s) => s.venue.name));
+    const uniqueCountries = new Set(
+      firstPage.setlist.map((s) => s.venue.city?.country.name).filter(Boolean),
+    );
 
     console.log(`🏟️  Unique venues on this page: ${uniqueVenues.size}`);
     console.log(`🌍 Countries performed in: ${uniqueCountries.size}`);
@@ -104,19 +106,20 @@ async function getArtistSetlistsExample(): Promise<void> {
       .sort(([, countA], [, countB]) => countB - countA)
       .slice(0, 5)
       .forEach(([country, count]) => {
-        console.log(`   ${country}: ${count} setlist${count === 1
-          ? ""
-          : "s"}`);
+        console.log(`   ${country}: ${count} setlist${count === 1 ? "" : "s"}`);
       });
 
     // Show rate limiting information
     console.log("\n📊 Rate limiting information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error getting artist setlists:", error);
 
     if (error instanceof Error) {
@@ -127,7 +130,7 @@ async function getArtistSetlistsExample(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  getArtistSetlistsExample();
+  void getArtistSetlistsExample();
 }
 
 export { getArtistSetlistsExample };

@@ -7,7 +7,7 @@
 
 import { getProfileSettings, RateLimiter, RateLimitProfile } from "@utils/rateLimiter";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 describe("Rate Limiter", () => {
   beforeEach(() => {
@@ -41,7 +41,9 @@ describe("Rate Limiter", () => {
 
     it("should throw error for unknown profile", () => {
       // Test the default case in the switch statement
-      expect(() => getProfileSettings("unknown" as any)).toThrow("Unknown rate limit profile: unknown");
+      expect(() => getProfileSettings("unknown" as any)).toThrow(
+        "Unknown rate limit profile: unknown",
+      );
     });
   });
 
@@ -244,8 +246,7 @@ describe("Rate Limiter", () => {
         // Try to exceed limit
         try {
           await limiter.waitForNextSlot();
-        }
-        catch (error) {
+        } catch (error) {
           expect(onExceeded).toHaveBeenCalled();
           expect(error).toBeInstanceOf(Error);
           expect((error as Error).message).toContain("Rate limit exceeded");

@@ -68,18 +68,18 @@ console.log(results.cities.length); // Number of cities on this page
 const californiaResults = await searchCities(httpClient, {
   country: "US",
   state: "California",
-  p: 1
+  p: 1,
 });
 
 // Search with pagination
 const page2 = await searchCities(httpClient, {
   name: "London",
-  p: 2
+  p: 2,
 });
 
 // Search by state code
 const stateCodeResults = await searchCities(httpClient, {
-  stateCode: "CA"
+  stateCode: "CA",
 });
 ```
 
@@ -226,7 +226,7 @@ async function demonstrateCityEndpoints(httpClient: HttpClient) {
     // 1. Search for cities by name
     const searchResults = await searchCities(httpClient, {
       name: "Hollywood",
-      p: 1
+      p: 1,
     });
 
     console.log(`Found ${searchResults.total} cities matching "Hollywood"`);
@@ -248,7 +248,7 @@ async function demonstrateCityEndpoints(httpClient: HttpClient) {
     const californiaResults = await searchCities(httpClient, {
       country: "US",
       state: "California",
-      p: 1
+      p: 1,
     });
 
     console.log(`Found ${californiaResults.total} cities in California`);
@@ -256,7 +256,7 @@ async function demonstrateCityEndpoints(httpClient: HttpClient) {
     // 4. Search by state code
     const stateCodeResults = await searchCities(httpClient, {
       stateCode: "CA",
-      p: 1
+      p: 1,
     });
 
     console.log(`Found ${stateCodeResults.total} cities with state code CA`);
@@ -270,13 +270,12 @@ async function demonstrateCityEndpoints(httpClient: HttpClient) {
       // Get next page
       const page2 = await searchCities(httpClient, {
         name: "Hollywood",
-        p: 2
+        p: 2,
       });
 
       console.log(`Page 2 has ${page2.cities.length} cities`);
     }
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error fetching city data:", error);
   }
 }

@@ -5,14 +5,7 @@
  * @module setlists
  */
 
-import type {
-  PaginationMetadata,
-  PaginationParams,
-  Set,
-  Setlist,
-  Song,
-  Tour,
-} from "@shared/types";
+import type { PaginationMetadata, PaginationParams, Set, Setlist, Song, Tour } from "@shared/types";
 
 export type { Set, Setlist, Song, Tour };
 

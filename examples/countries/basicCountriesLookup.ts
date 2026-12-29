@@ -27,7 +27,9 @@ async function basicCountriesLookup(): Promise<void> {
     // Display rate limiting information
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`📊 Rate Limiting: ${rateLimitStatus.profile.toUpperCase()} profile`);
-    console.log(`📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`);
+    console.log(
+      `📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`,
+    );
 
     // Example 1: Get all supported countries
     console.log("🔍 Example 1: Getting all supported countries");
@@ -42,7 +44,9 @@ async function basicCountriesLookup(): Promise<void> {
 
     // Display rate limiting status after first request
     const afterFirstRequest = client.getRateLimitStatus();
-    console.log(`📊 Rate Limiting Status: ${afterFirstRequest.requestsThisSecond}/${afterFirstRequest.secondLimit} requests this second\n`);
+    console.log(
+      `📊 Rate Limiting Status: ${afterFirstRequest.requestsThisSecond}/${afterFirstRequest.secondLimit} requests this second\n`,
+    );
 
     // Example 2: Display first 10 countries
     console.log("🌍 Example 2: First 10 countries");
@@ -55,38 +59,34 @@ async function basicCountriesLookup(): Promise<void> {
     console.log("\n🔍 Example 3: Finding specific countries");
 
     // Find United States
-    const unitedStates = countriesResult.country.find(c => c.code === "US");
+    const unitedStates = countriesResult.country.find((c) => c.code === "US");
     if (unitedStates) {
       console.log(`✅ Found: ${unitedStates.name} (${unitedStates.code})`);
-    }
-    else {
+    } else {
       console.log("❌ United States not found");
     }
 
     // Find United Kingdom
-    const unitedKingdom = countriesResult.country.find(c => c.code === "GB");
+    const unitedKingdom = countriesResult.country.find((c) => c.code === "GB");
     if (unitedKingdom) {
       console.log(`✅ Found: ${unitedKingdom.name} (${unitedKingdom.code})`);
-    }
-    else {
+    } else {
       console.log("❌ United Kingdom not found");
     }
 
     // Find Germany
-    const germany = countriesResult.country.find(c => c.code === "DE");
+    const germany = countriesResult.country.find((c) => c.code === "DE");
     if (germany) {
       console.log(`✅ Found: ${germany.name} (${germany.code})`);
-    }
-    else {
+    } else {
       console.log("❌ Germany not found");
     }
 
     // Find France
-    const france = countriesResult.country.find(c => c.code === "FR");
+    const france = countriesResult.country.find((c) => c.code === "FR");
     if (france) {
       console.log(`✅ Found: ${france.name} (${france.code})`);
-    }
-    else {
+    } else {
       console.log("❌ France not found");
     }
 
@@ -109,7 +109,7 @@ async function basicCountriesLookup(): Promise<void> {
       "DK",
       "FI",
     ];
-    const europeanCountries = countriesResult.country.filter(c => europeanCodes.includes(c.code));
+    const europeanCountries = countriesResult.country.filter((c) => europeanCodes.includes(c.code));
 
     if (europeanCountries.length > 0) {
       console.log("\n🇪🇺 European countries found:");
@@ -120,7 +120,9 @@ async function basicCountriesLookup(): Promise<void> {
 
     // North American countries (sample)
     const northAmericanCodes = ["US", "CA", "MX"];
-    const northAmericanCountries = countriesResult.country.filter(c => northAmericanCodes.includes(c.code));
+    const northAmericanCountries = countriesResult.country.filter((c) =>
+      northAmericanCodes.includes(c.code),
+    );
 
     if (northAmericanCountries.length > 0) {
       console.log("\n🌎 North American countries found:");
@@ -130,19 +132,8 @@ async function basicCountriesLookup(): Promise<void> {
     }
 
     // Asian countries (sample)
-    const asianCodes = [
-      "JP",
-      "CN",
-      "KR",
-      "IN",
-      "TH",
-      "SG",
-      "MY",
-      "ID",
-      "PH",
-      "VN",
-    ];
-    const asianCountries = countriesResult.country.filter(c => asianCodes.includes(c.code));
+    const asianCodes = ["JP", "CN", "KR", "IN", "TH", "SG", "MY", "ID", "PH", "VN"];
+    const asianCountries = countriesResult.country.filter((c) => asianCodes.includes(c.code));
 
     if (asianCountries.length > 0) {
       console.log("\n🌏 Asian countries found:");
@@ -163,7 +154,7 @@ async function basicCountriesLookup(): Promise<void> {
 
     // Example 6: Countries with special characters
     console.log("\n🌐 Example 6: Countries with special characters in names");
-    const specialCharCountries = countriesResult.country.filter(c =>
+    const specialCharCountries = countriesResult.country.filter((c) =>
       /[àáâãäåæçèéêëìíîïñòóôõöøùúûüýÿß]/i.test(c.name),
     );
 
@@ -181,23 +172,28 @@ async function basicCountriesLookup(): Promise<void> {
     console.log("\n📊 Summary:");
     console.log(`Total countries available: ${countriesResult.total}`);
     console.log(`Countries retrieved: ${countriesResult.country.length}`);
-    console.log(`Shortest country name: "${countriesResult.country.reduce((a, b) => a.name.length < b.name.length
-      ? a
-      : b).name}"`);
-    console.log(`Longest country name: "${countriesResult.country.reduce((a, b) => a.name.length > b.name.length
-      ? a
-      : b).name}"`);
+    console.log(
+      `Shortest country name: "${
+        countriesResult.country.reduce((a, b) => (a.name.length < b.name.length ? a : b)).name
+      }"`,
+    );
+    console.log(
+      `Longest country name: "${
+        countriesResult.country.reduce((a, b) => (a.name.length > b.name.length ? a : b)).name
+      }"`,
+    );
 
     // Final rate limiting status
     const finalStatus = client.getRateLimitStatus();
     console.log(`\n📊 Final Rate Limiting Status:`);
     console.log(`Profile: ${finalStatus.profile.toUpperCase()}`);
-    console.log(`Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`);
+    console.log(
+      `Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`,
+    );
     console.log(`Requests today: ${finalStatus.requestsThisDay}/${finalStatus.dayLimit}`);
 
     console.log("\n✅ Basic countries lookup examples completed successfully!");
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error retrieving countries:", error);
 
     if (error instanceof Error) {
@@ -208,7 +204,7 @@ async function basicCountriesLookup(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  basicCountriesLookup();
+  void basicCountriesLookup();
 }
 
 export { basicCountriesLookup };

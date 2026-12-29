@@ -30,8 +30,7 @@ export async function getVenue(httpClient: HttpClient, venueId: string): Promise
 
   try {
     return await httpClient.get<Venue>(endpoint);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve venue");
   }
 }

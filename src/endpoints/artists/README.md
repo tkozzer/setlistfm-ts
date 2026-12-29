@@ -57,7 +57,7 @@ import { searchArtists } from "./searchArtists";
 
 // Search by artist name
 const results = await searchArtists(httpClient, {
-  artistName: "The Beatles"
+  artistName: "The Beatles",
 });
 
 console.log(results.total); // Total number of matching artists
@@ -68,12 +68,12 @@ console.log(results.artist); // Array of artist objects
 const page2 = await searchArtists(httpClient, {
   artistName: "Beatles",
   p: 2,
-  sort: "relevance"
+  sort: "relevance",
 });
 
 // Search by MBID
 const artistByMbid = await searchArtists(httpClient, {
-  artistMbid: "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+  artistMbid: "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
 });
 ```
 
@@ -227,7 +227,7 @@ async function demonstrateArtistEndpoints(httpClient: HttpClient) {
     const searchResults = await searchArtists(httpClient, {
       artistName: "The Beatles",
       p: 1,
-      sort: "relevance"
+      sort: "relevance",
     });
 
     console.log(`Found ${searchResults.total} artists matching "The Beatles"`);
@@ -253,8 +253,7 @@ async function demonstrateArtistEndpoints(httpClient: HttpClient) {
         console.log(`Latest setlist: ${latestSetlist.eventDate} at ${latestSetlist.venue.name}`);
       }
     }
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error fetching artist data:", error);
   }
 }

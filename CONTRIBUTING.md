@@ -4,38 +4,42 @@ Thanks for contributing to **setlistfm-ts**, a zero-dependency TypeScript client
 
 ## Prerequisites
 
-- Node.js `>=22.18.0` (Node 24 LTS recommended for development; published library supports Node `>=20.0.0`)
-- `pnpm` (`packageManager` in `package.json`)
+- Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` for development (published library supports Node `>=20.0.0`)
+- [Vite+](https://viteplus.dev) (`vp`) and `pnpm@12.31.0` (`packageManager` in `package.json`)
 
 ## Getting Started
 
 ```bash
 git clone https://github.com/tkozzer/setlistfm-ts.git
 cd setlistfm-ts
-pnpm install
-pnpm check
+vp install
+vp check
+vp test
 ```
 
-## Scripts
+## Commands & Scripts
 
 ```bash
-pnpm type-check           # Type-check src, examples, tests, configs
-pnpm type-check:publish   # Type-check published src only
-pnpm lint                 # Run ESLint (@antfu/eslint-config)
-pnpm lint:fix             # Auto-fix ESLint and stylistic issues
-pnpm test                 # Run unit & local loopback HTTP contract tests
-pnpm test:watch           # Vitest watch mode
+vp check                  # Format check (Oxfmt), type-aware lint (Oxlint), and tsrs type check
+vp check --fix            # Auto-format and apply safe lint fixes
+vp fmt                    # Format codebase with Oxfmt
+vp lint                   # Lint codebase with Oxlint
+vp test                   # Run unit & local loopback HTTP contract tests
+vp test watch             # Watch mode
+vp pack                   # Build minified ESM/CJS bundles & TypeScript declarations
+pnpm type-check           # Type-check src, examples, tests, configs with tsc
+pnpm type-check:publish   # Type-check published src only with tsc
 pnpm test:coverage        # Run tests with V8 coverage thresholds
-pnpm build                # Development build with sourcemaps
+pnpm build:dev            # Development build with sourcemaps
 pnpm build:verify         # Production build + isolated npm pack consumer check
-pnpm check                # Run type-check + lint + test
+pnpm check                # Run vp check + type-check + type-check:publish
 ```
 
 ## Guidelines
 
 - **Zero runtime dependencies:** Use native platform primitives (`fetch`, `URL`, `URLSearchParams`, `AbortController`, standard ES2022+).
 - **Type safety:** Keep all domain types unified in `src/shared/types.ts` and avoid `any` in `src/`.
-- **Testing:** Add unit tests alongside source files and update `src/__test__/contract.test.ts` for HTTP/API changes. Do not use real API keys or make live Setlist.fm API calls in tests.
+- **Testing:** Import test helpers from `"vite-plus/test"`, add unit tests alongside source files, and update `src/__test__/contract.test.ts` for HTTP/API changes. Do not use real API keys or make live Setlist.fm API calls in tests.
 - **Conventional Commits:** Use `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`, and `feat!:` / `BREAKING CHANGE:` for breaking changes.
 
 ## Running Examples Locally

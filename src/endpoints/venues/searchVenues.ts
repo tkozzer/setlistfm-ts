@@ -33,8 +33,7 @@ export async function searchVenues(
 
   try {
     return await httpClient.get<Venues>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to search venues");
   }
 }

@@ -24,7 +24,7 @@ import {
   StringSchema,
 } from "@shared/validation";
 
-const ArtistSortSchema: Schema<"sortName" | "relevance"> = createSchema(input =>
+const ArtistSortSchema: Schema<"sortName" | "relevance"> = createSchema((input) =>
   input === "sortName" || input === "relevance"
     ? ok(input)
     : fail("Sort must be either 'sortName' or 'relevance'"),
@@ -40,22 +40,23 @@ const PositiveTmidSchema = createIntegerSchema({
 /**
  * Schema for artist search parameters.
  */
-export const SearchArtistsParamsSchema: Schema<SearchArtistsParams> = createObjectSchema<SearchArtistsParams>(
-  {
-    p: { schema: PageNumberSchema, optional: true },
-    artistName: { schema: NonEmptyStringSchema, optional: true },
-    artistMbid: { schema: MbidSchema, optional: true },
-    artistTmid: { schema: PositiveTmidSchema, optional: true },
-    sort: { schema: ArtistSortSchema, optional: true },
-  },
-  {
-    objectMessage: "Search parameters must be an object",
-    refine: data =>
-      data.artistName || data.artistMbid || data.artistTmid !== undefined
-        ? null
-        : "At least one of artistName, artistMbid, or artistTmid must be provided",
-  },
-);
+export const SearchArtistsParamsSchema: Schema<SearchArtistsParams> =
+  createObjectSchema<SearchArtistsParams>(
+    {
+      p: { schema: PageNumberSchema, optional: true },
+      artistName: { schema: NonEmptyStringSchema, optional: true },
+      artistMbid: { schema: MbidSchema, optional: true },
+      artistTmid: { schema: PositiveTmidSchema, optional: true },
+      sort: { schema: ArtistSortSchema, optional: true },
+    },
+    {
+      objectMessage: "Search parameters must be an object",
+      refine: (data) =>
+        data.artistName || data.artistMbid || data.artistTmid !== undefined
+          ? null
+          : "At least one of artistName, artistMbid, or artistTmid must be provided",
+    },
+  );
 
 /**
  * Schema for get artist setlists parameters.
@@ -84,4 +85,8 @@ export const ArtistSchema: Schema<Artist> = createObjectSchema<Artist>(
 /**
  * Schema for artists collection response validation.
  */
-export const ArtistsSchema: Schema<Artists> = createPaginatedSchema("artist", ArtistSchema, "Artists response");
+export const ArtistsSchema: Schema<Artists> = createPaginatedSchema(
+  "artist",
+  ArtistSchema,
+  "Artists response",
+);

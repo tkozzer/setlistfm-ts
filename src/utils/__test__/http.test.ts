@@ -15,15 +15,17 @@ import {
   TimeoutError,
   ValidationError,
 } from "@shared/error";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { API_BASE_URL, DEFAULT_TIMEOUT, HttpClient } from "../http";
 import { RateLimitProfile } from "../rateLimiter";
 
-function createJsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return new Response(body === undefined
-    ? ""
-    : JSON.stringify(body), {
+function createJsonResponse(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+): Response {
+  return new Response(body === undefined ? "" : JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json",
@@ -44,45 +46,63 @@ describe("HTTP Client (native fetch)", () => {
     });
 
     it("should validate required configuration fields", () => {
-      expect(() => new HttpClient({
-        apiKey: "   ",
-        userAgent: "test-app",
-        rateLimit: { profile: RateLimitProfile.DISABLED },
-      })).toThrow(ValidationError);
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "   ",
+            userAgent: "test-app",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
 
-      expect(() => new HttpClient({
-        apiKey: "key",
-        userAgent: "",
-        rateLimit: { profile: RateLimitProfile.DISABLED },
-      })).toThrow(ValidationError);
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
 
-      expect(() => new HttpClient({
-        apiKey: "key",
-        userAgent: "app",
-        timeout: -1,
-        rateLimit: { profile: RateLimitProfile.DISABLED },
-      })).toThrow(ValidationError);
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            timeout: -1,
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
 
-      expect(() => new HttpClient({
-        apiKey: "key",
-        userAgent: "app",
-        language: "INVALID",
-        rateLimit: { profile: RateLimitProfile.DISABLED },
-      })).toThrow(ValidationError);
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            language: "INVALID",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
 
-      expect(() => new HttpClient({
-        apiKey: "key",
-        userAgent: "app",
-        baseUrl: "not-a-url",
-        rateLimit: { profile: RateLimitProfile.DISABLED },
-      })).toThrow(ValidationError);
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            baseUrl: "not-a-url",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
 
-      expect(() => new HttpClient({
-        apiKey: "key",
-        userAgent: "app",
-        baseUrl: "ftp://api.setlist.fm/rest/1.0",
-        rateLimit: { profile: RateLimitProfile.DISABLED },
-      })).toThrow(ValidationError);
+      expect(
+        () =>
+          new HttpClient({
+            apiKey: "key",
+            userAgent: "app",
+            baseUrl: "ftp://api.setlist.fm/rest/1.0",
+            rateLimit: { profile: RateLimitProfile.DISABLED },
+          }),
+      ).toThrow(ValidationError);
     });
 
     it("should normalize baseUrl, support timeout: 0, language updates, and rate limiter access", () => {
@@ -110,13 +130,15 @@ describe("HTTP Client (native fetch)", () => {
       const originalFetch = globalThis.fetch;
       vi.stubGlobal("fetch", undefined);
       try {
-        expect(() => new HttpClient({
-          apiKey: "key",
-          userAgent: "app",
-          rateLimit: { profile: RateLimitProfile.DISABLED },
-        })).toThrow(SetlistFMError);
-      }
-      finally {
+        expect(
+          () =>
+            new HttpClient({
+              apiKey: "key",
+              userAgent: "app",
+              rateLimit: { profile: RateLimitProfile.DISABLED },
+            }),
+        ).toThrow(SetlistFMError);
+      } finally {
         vi.stubGlobal("fetch", originalFetch);
       }
     });
@@ -147,14 +169,16 @@ describe("HTTP Client (native fetch)", () => {
       expect(init?.redirect).toBe("manual");
       expect(init?.headers).toEqual({
         "x-api-key": "secret-key",
-        "Accept": "application/json",
+        Accept: "application/json",
         "User-Agent": "my-app/1.0",
         "Accept-Language": "en",
       });
     });
 
     it("should omit empty query string when all params are undefined", async () => {
-      const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(createJsonResponse({ country: [] }));
+      const mockFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(createJsonResponse({ country: [] }));
       const client = new HttpClient({
         apiKey: "secret-key",
         userAgent: "my-app/1.0",
@@ -169,11 +193,14 @@ describe("HTTP Client (native fetch)", () => {
 
   describe("Redirect Safety", () => {
     it("should follow same-origin redirects and block cross-origin redirects", async () => {
-      const mockFetch = vi.fn<typeof fetch>()
-        .mockResolvedValueOnce(new Response(null, {
-          status: 302,
-          headers: { location: "/rest/1.0/artist/canonical" },
-        }))
+      const mockFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/artist/canonical" },
+          }),
+        )
         .mockResolvedValueOnce(createJsonResponse({ name: "Canonical" }));
 
       const client = new HttpClient({
@@ -188,14 +215,16 @@ describe("HTTP Client (native fetch)", () => {
       expect(mockFetch).toHaveBeenCalledTimes(2);
       expect(mockFetch.mock.calls[1][0]).toBe("https://api.setlist.fm/rest/1.0/artist/canonical");
 
-      mockFetch.mockResolvedValueOnce(new Response(null, {
-        status: 302,
-        headers: { location: "https://evil.example/capture" },
-      }));
+      mockFetch.mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://evil.example/capture" },
+        }),
+      );
 
-      await expect(client.get("/artist/evil"))
-        .rejects
-        .toThrow("Cross-origin redirect blocked to prevent API key exposure");
+      await expect(client.get("/artist/evil")).rejects.toThrow(
+        "Cross-origin redirect blocked to prevent API key exposure",
+      );
       expect(mockFetch).toHaveBeenCalledTimes(3);
     });
 
@@ -213,30 +242,42 @@ describe("HTTP Client (native fetch)", () => {
       await expect(client.get("/artist/no-loc")).rejects.toThrow(SetlistFMAPIError);
 
       // Invalid redirect location
-      mockFetch.mockResolvedValueOnce(new Response(null, {
-        status: 301,
-        headers: { location: "http://[::1" },
-      }));
-      await expect(client.get("/artist/bad-loc")).rejects.toThrow("Invalid redirect location header");
+      mockFetch.mockResolvedValueOnce(
+        new Response(null, {
+          status: 301,
+          headers: { location: "http://[::1" },
+        }),
+      );
+      await expect(client.get("/artist/bad-loc")).rejects.toThrow(
+        "Invalid redirect location header",
+      );
 
       // Redirect loop exceeding cap (4 consecutive 302s)
       mockFetch
-        .mockResolvedValueOnce(new Response(null, {
-          status: 302,
-          headers: { location: "/rest/1.0/a" },
-        }))
-        .mockResolvedValueOnce(new Response(null, {
-          status: 302,
-          headers: { location: "/rest/1.0/b" },
-        }))
-        .mockResolvedValueOnce(new Response(null, {
-          status: 302,
-          headers: { location: "/rest/1.0/c" },
-        }))
-        .mockResolvedValueOnce(new Response(null, {
-          status: 302,
-          headers: { location: "/rest/1.0/d" },
-        }));
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/a" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/b" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/c" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { location: "/rest/1.0/d" },
+          }),
+        );
       await expect(client.get("/artist/loop")).rejects.toThrow("Too many redirects");
     });
   });
@@ -251,41 +292,53 @@ describe("HTTP Client (native fetch)", () => {
         fetch: mockFetch,
       });
 
-      mockFetch.mockResolvedValueOnce(createJsonResponse({ code: 404, status: "Not Found", message: "not found" }, 404));
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ code: 404, status: "Not Found", message: "not found" }, 404),
+      );
       await expect(client.get("/artist/123")).rejects.toBeInstanceOf(NotFoundError);
 
       mockFetch.mockResolvedValueOnce(createJsonResponse({ error: "Invalid key" }, 401));
       await expect(client.get("/artist/123")).rejects.toBeInstanceOf(AuthenticationError);
 
       mockFetch.mockResolvedValueOnce(createJsonResponse({ status: "Forbidden" }, 403));
-      const forbiddenErr = await client.get("/artist/123").catch(e => e) as AuthenticationError;
+      const forbiddenErr = (await client.get("/artist/123").catch((e) => e)) as AuthenticationError;
       expect(forbiddenErr).toBeInstanceOf(AuthenticationError);
       expect(forbiddenErr.statusCode).toBe(403);
       expect(forbiddenErr.message).toBe("Forbidden");
 
-      mockFetch.mockResolvedValueOnce(createJsonResponse({ message: "Too many" }, 429, { "retry-after": "2" }));
-      const rateErr = await client.get("/search/artists").catch(e => e) as RateLimitError;
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ message: "Too many" }, 429, { "retry-after": "2" }),
+      );
+      const rateErr = (await client.get("/search/artists").catch((e) => e)) as RateLimitError;
       expect(rateErr).toBeInstanceOf(RateLimitError);
       expect(rateErr.retryAfter).toBe(2000);
 
       const futureDate = new Date(Date.now() + 5000).toUTCString();
-      mockFetch.mockResolvedValueOnce(createJsonResponse({ message: "Too many" }, 429, { "retry-after": futureDate }));
-      const dateRateErr = await client.get("/search/artists").catch(e => e) as RateLimitError;
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ message: "Too many" }, 429, { "retry-after": futureDate }),
+      );
+      const dateRateErr = (await client.get("/search/artists").catch((e) => e)) as RateLimitError;
       expect(dateRateErr).toBeInstanceOf(RateLimitError);
       expect(dateRateErr.retryAfter).toBeGreaterThanOrEqual(0);
 
-      mockFetch.mockResolvedValueOnce(createJsonResponse({ message: "Too many" }, 429, { "retry-after": "invalid" }));
-      const invalidRateErr = await client.get("/search/artists").catch(e => e) as RateLimitError;
+      mockFetch.mockResolvedValueOnce(
+        createJsonResponse({ message: "Too many" }, 429, { "retry-after": "invalid" }),
+      );
+      const invalidRateErr = (await client
+        .get("/search/artists")
+        .catch((e) => e)) as RateLimitError;
       expect(invalidRateErr.retryAfter).toBeUndefined();
 
-      mockFetch.mockResolvedValueOnce(new Response("Gateway down", { status: 502, statusText: "Bad Gateway" }));
-      const serverErr = await client.get("/search/artists").catch(e => e) as ServerError;
+      mockFetch.mockResolvedValueOnce(
+        new Response("Gateway down", { status: 502, statusText: "Bad Gateway" }),
+      );
+      const serverErr = (await client.get("/search/artists").catch((e) => e)) as ServerError;
       expect(serverErr).toBeInstanceOf(ServerError);
       expect(serverErr.statusCode).toBe(502);
       expect(serverErr.message).toBe("Gateway down");
 
       mockFetch.mockResolvedValueOnce(new Response("", { status: 500, statusText: "" }));
-      const emptyErr = await client.get("/search/artists").catch(e => e) as ServerError;
+      const emptyErr = (await client.get("/search/artists").catch((e) => e)) as ServerError;
       expect(emptyErr).toBeInstanceOf(ServerError);
       expect(emptyErr.message).toBe("Request failed with status code 500");
     });
@@ -303,7 +356,9 @@ describe("HTTP Client (native fetch)", () => {
       await expect(client.get("/artist/123")).rejects.toThrow("Empty response received from API");
 
       mockFetch.mockResolvedValueOnce(new Response("not-json", { status: 200 }));
-      await expect(client.get("/artist/123")).rejects.toThrow("Invalid JSON response received from API");
+      await expect(client.get("/artist/123")).rejects.toThrow(
+        "Invalid JSON response received from API",
+      );
     });
 
     it("should handle timeouts, external AbortSignal, and network errors", async () => {
@@ -317,9 +372,12 @@ describe("HTTP Client (native fetch)", () => {
       });
 
       // Simulated slow request aborted by client timeout
-      mockFetch.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-      }));
+      mockFetch.mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      );
       await expect(client.get("/artist/slow")).rejects.toBeInstanceOf(TimeoutError);
 
       // Already aborted external signal
@@ -331,19 +389,24 @@ describe("HTTP Client (native fetch)", () => {
         }
         return Promise.resolve(createJsonResponse({}));
       });
-      await expect(client.get("/artist/aborted", undefined, { signal: preAborted.signal }))
-        .rejects
-        .toThrow("Request was aborted");
+      await expect(
+        client.get("/artist/aborted", undefined, { signal: preAborted.signal }),
+      ).rejects.toThrow("Request was aborted");
 
       // External signal aborted mid-flight
       const midAbort = new AbortController();
-      mockFetch.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
-        setTimeout(() => midAbort.abort(), 5);
-      }));
-      await expect(client.get("/artist/mid-abort", undefined, { signal: midAbort.signal, timeout: 5000 }))
-        .rejects
-        .toThrow("Request was aborted");
+      mockFetch.mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+            setTimeout(() => midAbort.abort(), 5);
+          }),
+      );
+      await expect(
+        client.get("/artist/mid-abort", undefined, { signal: midAbort.signal, timeout: 5000 }),
+      ).rejects.toThrow("Request was aborted");
 
       // Generic network error & non-Error throw
       mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"));

@@ -151,8 +151,7 @@ async function exampleFunction(): Promise<void> {
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
     console.log(`Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-  }
-  catch (error) {
+  } catch (error) {
     // Error handling
   }
 }
@@ -184,14 +183,14 @@ To use different rate limiting profiles:
 const premiumClient = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name",
-  rateLimit: { profile: RateLimitProfile.PREMIUM }
+  rateLimit: { profile: RateLimitProfile.PREMIUM },
 });
 
 // Disable rate limiting (advanced users only)
 const unlimitedClient = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name",
-  rateLimit: { profile: RateLimitProfile.DISABLED }
+  rateLimit: { profile: RateLimitProfile.DISABLED },
 });
 
 // All clients use the same type-safe methods

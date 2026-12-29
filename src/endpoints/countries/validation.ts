@@ -17,7 +17,8 @@ export { CountriesSchema, CountryCodeSchema, CountrySchema };
  * Schema for search countries parameters.
  * `GET /1.0/search/countries` accepts no query parameters.
  */
-export const SearchCountriesParamsSchema: Schema<SearchCountriesParams> = createObjectSchema<SearchCountriesParams>(
-  {},
-  { objectMessage: "Search countries parameters must be an object", strict: true },
-);
+export const SearchCountriesParamsSchema: Schema<SearchCountriesParams> =
+  createObjectSchema<SearchCountriesParams>(
+    {},
+    { objectMessage: "Search countries parameters must be an object", strict: true },
+  );

@@ -33,8 +33,7 @@ export async function searchCities(
 
   try {
     return await httpClient.get<Cities>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to search cities");
   }
 }

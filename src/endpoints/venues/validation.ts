@@ -40,18 +40,19 @@ export const VenueIdParamSchema: Schema<string> = createSchema((input) => {
 /**
  * Schema for search venues parameters.
  */
-export const SearchVenuesParamsSchema: Schema<SearchVenuesParams> = createObjectSchema<SearchVenuesParams>(
-  {
-    p: { schema: PageNumberSchema, optional: true },
-    cityId: { schema: CityGeoIdParamSchema, optional: true },
-    cityName: { schema: NonEmptyStringSchema, optional: true },
-    country: { schema: CountryCodeSchema, optional: true },
-    name: { schema: NonEmptyStringSchema, optional: true },
-    state: { schema: NonEmptyStringSchema, optional: true },
-    stateCode: { schema: NonEmptyStringSchema, optional: true },
-  },
-  { objectMessage: "Search parameters must be an object" },
-);
+export const SearchVenuesParamsSchema: Schema<SearchVenuesParams> =
+  createObjectSchema<SearchVenuesParams>(
+    {
+      p: { schema: PageNumberSchema, optional: true },
+      cityId: { schema: CityGeoIdParamSchema, optional: true },
+      cityName: { schema: NonEmptyStringSchema, optional: true },
+      country: { schema: CountryCodeSchema, optional: true },
+      name: { schema: NonEmptyStringSchema, optional: true },
+      state: { schema: NonEmptyStringSchema, optional: true },
+      stateCode: { schema: NonEmptyStringSchema, optional: true },
+    },
+    { objectMessage: "Search parameters must be an object" },
+  );
 
 /**
  * Schema for venue setlists parameters.
@@ -74,4 +75,8 @@ export const VenueSchema: Schema<Venue> = createObjectSchema<Venue>(
 /**
  * Schema for venues collection response validation.
  */
-export const VenuesSchema: Schema<Venues> = createPaginatedSchema("venue", VenueSchema, "Venues response");
+export const VenuesSchema: Schema<Venues> = createPaginatedSchema(
+  "venue",
+  VenueSchema,
+  "Venues response",
+);

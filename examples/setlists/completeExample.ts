@@ -62,7 +62,9 @@ async function completeSetlistExample(): Promise<void> {
         analysis.tours.add(setlist.tour.name);
       }
 
-      console.log(`${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}, ${setlist.venue.city?.name}`);
+      console.log(
+        `${index + 1}. ${setlist.eventDate} - ${setlist.venue.name}, ${setlist.venue.city?.name}`,
+      );
       console.log(`   Songs: ${songCount}, Tour: ${setlist.tour?.name || "No tour info"}`);
     });
 
@@ -81,7 +83,9 @@ async function completeSetlistExample(): Promise<void> {
     if (recentSetlists.length > 0) {
       const latestSetlist = recentSetlists[0];
       console.log(`\n🎵 Step 3: Detailed analysis of most recent show`);
-      console.log(`Getting detailed setlist for ${latestSetlist.artist.name} on ${latestSetlist.eventDate}...\n`);
+      console.log(
+        `Getting detailed setlist for ${latestSetlist.artist.name} on ${latestSetlist.eventDate}...\n`,
+      );
 
       const detailedSetlist = await client.getSetlist(latestSetlist.id);
 
@@ -90,7 +94,9 @@ async function completeSetlistExample(): Promise<void> {
       console.log(`📅 Date: ${detailedSetlist.eventDate}`);
       console.log(`🏟️ Venue: ${detailedSetlist.venue.name}`);
       if (detailedSetlist.venue.city) {
-        console.log(`📍 Location: ${detailedSetlist.venue.city.name}, ${detailedSetlist.venue.city.state || detailedSetlist.venue.city.country?.name}`);
+        console.log(
+          `📍 Location: ${detailedSetlist.venue.city.name}, ${detailedSetlist.venue.city.state || detailedSetlist.venue.city.country?.name}`,
+        );
       }
       if (detailedSetlist.tour) {
         console.log(`🎪 Tour: ${detailedSetlist.tour.name}`);
@@ -114,14 +120,10 @@ async function completeSetlistExample(): Promise<void> {
         }
 
         set.song.forEach((song) => {
-          if (song.cover)
-            setAnalysis.covers += 1;
-          if (song.tape)
-            setAnalysis.tapeSongs += 1;
-          if (song.with)
-            setAnalysis.guestAppearances += 1;
-          if (song.info)
-            setAnalysis.songsWithInfo += 1;
+          if (song.cover) setAnalysis.covers += 1;
+          if (song.tape) setAnalysis.tapeSongs += 1;
+          if (song.with) setAnalysis.guestAppearances += 1;
+          if (song.info) setAnalysis.songsWithInfo += 1;
         });
       });
 
@@ -139,11 +141,9 @@ async function completeSetlistExample(): Promise<void> {
       detailedSetlist.sets.set.forEach((set, setIndex) => {
         if (set.encore) {
           console.log(`\n  🎆 Encore ${set.encore}:`);
-        }
-        else if (set.name) {
+        } else if (set.name) {
           console.log(`\n  📀 ${set.name}:`);
-        }
-        else {
+        } else {
           console.log(`\n  📀 Set ${setIndex + 1}:`);
         }
 
@@ -207,17 +207,19 @@ async function completeSetlistExample(): Promise<void> {
       const avg2022 = Math.round(comparison2022.totalSongs / comparison2022.totalShows);
 
       console.log("📊 Year-over-year comparison (first 5 shows):");
-      console.log(`• 2023: ${analysis.averageSongs} avg songs, ${analysis.countries.size} countries, ${analysis.venues.size} venues`);
-      console.log(`• 2022: ${avg2022} avg songs, ${comparison2022.countries.size} countries, ${comparison2022.venues.size} venues`);
+      console.log(
+        `• 2023: ${analysis.averageSongs} avg songs, ${analysis.countries.size} countries, ${analysis.venues.size} venues`,
+      );
+      console.log(
+        `• 2022: ${avg2022} avg songs, ${comparison2022.countries.size} countries, ${comparison2022.venues.size} venues`,
+      );
 
       const songDifference = analysis.averageSongs - avg2022;
       if (songDifference > 0) {
         console.log(`📈 2023 shows averaged ${songDifference} more songs per show`);
-      }
-      else if (songDifference < 0) {
+      } else if (songDifference < 0) {
         console.log(`📉 2023 shows averaged ${Math.abs(songDifference)} fewer songs per show`);
-      }
-      else {
+      } else {
         console.log("📊 Average songs per show remained the same");
       }
     }
@@ -226,11 +228,14 @@ async function completeSetlistExample(): Promise<void> {
     console.log("\n📊 Final Rate Limiting Information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
     console.log(`Total API calls made in this example: ${rateLimitStatus.requestsThisDay}`);
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error in complete setlist example:", error);
 
     if (error instanceof Error) {
@@ -241,7 +246,7 @@ async function completeSetlistExample(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  completeSetlistExample();
+  void completeSetlistExample();
 }
 
 export { completeSetlistExample };

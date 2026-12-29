@@ -38,8 +38,7 @@ export async function searchSetlists(
   try {
     const response = await httpClient.get<Setlists>(endpoint, validatedParams);
     return validateWithSchema(SetlistsSchema, response, "setlists search response");
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to search setlists");
   }
 }

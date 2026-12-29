@@ -9,7 +9,7 @@ import type { SetlistFMClientPublic } from "@/client.types";
 
 import { ValidationError } from "@shared/error";
 import { RateLimitProfile } from "@utils/rateLimiter";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createSetlistFMClient, SetlistFMClient } from "@/client";
 
 vi.mock("@/endpoints/artists", () => ({
@@ -19,7 +19,9 @@ vi.mock("@/endpoints/artists", () => ({
     page: 1,
     itemsPerPage: 20,
   }),
-  getArtist: vi.fn().mockResolvedValue({ mbid: "test", name: "Test Artist", sortName: "Artist, Test" }),
+  getArtist: vi
+    .fn()
+    .mockResolvedValue({ mbid: "test", name: "Test Artist", sortName: "Artist, Test" }),
   getArtistSetlists: vi.fn().mockResolvedValue({
     setlist: [],
     total: 0,
@@ -32,8 +34,16 @@ vi.mock("@/endpoints/setlists", () => ({
   getSetlist: vi.fn().mockResolvedValue({
     id: "63de4613",
     versionId: "7be1aaa0",
-    artist: { mbid: "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", name: "The Beatles", sortName: "Beatles, The" },
-    venue: { id: "6bd6ca6e", name: "Hollywood Bowl", url: "https://www.setlist.fm/venue/test-6bd6ca6e.html" },
+    artist: {
+      mbid: "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+      name: "The Beatles",
+      sortName: "Beatles, The",
+    },
+    venue: {
+      id: "6bd6ca6e",
+      name: "Hollywood Bowl",
+      url: "https://www.setlist.fm/venue/test-6bd6ca6e.html",
+    },
     eventDate: "23-08-1964",
     lastUpdated: "2013-10-20T05:18:08.000+0000",
     sets: { set: [] },
@@ -48,7 +58,11 @@ vi.mock("@/endpoints/setlists", () => ({
 }));
 
 vi.mock("@/endpoints/venues", () => ({
-  getVenue: vi.fn().mockResolvedValue({ id: "6bd6ca6e", name: "Test Venue", url: "https://www.setlist.fm/venue/test-6bd6ca6e.html" }),
+  getVenue: vi.fn().mockResolvedValue({
+    id: "6bd6ca6e",
+    name: "Test Venue",
+    url: "https://www.setlist.fm/venue/test-6bd6ca6e.html",
+  }),
   searchVenues: vi.fn().mockResolvedValue({
     venue: [],
     total: 0,
@@ -119,11 +133,21 @@ describe("SetlistFM Client", () => {
     });
 
     it("should throw ValidationError when config, API key, or user agent is missing or blank", () => {
-      expect(() => createSetlistFMClient(null as unknown as typeof validConfig)).toThrow(ValidationError);
-      expect(() => createSetlistFMClient({ apiKey: "", userAgent: "app" })).toThrow("API key is required");
-      expect(() => createSetlistFMClient({ apiKey: "   ", userAgent: "app" })).toThrow("API key is required");
-      expect(() => createSetlistFMClient({ apiKey: "key", userAgent: "" })).toThrow("User agent is required");
-      expect(() => new SetlistFMClient({ apiKey: "", userAgent: "app" })).toThrow("API key is required");
+      expect(() => createSetlistFMClient(null as unknown as typeof validConfig)).toThrow(
+        ValidationError,
+      );
+      expect(() => createSetlistFMClient({ apiKey: "", userAgent: "app" })).toThrow(
+        "API key is required",
+      );
+      expect(() => createSetlistFMClient({ apiKey: "   ", userAgent: "app" })).toThrow(
+        "API key is required",
+      );
+      expect(() => createSetlistFMClient({ apiKey: "key", userAgent: "" })).toThrow(
+        "User agent is required",
+      );
+      expect(() => new SetlistFMClient({ apiKey: "", userAgent: "app" })).toThrow(
+        "API key is required",
+      );
     });
 
     it("should accept optional timeout, language, baseUrl, and rateLimit configuration", () => {
@@ -161,7 +185,11 @@ describe("SetlistFM Client", () => {
       await expect(client.getArtistSetlists("test-mbid")).resolves.toBeDefined();
       await expect(client.getArtistSetlists("test-mbid", 2)).resolves.toBeDefined();
       await expect(client.getArtistSetlists("test-mbid", 0)).resolves.toBeDefined();
-      expect(artists.getArtistSetlists).toHaveBeenLastCalledWith(client.getHttpClient(), "test-mbid", { p: 0 });
+      expect(artists.getArtistSetlists).toHaveBeenLastCalledWith(
+        client.getHttpClient(),
+        "test-mbid",
+        { p: 0 },
+      );
 
       await expect(client.getSetlist("63de4613")).resolves.toBeDefined();
       await expect(client.searchSetlists({ artistName: "Test" })).resolves.toBeDefined();
@@ -171,7 +199,9 @@ describe("SetlistFM Client", () => {
       await expect(client.searchVenues({ name: "Test" })).resolves.toBeDefined();
       await expect(client.getVenueSetlists("6bd6ca6e")).resolves.toBeDefined();
       await expect(client.getVenueSetlists("6bd6ca6e", 3)).resolves.toBeDefined();
-      expect(venues.getVenueSetlists).toHaveBeenLastCalledWith(client.getHttpClient(), "6bd6ca6e", { p: 3 });
+      expect(venues.getVenueSetlists).toHaveBeenLastCalledWith(client.getHttpClient(), "6bd6ca6e", {
+        p: 3,
+      });
 
       await expect(client.searchCities()).resolves.toBeDefined();
       await expect(client.searchCities({ name: "Test" })).resolves.toBeDefined();
@@ -182,11 +212,15 @@ describe("SetlistFM Client", () => {
       await expect(client.getUser("concertfan")).resolves.toBeDefined();
       await expect(client.getUserAttended("concertfan")).resolves.toBeDefined();
       await expect(client.getUserAttended("concertfan", 2)).resolves.toBeDefined();
-      expect(users.getUserAttended).toHaveBeenLastCalledWith(client.getHttpClient(), "concertfan", { p: 2 });
+      expect(users.getUserAttended).toHaveBeenLastCalledWith(client.getHttpClient(), "concertfan", {
+        p: 2,
+      });
 
       await expect(client.getUserEdited("concertfan")).resolves.toBeDefined();
       await expect(client.getUserEdited("concertfan", 4)).resolves.toBeDefined();
-      expect(users.getUserEdited).toHaveBeenLastCalledWith(client.getHttpClient(), "concertfan", { p: 4 });
+      expect(users.getUserEdited).toHaveBeenLastCalledWith(client.getHttpClient(), "concertfan", {
+        p: 4,
+      });
     });
   });
 });

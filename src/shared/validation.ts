@@ -39,9 +39,9 @@ export class SchemaError extends Error {
 /**
  * Result returned by {@link Schema.safeParse} and {@link safeValidate}.
  */
-export type SafeParseResult<T>
-  = | { success: true; data: T }
-    | { success: false; error: SchemaError };
+export type SafeParseResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: SchemaError };
 
 /**
  * Lightweight runtime validation schema interface.
@@ -90,9 +90,7 @@ export function ok<T>(data: T): SafeParseResult<T> {
 export function fail(message: string, path: Array<string | number> = []): SafeParseResult<never> {
   return {
     success: false,
-    error: new SchemaError([
-      { path, message },
-    ]),
+    error: new SchemaError([{ path, message }]),
   };
 }
 
@@ -107,7 +105,7 @@ export function failWithPath(error: SchemaError, segment: string | number): Safe
   return {
     success: false,
     error: new SchemaError(
-      error.issues.map(issue => ({
+      error.issues.map((issue) => ({
         path: [segment, ...issue.path],
         message: issue.message,
       })),
@@ -156,14 +154,16 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
  * @param {string} [options.maxMessage] - Message when above maximum.
  * @returns {Schema<number>} Integer schema.
  */
-export function createIntegerSchema(options: {
-  typeMessage?: string;
-  intMessage?: string;
-  min?: number;
-  minMessage?: string;
-  max?: number;
-  maxMessage?: string;
-} = {}): Schema<number> {
+export function createIntegerSchema(
+  options: {
+    typeMessage?: string;
+    intMessage?: string;
+    min?: number;
+    minMessage?: string;
+    max?: number;
+    maxMessage?: string;
+  } = {},
+): Schema<number> {
   return createSchema((input) => {
     if (typeof input !== "number" || Number.isNaN(input)) {
       return fail(options.typeMessage ?? "Expected number");
@@ -267,7 +267,7 @@ export function createObjectSchema<T extends Record<string, unknown>>(
     }
 
     if (options.strict) {
-      const extraKeys = Object.keys(input).filter(key => !allowedKeys.has(key));
+      const extraKeys = Object.keys(input).filter((key) => !allowedKeys.has(key));
       if (extraKeys.length > 0) {
         return fail(`Unrecognized key(s) in object: ${extraKeys.join(", ")}`);
       }
@@ -361,7 +361,10 @@ export function createPaginatedSchema<K extends string, T>(
  * @param {string} [message] - Custom error message.
  * @returns {SafeParseResult<string>} Valid URL string or failure.
  */
-export function validateUrlString(input: unknown, message = "Must be a valid URL"): SafeParseResult<string> {
+export function validateUrlString(
+  input: unknown,
+  message = "Must be a valid URL",
+): SafeParseResult<string> {
   if (typeof input !== "string" || input.length === 0 || !URL.canParse(input)) {
     return fail(message);
   }
@@ -381,9 +384,9 @@ export function isValidCalendarDate(year: number, month: number, day: number): b
     return false;
   }
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year
-    && date.getUTCMonth() === month - 1
-    && date.getUTCDate() === day;
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 /**
@@ -408,9 +411,7 @@ export function isValidUtcDateTime(
   if (!isValidCalendarDate(year, month, day)) {
     return false;
   }
-  return hour >= 0 && hour <= 23
-    && minute >= 0 && minute <= 59
-    && second >= 0 && second <= 59;
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && second >= 0 && second <= 59;
 }
 
 const MBID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -421,25 +422,21 @@ const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 /**
  * Schema for any string value (including empty strings).
  */
-export const StringSchema: Schema<string> = createSchema(input =>
-  typeof input === "string"
-    ? ok(input)
-    : fail("Expected string"),
+export const StringSchema: Schema<string> = createSchema((input) =>
+  typeof input === "string" ? ok(input) : fail("Expected string"),
 );
 
 /**
  * Schema for boolean values.
  */
-export const BooleanSchema: Schema<boolean> = createSchema(input =>
-  typeof input === "boolean"
-    ? ok(input)
-    : fail("Expected boolean"),
+export const BooleanSchema: Schema<boolean> = createSchema((input) =>
+  typeof input === "boolean" ? ok(input) : fail("Expected boolean"),
 );
 
 /**
  * Schema for required URL strings.
  */
-export const RequiredUrlSchema: Schema<string> = createSchema(input =>
+export const RequiredUrlSchema: Schema<string> = createSchema((input) =>
   validateUrlString(input, "Must be a valid URL"),
 );
 
@@ -498,23 +495,24 @@ export const PaginationSchema: Schema<{ p?: number }> = createObjectSchema(
 /**
  * Schema for extended pagination with items per page.
  */
-export const ExtendedPaginationSchema: Schema<{ p?: number; itemsPerPage?: number }> = createObjectSchema(
-  {
-    p: { schema: PageNumberSchema, optional: true },
-    itemsPerPage: {
-      schema: createIntegerSchema({
-        typeMessage: "Items per page must be a number",
-        intMessage: "Items per page must be an integer",
-        min: 1,
-        minMessage: "Items per page must be greater than 0",
-        max: 100,
-        maxMessage: "Items per page cannot exceed 100",
-      }),
-      optional: true,
+export const ExtendedPaginationSchema: Schema<{ p?: number; itemsPerPage?: number }> =
+  createObjectSchema(
+    {
+      p: { schema: PageNumberSchema, optional: true },
+      itemsPerPage: {
+        schema: createIntegerSchema({
+          typeMessage: "Items per page must be a number",
+          intMessage: "Items per page must be an integer",
+          min: 1,
+          minMessage: "Items per page must be greater than 0",
+          max: 100,
+          maxMessage: "Items per page cannot exceed 100",
+        }),
+        optional: true,
+      },
     },
-  },
-  { objectMessage: "Pagination parameters must be an object" },
-);
+    { objectMessage: "Pagination parameters must be an object" },
+  );
 
 /**
  * Schema for language codes (ISO 639-1 lowercase two-letter codes).
@@ -535,7 +533,7 @@ export const LanguageSchema: Schema<string> = createSchema((input) => {
 /**
  * Schema for sort order options.
  */
-export const SortOrderSchema: Schema<"asc" | "desc"> = createSchema(input =>
+export const SortOrderSchema: Schema<"asc" | "desc"> = createSchema((input) =>
   input === "asc" || input === "desc"
     ? ok(input)
     : fail("Sort order must be either 'asc' or 'desc'"),
@@ -571,9 +569,10 @@ export const DateRangeSchema: Schema<{ from?: string; to?: string }> = createObj
   },
   {
     objectMessage: "Date range must be an object",
-    refine: data => (data.from && data.to && data.from > data.to
-      ? "Start date must be before or equal to end date"
-      : null),
+    refine: (data) =>
+      data.from && data.to && data.from > data.to
+        ? "Start date must be before or equal to end date"
+        : null,
   },
 );
 
@@ -630,8 +629,7 @@ export function validateWithSchema<T>(
 ): T {
   try {
     return schema.parse(data);
-  }
-  catch (error) {
+  } catch (error) {
     if (error instanceof SchemaError) {
       const firstError = error.issues[0];
       const message = `Invalid ${context}: ${firstError?.message ?? error.message}`;
@@ -644,10 +642,13 @@ export function validateWithSchema<T>(
         : Array.isArray(error.errors)
           ? error.errors
           : null;
-      if (issues && issues.length > 0 && isPlainObject(issues[0]) && typeof issues[0].message === "string") {
-        const firstPath = Array.isArray(issues[0].path)
-          ? issues[0].path[0]?.toString()
-          : undefined;
+      if (
+        issues &&
+        issues.length > 0 &&
+        isPlainObject(issues[0]) &&
+        typeof issues[0].message === "string"
+      ) {
+        const firstPath = Array.isArray(issues[0].path) ? issues[0].path[0]?.toString() : undefined;
         throw new ValidationError(`Invalid ${context}: ${issues[0].message}`, firstPath);
       }
     }
@@ -663,9 +664,6 @@ export function validateWithSchema<T>(
  * @param {unknown} data - The data to validate.
  * @returns {SafeParseResult<T>} Validation result.
  */
-export function safeValidate<T>(
-  schema: Schema<T>,
-  data: unknown,
-): SafeParseResult<T> {
+export function safeValidate<T>(schema: Schema<T>, data: unknown): SafeParseResult<T> {
   return schema.safeParse(data);
 }

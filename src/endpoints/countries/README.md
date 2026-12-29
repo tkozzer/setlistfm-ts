@@ -137,24 +137,21 @@ async function demonstrateCountriesEndpoint(httpClient: HttpClient) {
     });
 
     // Example with specific countries
-    const unitedStates = results.country.find(c => c.code === "US");
+    const unitedStates = results.country.find((c) => c.code === "US");
     if (unitedStates) {
       console.log(`Found: ${unitedStates.name} (${unitedStates.code})`);
     }
 
-    const unitedKingdom = results.country.find(c => c.code === "GB");
+    const unitedKingdom = results.country.find((c) => c.code === "GB");
     if (unitedKingdom) {
       console.log(`Found: ${unitedKingdom.name} (${unitedKingdom.code})`);
     }
-  }
-  catch (error) {
+  } catch (error) {
     if (error instanceof ValidationError) {
       console.error("Invalid parameters:", error.message);
-    }
-    else if (error instanceof AuthenticationError) {
+    } else if (error instanceof AuthenticationError) {
       console.error("Authentication failed:", error.message);
-    }
-    else {
+    } else {
       console.error("API error:", error.message);
     }
   }
@@ -184,7 +181,7 @@ type CityCountryReference = {
 
 const usaCities = await searchCities(httpClient, {
   country: "US", // Uses country code from countries endpoint
-  p: 1
+  p: 1,
 });
 ```
 

@@ -42,9 +42,8 @@ export type PaginationInfo = {
  * @returns {PaginationInfo} Normalized pagination metadata.
  */
 export function extractPaginationInfo(response: PaginationMetadata): PaginationInfo {
-  const totalPages = response.itemsPerPage > 0
-    ? Math.ceil(response.total / response.itemsPerPage)
-    : 0;
+  const totalPages =
+    response.itemsPerPage > 0 ? Math.ceil(response.total / response.itemsPerPage) : 0;
 
   return {
     currentPage: response.page,
@@ -95,7 +94,7 @@ export function getPrevPageParams(info: PaginationInfo): PaginationParams | null
  * @returns {Promise<void>} Promise that resolves after the delay.
  */
 export function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

@@ -25,13 +25,13 @@ export { CountryCodeSchema };
 
 const NUMERIC_STRING_REGEX = /^\d+$/;
 
-const LongitudeSchema: Schema<number> = createSchema(input =>
+const LongitudeSchema: Schema<number> = createSchema((input) =>
   typeof input === "number" && !Number.isNaN(input) && input >= -180 && input <= 180
     ? ok(input)
     : fail("Longitude must be a number between -180 and 180"),
 );
 
-const LatitudeSchema: Schema<number> = createSchema(input =>
+const LatitudeSchema: Schema<number> = createSchema((input) =>
   typeof input === "number" && !Number.isNaN(input) && input >= -90 && input <= 90
     ? ok(input)
     : fail("Latitude must be a number between -90 and 90"),
@@ -53,16 +53,17 @@ export const CityGeoIdParamSchema: Schema<string> = createSchema((input) => {
 /**
  * Schema for search cities parameters.
  */
-export const SearchCitiesParamsSchema: Schema<SearchCitiesParams> = createObjectSchema<SearchCitiesParams>(
-  {
-    p: { schema: PageNumberSchema, optional: true },
-    country: { schema: CountryCodeSchema, optional: true },
-    name: { schema: NonEmptyStringSchema, optional: true },
-    state: { schema: NonEmptyStringSchema, optional: true },
-    stateCode: { schema: NonEmptyStringSchema, optional: true },
-  },
-  { objectMessage: "Search parameters must be an object" },
-);
+export const SearchCitiesParamsSchema: Schema<SearchCitiesParams> =
+  createObjectSchema<SearchCitiesParams>(
+    {
+      p: { schema: PageNumberSchema, optional: true },
+      country: { schema: CountryCodeSchema, optional: true },
+      name: { schema: NonEmptyStringSchema, optional: true },
+      state: { schema: NonEmptyStringSchema, optional: true },
+      stateCode: { schema: NonEmptyStringSchema, optional: true },
+    },
+    { objectMessage: "Search parameters must be an object" },
+  );
 
 /**
  * Schema for coordinates validation.
@@ -105,9 +106,17 @@ export const CitySchema: Schema<City> = createObjectSchema<City>(
 /**
  * Schema for cities collection response validation.
  */
-export const CitiesSchema: Schema<Cities> = createPaginatedSchema("cities", CitySchema, "Cities response");
+export const CitiesSchema: Schema<Cities> = createPaginatedSchema(
+  "cities",
+  CitySchema,
+  "Cities response",
+);
 
 /**
  * Schema for countries collection response validation.
  */
-export const CountriesSchema: Schema<Countries> = createPaginatedSchema("country", CountrySchema, "Countries response");
+export const CountriesSchema: Schema<Countries> = createPaginatedSchema(
+  "country",
+  CountrySchema,
+  "Countries response",
+);

@@ -189,9 +189,8 @@ async function advancedSetlistAnalysis(): Promise<void> {
         });
 
         console.log(`   ✓ Processed ${detailedSetlist.eventDate} - ${detailedSetlist.venue.name}`);
-      }
-      catch (error) {
-        console.log(`   ❌ Could not process setlist ${setlistSummary.id}: ${error}`);
+      } catch (error) {
+        console.log(`   ❌ Could not process setlist ${setlistSummary.id}: ${String(error)}`);
       }
     }
 
@@ -216,7 +215,9 @@ async function advancedSetlistAnalysis(): Promise<void> {
 
     mostPlayed.forEach(([song, data], index) => {
       const percentage = Math.round((data.count / sampleSetlists.length) * 100);
-      console.log(`${index + 1}. "${song}" - ${data.count}/${sampleSetlists.length} shows (${percentage}%)`);
+      console.log(
+        `${index + 1}. "${song}" - ${data.count}/${sampleSetlists.length} shows (${percentage}%)`,
+      );
     });
 
     // Cover song analysis
@@ -227,9 +228,7 @@ async function advancedSetlistAnalysis(): Promise<void> {
         .slice(0, 5);
 
       covers.forEach(([cover, data]) => {
-        console.log(`   "${cover}" - ${data.count} time${data.count === 1
-          ? ""
-          : "s"}`);
+        console.log(`   "${cover}" - ${data.count} time${data.count === 1 ? "" : "s"}`);
         console.log(`      Performed: ${data.dates.join(", ")}`);
       });
     }
@@ -237,13 +236,12 @@ async function advancedSetlistAnalysis(): Promise<void> {
     // Guest appearance analysis
     if (songAnalysis.guestAppearances.size > 0) {
       console.log(`\n🤝 Guest Appearances:`);
-      const guests = Array.from(songAnalysis.guestAppearances.entries())
-        .sort(([, a], [, b]) => b.count - a.count);
+      const guests = Array.from(songAnalysis.guestAppearances.entries()).sort(
+        ([, a], [, b]) => b.count - a.count,
+      );
 
       guests.forEach(([guest, data]) => {
-        console.log(`   ${guest} - ${data.count} song${data.count === 1
-          ? ""
-          : "s"}`);
+        console.log(`   ${guest} - ${data.count} song${data.count === 1 ? "" : "s"}`);
         console.log(`      Songs: ${data.songs.join(", ")}`);
         console.log(`      Dates: ${data.dates.join(", ")}`);
       });
@@ -329,10 +327,13 @@ async function advancedSetlistAnalysis(): Promise<void> {
     console.log("\n📊 Rate Limiting Information:");
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`Profile: ${rateLimitStatus.profile}`);
-    console.log(`Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`);
-    console.log(`Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`);
-  }
-  catch (error) {
+    console.log(
+      `Requests this second: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit}`,
+    );
+    console.log(
+      `Requests this day: ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit}`,
+    );
+  } catch (error) {
     console.error("❌ Error in advanced setlist analysis:", error);
 
     if (error instanceof Error) {
@@ -343,7 +344,7 @@ async function advancedSetlistAnalysis(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  advancedSetlistAnalysis();
+  void advancedSetlistAnalysis();
 }
 
 export { advancedSetlistAnalysis };

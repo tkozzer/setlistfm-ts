@@ -5,7 +5,7 @@
  * @module validation
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ValidationError } from "../error";
 import {
@@ -75,20 +75,10 @@ describe("shared validation schemas", () => {
 
   describe("PaginationSchema & ExtendedPaginationSchema", () => {
     it("should validate correct pagination params", () => {
-      for (const params of [
-        {},
-        { p: 1 },
-        { p: 5 },
-        { p: 100 },
-      ]) {
+      for (const params of [{}, { p: 1 }, { p: 5 }, { p: 100 }]) {
         expect(() => PaginationSchema.parse(params)).not.toThrow();
       }
-      for (const params of [
-        {},
-        { p: 1 },
-        { p: 5, itemsPerPage: 20 },
-        { itemsPerPage: 100 },
-      ]) {
+      for (const params of [{}, { p: 1 }, { p: 5, itemsPerPage: 20 }, { itemsPerPage: 100 }]) {
         expect(() => ExtendedPaginationSchema.parse(params)).not.toThrow();
       }
     });
@@ -209,8 +199,12 @@ describe("shared validation schemas", () => {
       expect(validateArray(["ok", ""], NonEmptyStringSchema).success).toBe(false);
       expect(validateArray(["a", "b"], NonEmptyStringSchema)).toEqual(ok(["a", "b"]));
 
-      expect(validateInteger(5, { typeMessage: "t", intMessage: "i", min: 10 }).success).toBe(false);
-      expect(validateInteger(50, { typeMessage: "t", intMessage: "i", max: 10 }).success).toBe(false);
+      expect(validateInteger(5, { typeMessage: "t", intMessage: "i", min: 10 }).success).toBe(
+        false,
+      );
+      expect(validateInteger(50, { typeMessage: "t", intMessage: "i", max: 10 }).success).toBe(
+        false,
+      );
       expect(new SchemaError([]).message).toBe("Validation failed");
     });
   });
@@ -225,11 +219,11 @@ describe("validation utility functions", () => {
     });
 
     it("should throw ValidationError for SchemaError failures", () => {
-      expect(() => validateWithSchema(testSchema, "", "test string"))
-        .toThrow(ValidationError);
+      expect(() => validateWithSchema(testSchema, "", "test string")).toThrow(ValidationError);
 
-      expect(() => validateWithSchema(PaginationSchema, { p: 0 }, "pagination"))
-        .toThrow("Invalid pagination: Page number must be greater than 0");
+      expect(() => validateWithSchema(PaginationSchema, { p: 0 }, "pagination")).toThrow(
+        "Invalid pagination: Page number must be greater than 0",
+      );
     });
 
     it("should support structural external validators exposing issues or errors", () => {
@@ -245,20 +239,20 @@ describe("validation utility functions", () => {
           });
         },
       };
-      expect(() => validateWithSchema(issuesSchema, {}, "payload"))
-        .toThrow("Invalid payload: External issue");
+      expect(() => validateWithSchema(issuesSchema, {}, "payload")).toThrow(
+        "Invalid payload: External issue",
+      );
 
       const errorsSchema = {
         parse(): string {
           throw Object.assign(new Error("External"), {
-            errors: [
-              { path: [], message: "External error" },
-            ],
+            errors: [{ path: [], message: "External error" }],
           });
         },
       };
-      expect(() => validateWithSchema(errorsSchema, {}, "payload"))
-        .toThrow("Invalid payload: External error");
+      expect(() => validateWithSchema(errorsSchema, {}, "payload")).toThrow(
+        "Invalid payload: External error",
+      );
     });
 
     it("should handle empty SchemaError issues and re-throw non-schema errors", () => {
@@ -267,14 +261,14 @@ describe("validation utility functions", () => {
           throw new SchemaError([]);
         },
       };
-      expect(() => validateWithSchema(emptySchemaError, {}, "empty"))
-        .toThrow("Invalid empty: Validation failed");
+      expect(() => validateWithSchema(emptySchemaError, {}, "empty")).toThrow(
+        "Invalid empty: Validation failed",
+      );
 
       const customSchema = createSchema<string>(() => {
         throw new Error("Custom error");
       });
-      expect(() => validateWithSchema(customSchema, "test", "context"))
-        .toThrow("Custom error");
+      expect(() => validateWithSchema(customSchema, "test", "context")).toThrow("Custom error");
     });
   });
 

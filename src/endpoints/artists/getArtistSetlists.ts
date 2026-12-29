@@ -33,13 +33,16 @@ export async function getArtistSetlists(
   params: GetArtistSetlistsParams = {},
 ): Promise<Setlists> {
   const validatedMbid = validateWithSchema(ArtistMbidParamSchema, mbid, "artist MBID");
-  const validatedParams = validateWithSchema(GetArtistSetlistsParamsSchema, params, "pagination parameters");
+  const validatedParams = validateWithSchema(
+    GetArtistSetlistsParamsSchema,
+    params,
+    "pagination parameters",
+  );
   const endpoint = `/artist/${encodeURIComponent(validatedMbid)}/setlists`;
 
   try {
     return await httpClient.get<Setlists>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve artist setlists");
   }
 }

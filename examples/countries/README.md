@@ -55,7 +55,7 @@ const client = createSetlistFMClient({
 const client = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name (your-email@example.com)",
-  rateLimit: { profile: RateLimitProfile.PREMIUM }
+  rateLimit: { profile: RateLimitProfile.PREMIUM },
 });
 ```
 
@@ -65,7 +65,7 @@ const client = createSetlistFMClient({
 const client = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name (your-email@example.com)",
-  rateLimit: { profile: RateLimitProfile.DISABLED }
+  rateLimit: { profile: RateLimitProfile.DISABLED },
 });
 ```
 
@@ -187,8 +187,7 @@ async function exampleFunction(): Promise<void> {
     // Show updated rate limiting status
     const updated = client.getRateLimitStatus();
     console.log(`📊 After request: ${updated.requestsThisSecond}/${updated.secondLimit} requests`);
-  }
-  catch (error) {
+  } catch (error) {
     // Error handling including rate limit errors
   }
 }
@@ -302,7 +301,7 @@ Through these examples with rate limiting protection and type-safe methods, you'
 ```typescript
 // Validate if a country code exists using typed responses
 const countries = await client.searchCountries();
-const validCodes = new Set(countries.country.map(c => c.code));
+const validCodes = new Set(countries.country.map((c) => c.code));
 const isValid = validCodes.has("US"); // true
 const isInvalid = validCodes.has("XX"); // false
 ```
@@ -312,7 +311,7 @@ const isInvalid = validCodes.has("XX"); // false
 ```typescript
 // Build efficient lookup table with type safety
 const countries = await client.searchCountries();
-const countryMap = new Map(countries.country.map(c => [c.code, c.name]));
+const countryMap = new Map(countries.country.map((c) => [c.code, c.name]));
 const name = countryMap.get("GB"); // "United Kingdom"
 ```
 
@@ -322,7 +321,7 @@ const name = countryMap.get("GB"); // "United Kingdom"
 // Filter countries by region with typed data
 const countries = await client.searchCountries();
 const europeanCodes = ["GB", "DE", "FR", "IT", "ES"];
-const europeanCountries = countries.country.filter(c => europeanCodes.includes(c.code));
+const europeanCountries = countries.country.filter((c) => europeanCodes.includes(c.code));
 ```
 
 ### 4. Cities Integration
@@ -331,7 +330,7 @@ const europeanCountries = countries.country.filter(c => europeanCodes.includes(c
 // Use country codes for city searches with unified client interface
 const germanCities = await client.searchCities({
   country: "DE",
-  p: 1
+  p: 1,
 });
 ```
 
@@ -384,7 +383,7 @@ if (Date.now() - cacheTime > CACHE_TTL) {
 ```typescript
 // Use Map for O(1) lookups instead of Array.find() with typed data
 const countries = await client.searchCountries();
-const countryMap = new Map(countries.country.map(c => [c.code, c]));
+const countryMap = new Map(countries.country.map((c) => [c.code, c]));
 const country = countryMap.get("US"); // O(1) lookup with full type safety
 ```
 

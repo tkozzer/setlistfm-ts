@@ -4,7 +4,7 @@ Provides typed access to the setlist.fm REST API v1.0 user endpoints.
 
 ## Available Functions
 
-- `getUser(httpClient, userId)` — `GET /1.0/user/{userId}` *(deprecated upstream: setlist.fm always returns 200 OK even if the user does not exist)*
+- `getUser(httpClient, userId)` — `GET /1.0/user/{userId}` _(deprecated upstream: setlist.fm always returns 200 OK even if the user does not exist)_
 - `getUserAttended(httpClient, userId, params?)` — `GET /1.0/user/{userId}/attended`
 - `getUserEdited(httpClient, userId, params?)` — `GET /1.0/user/{userId}/edited`
 

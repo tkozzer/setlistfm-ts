@@ -10,7 +10,7 @@ Guidance for AI agents working with **setlistfm-ts** — a zero-dependency, type
   - Canonical domain types live in `src/shared/types.ts` and are re-exported by endpoint modules and `src/index.ts`.
   - Unified error hierarchy lives in `src/shared/error.ts` (`SetlistFMError` -> `SetlistFMAPIError` -> `AuthenticationError`, `NotFoundError`, `RateLimitError`, `ValidationError`, `ServerError`, `TimeoutError`).
 - **Atomic rate limiting**: `RateLimiter.waitForNextSlot()` reserves slots synchronously on dispatch and FIFO dequeue so concurrent requests never burst past configured limits.
-- **Dual ESM/CJS package**: `package.json` uses `"type": "module"` and builds `dist/index.{mjs,cjs,d.mts,d.cts}` via `tsdown` (`tsdown.config.ts`).
+- **Dual ESM/CJS package**: `package.json` uses `"type": "module"` and builds `dist/index.{mjs,cjs,d.mts,d.cts}` via `vp pack` (`pack` block in `vite.config.ts`).
 
 ## Project Structure
 
@@ -28,14 +28,17 @@ setlistfm-ts/
 │   └── buildVerification.test.ts  # dist + isolated npm pack ESM/CJS/strict tsc consumer test
 ├── examples/                      # 18 runnable TS examples + run-all-examples.sh
 ├── docs/                          # Setlist.fm API reference docs & fixture JSON
-├── tsdown.config.ts               # ESM/CJS/d.ts bundler configuration
-├── vitest.config.ts               # Test and V8 coverage configuration
-└── eslint.config.mjs              # Flat ESLint configuration (@antfu/eslint-config)
+├── vite.config.ts                 # Unified Vite+ config (pack, test, resolve, fmt, lint)
+├── pnpm-workspace.yaml            # Pinned toolchain catalog (vite-plus, typescript, coverage)
+├── tsconfig.json                  # Development TypeScript configuration
+├── tsconfig.build.json            # Declaration build configuration for vp pack
+└── tsconfig.publish.json          # Strict publish-target type-check configuration
 ```
 
 ## Coding & Documentation Standards
 
-- Strict TypeScript (`pnpm type-check` and `pnpm type-check:publish`), no `any` in production code.
+- Strict TypeScript (`vp check`, `pnpm type-check`, and `pnpm type-check:publish`), no `any` in production code.
+- Import test APIs from `"vite-plus/test"` (never `"vitest"` directly).
 - Prefer `type` over `interface`, double quotes, 2-space indentation, semicolons, named exports, and JSDoc on exported files/functions/types.
 - Percent-encode all path parameters with `encodeURIComponent` and serialize query parameters via `URLSearchParams`.
 - Never expose real API keys or run live Setlist.fm API calls in automated tests; use local `node:http` contract tests or mocks.
@@ -43,16 +46,17 @@ setlistfm-ts/
 ## Required Programmatic Checks
 
 ```bash
+vp check                  # Oxfmt + type-aware Oxlint + tsrs type checks
+vp test                   # Unit + local HTTP contract tests (Vitest via Vite+)
+vp pack                   # Minified ESM/CJS/d.ts production bundle (tsdown via Vite+)
 pnpm type-check           # TypeScript checks across src, examples, tests, configs
 pnpm type-check:publish   # Strict publish-target type-check (src only)
-pnpm lint                 # ESLint across src, examples, tests, root configs
-pnpm test                 # Unit + local HTTP contract tests
-pnpm test:coverage        # V8 coverage with enforced thresholds
-pnpm build:verify         # Production build + isolated npm pack ESM/CJS/tsc consumer test
-pnpm check                # type-check + lint + test
+pnpm test:coverage        # V8 coverage with enforced thresholds (95/90/95/95)
+pnpm build:verify         # Production vp pack + isolated npm pack ESM/CJS/tsc consumer test
+pnpm check                # vp check + type-check + type-check:publish
 ```
 
 ## Runtime & Tooling Baselines
 
 - **Consumer runtime**: Node.js `>=20.0.0` (Node 22 LTS / 24 LTS recommended).
-- **Development/build**: Node.js `>=22.18.0` / `24.x` with `pnpm` (`packageManager: pnpm@10.34.10`).
+- **Development/build**: Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` (`devEngines.runtime`) with Vite+ (`vite-plus@1.12.0`), `pnpm@12.31.0`, and `typescript@7.1.2`.

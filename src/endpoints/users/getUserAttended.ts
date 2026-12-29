@@ -42,8 +42,7 @@ export async function getUserAttended(
 
   try {
     return await httpClient.get<Setlists>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve user attended setlists");
   }
 }

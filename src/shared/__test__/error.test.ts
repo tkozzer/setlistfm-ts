@@ -5,7 +5,7 @@
  * @module shared/error
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   AuthenticationError,
@@ -78,7 +78,12 @@ describe("Error Utilities", () => {
       expect(defaultErr.statusCode).toBe(429);
       expect(defaultErr.retryAfter).toBeUndefined();
 
-      const withRetry = new RateLimitError("Slow down", "/search/artists", { message: "Slow down" }, 1500);
+      const withRetry = new RateLimitError(
+        "Slow down",
+        "/search/artists",
+        { message: "Slow down" },
+        1500,
+      );
       expect(withRetry.statusCode).toBe(429);
       expect(withRetry.retryAfter).toBe(1500);
       expect(withRetry.endpoint).toBe("/search/artists");
@@ -114,7 +119,9 @@ describe("Error Utilities", () => {
 
   describe("createErrorFromResponse", () => {
     it("should map 400, 401, 403, 404, 429, 5xx, and unknown statuses accurately", () => {
-      const badReq = createErrorFromResponse(400, "Bad request", "/search/artists", { error: "bad" });
+      const badReq = createErrorFromResponse(400, "Bad request", "/search/artists", {
+        error: "bad",
+      });
       expect(badReq).toBeInstanceOf(ValidationError);
       expect(badReq.endpoint).toBe("/search/artists");
       expect(badReq.response).toEqual({ error: "bad" });
@@ -131,7 +138,11 @@ describe("Error Utilities", () => {
       expect(notFound).toBeInstanceOf(NotFoundError);
       expect(notFound.message).toBe("artist with identifier 'abc123' not found");
 
-      const subResourceNotFound = createErrorFromResponse(404, "Not found", "/user/jane%20doe/attended?p=2");
+      const subResourceNotFound = createErrorFromResponse(
+        404,
+        "Not found",
+        "/user/jane%20doe/attended?p=2",
+      );
       expect(subResourceNotFound).toBeInstanceOf(NotFoundError);
       expect(subResourceNotFound.message).toBe("user with identifier 'jane doe' not found");
 
@@ -148,7 +159,13 @@ describe("Error Utilities", () => {
       const emptySlashNotFound = createErrorFromResponse(404, "Not found", "/");
       expect(emptySlashNotFound.message).toBe("Resource with identifier 'unknown' not found");
 
-      const rateLimit = createErrorFromResponse(429, "Too many requests", "/search/setlists", undefined, 2000);
+      const rateLimit = createErrorFromResponse(
+        429,
+        "Too many requests",
+        "/search/setlists",
+        undefined,
+        2000,
+      );
       expect(rateLimit).toBeInstanceOf(RateLimitError);
       expect((rateLimit as RateLimitError).retryAfter).toBe(2000);
 
@@ -177,14 +194,17 @@ describe("Error Utilities", () => {
     });
 
     it("should map plain error-like objects and primitives via createErrorFromResponse", () => {
-      expect(() => handleEndpointError({ statusCode: 404, message: "Missing" }, "/artist/123", "Fallback"))
-        .toThrow(NotFoundError);
+      expect(() =>
+        handleEndpointError({ statusCode: 404, message: "Missing" }, "/artist/123", "Fallback"),
+      ).toThrow(NotFoundError);
 
-      expect(() => handleEndpointError({ statusCode: 503 }, "/artist/123", "Fallback"))
-        .toThrow("Fallback");
+      expect(() => handleEndpointError({ statusCode: 503 }, "/artist/123", "Fallback")).toThrow(
+        "Fallback",
+      );
 
-      expect(() => handleEndpointError("unexpected", "/artist/123", "Fallback"))
-        .toThrow(ServerError);
+      expect(() => handleEndpointError("unexpected", "/artist/123", "Fallback")).toThrow(
+        ServerError,
+      );
     });
   });
 });

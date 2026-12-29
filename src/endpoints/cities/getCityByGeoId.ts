@@ -30,8 +30,7 @@ export async function getCityByGeoId(httpClient: HttpClient, geoId: string): Pro
 
   try {
     return await httpClient.get<City>(endpoint);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve city");
   }
 }

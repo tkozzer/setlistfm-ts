@@ -32,13 +32,16 @@ export async function getVenueSetlists(
   params: GetVenueSetlistsParams = {},
 ): Promise<Setlists> {
   const validatedVenueId = validateWithSchema(VenueIdParamSchema, venueId, "venue ID");
-  const validatedParams = validateWithSchema(GetVenueSetlistsParamsSchema, params, "pagination parameters");
+  const validatedParams = validateWithSchema(
+    GetVenueSetlistsParamsSchema,
+    params,
+    "pagination parameters",
+  );
   const endpoint = `/venue/${encodeURIComponent(validatedVenueId)}/setlists`;
 
   try {
     return await httpClient.get<Setlists>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve venue setlists");
   }
 }

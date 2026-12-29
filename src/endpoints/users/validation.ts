@@ -19,10 +19,8 @@ import {
   RequiredUrlSchema,
 } from "@shared/validation";
 
-const TrimmedStringSchema: Schema<string> = createSchema(input =>
-  typeof input === "string"
-    ? ok(input.trim())
-    : fail("Expected string"),
+const TrimmedStringSchema: Schema<string> = createSchema((input) =>
+  typeof input === "string" ? ok(input.trim()) : fail("Expected string"),
 );
 
 /**
@@ -33,9 +31,7 @@ export const UserIdParamSchema: Schema<string> = createSchema((input) => {
     return fail("User ID must be a string");
   }
   const trimmed = input.trim();
-  return trimmed.length > 0
-    ? ok(trimmed)
-    : fail("User ID is required");
+  return trimmed.length > 0 ? ok(trimmed) : fail("User ID is required");
 });
 
 /**

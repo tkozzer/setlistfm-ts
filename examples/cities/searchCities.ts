@@ -27,7 +27,9 @@ async function searchCitiesExample(): Promise<void> {
     // Display rate limiting information
     const rateLimitStatus = client.getRateLimitStatus();
     console.log(`📊 Rate Limiting: ${rateLimitStatus.profile.toUpperCase()} profile`);
-    console.log(`📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`);
+    console.log(
+      `📈 Requests: ${rateLimitStatus.requestsThisSecond}/${rateLimitStatus.secondLimit} this second, ${rateLimitStatus.requestsThisDay}/${rateLimitStatus.dayLimit} today\n`,
+    );
 
     // Example 1: Search by city name
     console.log("🔍 Example 1: Search by city name");
@@ -50,7 +52,9 @@ async function searchCitiesExample(): Promise<void> {
 
     // Display rate limiting status after first request
     const afterFirstRequest = client.getRateLimitStatus();
-    console.log(`📊 After first request: ${afterFirstRequest.requestsThisSecond}/${afterFirstRequest.secondLimit} requests this second\n`);
+    console.log(
+      `📊 After first request: ${afterFirstRequest.requestsThisSecond}/${afterFirstRequest.secondLimit} requests this second\n`,
+    );
 
     // Example 2: Search by country (using country code)
     console.log("🔍 Example 2: Search by country code");
@@ -100,7 +104,9 @@ async function searchCitiesExample(): Promise<void> {
     });
 
     console.log(`✅ Found ${stateCodeSearch.total} cities with state code NY`);
-    console.log(`📄 Page ${stateCodeSearch.page}, showing ${stateCodeSearch.cities.length} results\n`);
+    console.log(
+      `📄 Page ${stateCodeSearch.page}, showing ${stateCodeSearch.cities.length} results\n`,
+    );
 
     stateCodeSearch.cities.slice(0, 3).forEach((city, index) => {
       console.log(`${index + 1}. ${city.name}, ${city.state}`);
@@ -111,7 +117,9 @@ async function searchCitiesExample(): Promise<void> {
 
     // Check if we're hitting rate limits
     const midStatus = client.getRateLimitStatus();
-    console.log(`📊 Mid-execution rate limiting: ${midStatus.requestsThisSecond}/${midStatus.secondLimit} requests this second\n`);
+    console.log(
+      `📊 Mid-execution rate limiting: ${midStatus.requestsThisSecond}/${midStatus.secondLimit} requests this second\n`,
+    );
 
     // Example 5: Combined search parameters
     console.log("🔍 Example 5: Combined search parameters");
@@ -200,7 +208,9 @@ async function searchCitiesExample(): Promise<void> {
     });
 
     console.log(`✅ Found ${allCitiesSearch.total} total cities`);
-    console.log(`📄 Page ${allCitiesSearch.page}, showing ${allCitiesSearch.cities.length} results\n`);
+    console.log(
+      `📄 Page ${allCitiesSearch.page}, showing ${allCitiesSearch.cities.length} results\n`,
+    );
 
     console.log("📋 Sample cities from the database:");
     allCitiesSearch.cities.slice(0, 3).forEach((city, index) => {
@@ -233,12 +243,13 @@ async function searchCitiesExample(): Promise<void> {
     const finalStatus = client.getRateLimitStatus();
     console.log(`\n📊 Final Rate Limiting Status:`);
     console.log(`Profile: ${finalStatus.profile.toUpperCase()}`);
-    console.log(`Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`);
+    console.log(
+      `Requests this second: ${finalStatus.requestsThisSecond}/${finalStatus.secondLimit}`,
+    );
     console.log(`Requests today: ${finalStatus.requestsThisDay}/${finalStatus.dayLimit}`);
 
     console.log("\n✅ Cities search examples completed successfully!");
-  }
-  catch (error) {
+  } catch (error) {
     console.error("❌ Error searching for cities:", error);
 
     if (error instanceof Error) {
@@ -249,7 +260,7 @@ async function searchCitiesExample(): Promise<void> {
 
 // Run the example if this script is executed directly
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  searchCitiesExample();
+  void searchCitiesExample();
 }
 
 export { searchCitiesExample };

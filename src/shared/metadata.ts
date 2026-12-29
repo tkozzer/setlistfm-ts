@@ -65,9 +65,8 @@ export function createResponseMetadata(
  * @returns {LibraryInfo} Library version and build information.
  */
 export function getLibraryInfo(): LibraryInfo {
-  const version = typeof __SETLISTFM_TS_VERSION__ === "string"
-    ? __SETLISTFM_TS_VERSION__
-    : FALLBACK_VERSION;
+  const version =
+    typeof __SETLISTFM_TS_VERSION__ === "string" ? __SETLISTFM_TS_VERSION__ : FALLBACK_VERSION;
 
   return {
     name: "setlistfm-ts",

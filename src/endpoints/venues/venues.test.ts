@@ -10,9 +10,14 @@ import type { Setlists } from "@endpoints/setlists/types";
 import type { HttpClient } from "@utils/http";
 import type { Venue, Venues } from "./types";
 
-import { AuthenticationError, NotFoundError, SetlistFMAPIError, ValidationError } from "@shared/error";
+import {
+  AuthenticationError,
+  NotFoundError,
+  SetlistFMAPIError,
+  ValidationError,
+} from "@shared/error";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getVenue } from "./getVenue";
 import { getVenueSetlists } from "./getVenueSetlists";
@@ -184,25 +189,19 @@ describe("getVenue", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for empty venueId", async () => {
-      await expect(getVenue(mockHttpClient, ""))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getVenue(mockHttpClient, "")).rejects.toThrow(ValidationError);
 
-      await expect(getVenue(mockHttpClient, ""))
-        .rejects
-        .toThrow("Invalid venue ID: Value cannot be empty");
+      await expect(getVenue(mockHttpClient, "")).rejects.toThrow(
+        "Invalid venue ID: Value cannot be empty",
+      );
     });
 
     it("should throw ValidationError for null venueId", async () => {
-      await expect(getVenue(mockHttpClient, null as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getVenue(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for undefined venueId", async () => {
-      await expect(getVenue(mockHttpClient, undefined as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getVenue(mockHttpClient, undefined as any)).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for invalid venueId format", async () => {
@@ -223,13 +222,11 @@ describe("getVenue", () => {
       ];
 
       for (const invalidVenueId of invalidVenueIds) {
-        await expect(getVenue(mockHttpClient, invalidVenueId))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getVenue(mockHttpClient, invalidVenueId)).rejects.toThrow(ValidationError);
 
-        await expect(getVenue(mockHttpClient, invalidVenueId))
-          .rejects
-          .toThrow("Invalid venue ID: Venue ID must be an 8-character hexadecimal string");
+        await expect(getVenue(mockHttpClient, invalidVenueId)).rejects.toThrow(
+          "Invalid venue ID: Venue ID must be an 8-character hexadecimal string",
+        );
       }
     });
 
@@ -263,27 +260,21 @@ describe("getVenue", () => {
       const notFoundError = new NotFoundError("Venue not found", "/venue/deadbeef");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(getVenue(mockHttpClient, "deadbeef"))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(getVenue(mockHttpClient, "deadbeef")).rejects.toThrow(NotFoundError);
     });
 
     it("should throw AuthenticationError for invalid API key", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(getVenue(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(getVenue(mockHttpClient, validVenueId)).rejects.toThrow(AuthenticationError);
     });
 
     it("should throw SetlistFMAPIError for rate limiting", async () => {
       const apiError = new SetlistFMAPIError("Rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(getVenue(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(getVenue(mockHttpClient, validVenueId)).rejects.toThrow(SetlistFMAPIError);
     });
 
     it("should handle generic HTTP errors", async () => {
@@ -296,9 +287,7 @@ describe("getVenue", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(genericError);
 
-      await expect(getVenue(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Internal Server Error");
+      await expect(getVenue(mockHttpClient, validVenueId)).rejects.toThrow("Internal Server Error");
     });
 
     it("should handle network errors", async () => {
@@ -307,9 +296,7 @@ describe("getVenue", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(networkError);
 
-      await expect(getVenue(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Network timeout");
+      await expect(getVenue(mockHttpClient, validVenueId)).rejects.toThrow("Network timeout");
     });
 
     it("should handle errors without status code", async () => {
@@ -318,9 +305,9 @@ describe("getVenue", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(unknownError);
 
-      await expect(getVenue(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Unknown error occurred");
+      await expect(getVenue(mockHttpClient, validVenueId)).rejects.toThrow(
+        "Unknown error occurred",
+      );
     });
 
     it("should handle errors without message", async () => {
@@ -332,9 +319,9 @@ describe("getVenue", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(getVenue(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Failed to retrieve venue");
+      await expect(getVenue(mockHttpClient, validVenueId)).rejects.toThrow(
+        "Failed to retrieve venue",
+      );
     });
   });
 });
@@ -464,17 +451,12 @@ describe("getVenueSetlists", () => {
             sets: {
               set: [
                 {
-                  song: [
-                    { name: "Song 1" },
-                    { name: "Song 2" },
-                  ],
+                  song: [{ name: "Song 1" }, { name: "Song 2" }],
                 },
                 {
                   name: "Encore",
                   encore: 1,
-                  song: [
-                    { name: "Encore Song" },
-                  ],
+                  song: [{ name: "Encore Song" }],
                 },
               ],
             },
@@ -557,25 +539,21 @@ describe("getVenueSetlists", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for empty venueId", async () => {
-      await expect(getVenueSetlists(mockHttpClient, ""))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getVenueSetlists(mockHttpClient, "")).rejects.toThrow(ValidationError);
 
-      await expect(getVenueSetlists(mockHttpClient, ""))
-        .rejects
-        .toThrow("Invalid venue ID: Value cannot be empty");
+      await expect(getVenueSetlists(mockHttpClient, "")).rejects.toThrow(
+        "Invalid venue ID: Value cannot be empty",
+      );
     });
 
     it("should throw ValidationError for null venueId", async () => {
-      await expect(getVenueSetlists(mockHttpClient, null as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getVenueSetlists(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for undefined venueId", async () => {
-      await expect(getVenueSetlists(mockHttpClient, undefined as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getVenueSetlists(mockHttpClient, undefined as any)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for invalid venueId format", async () => {
@@ -594,13 +572,13 @@ describe("getVenueSetlists", () => {
       ];
 
       for (const invalidVenueId of invalidVenueIds) {
-        await expect(getVenueSetlists(mockHttpClient, invalidVenueId))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getVenueSetlists(mockHttpClient, invalidVenueId)).rejects.toThrow(
+          ValidationError,
+        );
 
-        await expect(getVenueSetlists(mockHttpClient, invalidVenueId))
-          .rejects
-          .toThrow("Invalid venue ID: Venue ID must be an 8-character hexadecimal string");
+        await expect(getVenueSetlists(mockHttpClient, invalidVenueId)).rejects.toThrow(
+          "Invalid venue ID: Venue ID must be an 8-character hexadecimal string",
+        );
       }
     });
 
@@ -613,9 +591,9 @@ describe("getVenueSetlists", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(getVenueSetlists(mockHttpClient, validVenueId, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getVenueSetlists(mockHttpClient, validVenueId, params)).rejects.toThrow(
+          ValidationError,
+        );
       }
     });
 
@@ -669,27 +647,25 @@ describe("getVenueSetlists", () => {
       const notFoundError = new NotFoundError("Venue not found", "/venue/deadbeef/setlists");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(getVenueSetlists(mockHttpClient, "deadbeef"))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(getVenueSetlists(mockHttpClient, "deadbeef")).rejects.toThrow(NotFoundError);
     });
 
     it("should throw AuthenticationError for invalid API key", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(getVenueSetlists(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(getVenueSetlists(mockHttpClient, validVenueId)).rejects.toThrow(
+        AuthenticationError,
+      );
     });
 
     it("should throw SetlistFMAPIError for rate limiting", async () => {
       const apiError = new SetlistFMAPIError("Rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(getVenueSetlists(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(getVenueSetlists(mockHttpClient, validVenueId)).rejects.toThrow(
+        SetlistFMAPIError,
+      );
     });
 
     it("should handle generic HTTP errors", async () => {
@@ -702,9 +678,9 @@ describe("getVenueSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(genericError);
 
-      await expect(getVenueSetlists(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Internal Server Error");
+      await expect(getVenueSetlists(mockHttpClient, validVenueId)).rejects.toThrow(
+        "Internal Server Error",
+      );
     });
 
     it("should handle network errors", async () => {
@@ -713,9 +689,9 @@ describe("getVenueSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(networkError);
 
-      await expect(getVenueSetlists(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Network timeout");
+      await expect(getVenueSetlists(mockHttpClient, validVenueId)).rejects.toThrow(
+        "Network timeout",
+      );
     });
 
     it("should handle errors without status code", async () => {
@@ -724,9 +700,9 @@ describe("getVenueSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(unknownError);
 
-      await expect(getVenueSetlists(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Unknown error occurred");
+      await expect(getVenueSetlists(mockHttpClient, validVenueId)).rejects.toThrow(
+        "Unknown error occurred",
+      );
     });
 
     it("should handle errors without message", async () => {
@@ -738,9 +714,9 @@ describe("getVenueSetlists", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(getVenueSetlists(mockHttpClient, validVenueId))
-        .rejects
-        .toThrow("Failed to retrieve venue setlists");
+      await expect(getVenueSetlists(mockHttpClient, validVenueId)).rejects.toThrow(
+        "Failed to retrieve venue setlists",
+      );
     });
   });
 });
@@ -815,7 +791,9 @@ describe("searchVenues", () => {
       const result = await searchVenues(mockHttpClient, { name: "Madison Square Garden" });
 
       expect(result).toEqual(mockVenues);
-      expect(mockHttpClient.get).toHaveBeenCalledWith("/search/venues", { name: "Madison Square Garden" });
+      expect(mockHttpClient.get).toHaveBeenCalledWith("/search/venues", {
+        name: "Madison Square Garden",
+      });
     });
 
     it("should search venues by city name and country", async () => {
@@ -952,9 +930,7 @@ describe("searchVenues", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchVenues(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchVenues(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
 
@@ -968,24 +944,15 @@ describe("searchVenues", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchVenues(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchVenues(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
 
     it("should throw ValidationError for empty string parameters", async () => {
-      const invalidParams = [
-        { name: "" },
-        { cityName: "" },
-        { state: "" },
-        { stateCode: "" },
-      ];
+      const invalidParams = [{ name: "" }, { cityName: "" }, { state: "" }, { stateCode: "" }];
 
       for (const params of invalidParams) {
-        await expect(searchVenues(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchVenues(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
 
@@ -998,27 +965,14 @@ describe("searchVenues", () => {
       ];
 
       for (const params of invalidParams) {
-        await expect(searchVenues(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchVenues(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
 
     it("should accept valid country codes", async () => {
       vi.mocked(mockHttpClient.get).mockResolvedValue(mockVenues);
 
-      const validCountryCodes = [
-        "US",
-        "GB",
-        "DE",
-        "FR",
-        "JP",
-        "AU",
-        "CA",
-        "IT",
-        "ES",
-        "NL",
-      ];
+      const validCountryCodes = ["US", "GB", "DE", "FR", "JP", "AU", "CA", "IT", "ES", "NL"];
 
       for (const country of validCountryCodes) {
         vi.mocked(mockHttpClient.get).mockClear();
@@ -1033,13 +987,7 @@ describe("searchVenues", () => {
     it("should accept valid cityIds", async () => {
       vi.mocked(mockHttpClient.get).mockResolvedValue(mockVenues);
 
-      const validCityIds = [
-        "5128581",
-        "2643743",
-        "1",
-        "123456789",
-        "0",
-      ];
+      const validCityIds = ["5128581", "2643743", "1", "123456789", "0"];
 
       for (const cityId of validCityIds) {
         vi.mocked(mockHttpClient.get).mockClear();
@@ -1093,27 +1041,27 @@ describe("searchVenues", () => {
       const notFoundError = new NotFoundError("No venues found", "/search/venues");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(searchVenues(mockHttpClient, { name: "Nonexistent Venue" }))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(searchVenues(mockHttpClient, { name: "Nonexistent Venue" })).rejects.toThrow(
+        NotFoundError,
+      );
     });
 
     it("should throw AuthenticationError for invalid API key", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(searchVenues(mockHttpClient, { name: "Arena" }))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(searchVenues(mockHttpClient, { name: "Arena" })).rejects.toThrow(
+        AuthenticationError,
+      );
     });
 
     it("should throw SetlistFMAPIError for rate limiting", async () => {
       const apiError = new SetlistFMAPIError("Rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(searchVenues(mockHttpClient, { name: "Stadium" }))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(searchVenues(mockHttpClient, { name: "Stadium" })).rejects.toThrow(
+        SetlistFMAPIError,
+      );
     });
 
     it("should handle generic HTTP errors", async () => {
@@ -1126,9 +1074,9 @@ describe("searchVenues", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(genericError);
 
-      await expect(searchVenues(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Internal Server Error");
+      await expect(searchVenues(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Internal Server Error",
+      );
     });
 
     it("should handle network errors", async () => {
@@ -1137,9 +1085,9 @@ describe("searchVenues", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(networkError);
 
-      await expect(searchVenues(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Network timeout");
+      await expect(searchVenues(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Network timeout",
+      );
     });
 
     it("should handle errors without status code", async () => {
@@ -1148,9 +1096,9 @@ describe("searchVenues", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(unknownError);
 
-      await expect(searchVenues(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Unknown error occurred");
+      await expect(searchVenues(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Unknown error occurred",
+      );
     });
 
     it("should handle errors without message", async () => {
@@ -1162,9 +1110,9 @@ describe("searchVenues", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(searchVenues(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Failed to search venues");
+      await expect(searchVenues(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Failed to search venues",
+      );
     });
   });
 });
@@ -1174,13 +1122,7 @@ describe("validation schemas", () => {
     it("should validate correct venue IDs", async () => {
       const { VenueIdParamSchema } = await import("./validation.js");
 
-      const validIds = [
-        "6bd6ca6e",
-        "12345678",
-        "abcdef01",
-        "00000000",
-        "ffffffff",
-      ];
+      const validIds = ["6bd6ca6e", "12345678", "abcdef01", "00000000", "ffffffff"];
 
       for (const id of validIds) {
         expect(() => VenueIdParamSchema.parse(id)).not.toThrow();
@@ -1261,12 +1203,7 @@ describe("validation schemas", () => {
     it("should reject invalid pagination parameters", async () => {
       const { GetVenueSetlistsParamsSchema } = await import("./validation.js");
 
-      const invalidParams = [
-        { p: 0 },
-        { p: -1 },
-        { p: 1.5 },
-        { p: "1" },
-      ];
+      const invalidParams = [{ p: 0 }, { p: -1 }, { p: 1.5 }, { p: "1" }];
 
       for (const params of invalidParams) {
         expect(() => GetVenueSetlistsParamsSchema.parse(params)).toThrow();

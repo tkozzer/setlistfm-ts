@@ -73,8 +73,7 @@ function normalizeBaseUrl(baseUrl: string): string {
   let parsed: URL;
   try {
     parsed = new URL(baseUrl);
-  }
-  catch {
+  } catch {
     throw new ValidationError("Base URL must be a valid http or https URL", "baseUrl");
   }
 
@@ -105,8 +104,7 @@ function extractErrorMessage(body: unknown, response: Response): string {
     if (typeof record.status === "string" && record.status.trim().length > 0) {
       return record.status;
     }
-  }
-  else if (typeof body === "string" && body.trim().length > 0) {
+  } else if (typeof body === "string" && body.trim().length > 0) {
     return body.trim();
   }
 
@@ -151,8 +149,7 @@ async function readResponsePayload(response: Response): Promise<unknown> {
 
   try {
     return JSON.parse(text);
-  }
-  catch {
+  } catch {
     return text;
   }
 }
@@ -171,16 +168,12 @@ export class HttpClient {
   private language?: string;
 
   constructor(config: HttpClientConfig) {
-    const apiKey = typeof config.apiKey === "string"
-      ? config.apiKey.trim()
-      : "";
+    const apiKey = typeof config.apiKey === "string" ? config.apiKey.trim() : "";
     if (apiKey.length === 0) {
       throw new ValidationError("API key is required", "apiKey");
     }
 
-    const userAgent = typeof config.userAgent === "string"
-      ? config.userAgent.trim()
-      : "";
+    const userAgent = typeof config.userAgent === "string" ? config.userAgent.trim() : "";
     if (userAgent.length === 0) {
       throw new ValidationError("User agent is required", "userAgent");
     }
@@ -243,8 +236,7 @@ export class HttpClient {
     if (externalSignal) {
       if (externalSignal.aborted) {
         controller.abort(externalSignal.reason);
-      }
-      else {
+      } else {
         externalSignal.addEventListener("abort", onExternalAbort, { once: true });
       }
     }
@@ -262,10 +254,17 @@ export class HttpClient {
       if (!response.ok) {
         const errorBody = await readResponsePayload(response);
         const errorMessage = extractErrorMessage(errorBody, response);
-        const retryAfter = response.status === 429
-          ? parseRetryAfterMs(response.headers.get("retry-after"))
-          : undefined;
-        throw createErrorFromResponse(response.status, errorMessage, endpoint, errorBody, retryAfter);
+        const retryAfter =
+          response.status === 429
+            ? parseRetryAfterMs(response.headers.get("retry-after"))
+            : undefined;
+        throw createErrorFromResponse(
+          response.status,
+          errorMessage,
+          endpoint,
+          errorBody,
+          retryAfter,
+        );
       }
 
       const content = await response.text();
@@ -275,12 +274,15 @@ export class HttpClient {
 
       try {
         return JSON.parse(content) as T;
+      } catch {
+        throw new SetlistFMAPIError(
+          "Invalid JSON response received from API",
+          response.status,
+          endpoint,
+          content,
+        );
       }
-      catch {
-        throw new SetlistFMAPIError("Invalid JSON response received from API", response.status, endpoint, content);
-      }
-    }
-    catch (error) {
+    } catch (error) {
       if (error instanceof SetlistFMError) {
         throw error;
       }
@@ -290,12 +292,10 @@ export class HttpClient {
       if (controller.signal.aborted) {
         throw new SetlistFMAPIError("Request was aborted", undefined, endpoint);
       }
-      const message = error instanceof Error && error.message
-        ? error.message
-        : "No response received from API";
+      const message =
+        error instanceof Error && error.message ? error.message : "No response received from API";
       throw new SetlistFMAPIError(message, undefined, endpoint);
-    }
-    finally {
+    } finally {
       if (timeoutId !== undefined) {
         clearTimeout(timeoutId);
       }
@@ -362,9 +362,7 @@ export class HttpClient {
    * @returns {URL} Constructed request URL.
    */
   private buildRequestUrl(endpoint: string, params?: Record<string, QueryParamValue>): URL {
-    const normalizedEndpoint = endpoint.startsWith("/")
-      ? endpoint
-      : `/${endpoint}`;
+    const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
     const url = new URL(`${this.baseUrl}${normalizedEndpoint}`);
 
     if (params) {
@@ -391,7 +389,7 @@ export class HttpClient {
   private buildHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
       "x-api-key": this.apiKey,
-      "Accept": "application/json",
+      Accept: "application/json",
       "User-Agent": this.userAgent,
     };
 
@@ -443,8 +441,7 @@ export class HttpClient {
       let nextUrl: URL;
       try {
         nextUrl = new URL(location, currentUrl);
-      }
-      catch {
+      } catch {
         throw new SetlistFMAPIError("Invalid redirect location header", response.status, endpoint);
       }
 

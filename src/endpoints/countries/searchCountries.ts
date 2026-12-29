@@ -27,13 +27,16 @@ export async function searchCountries(
   httpClient: HttpClient,
   params: SearchCountriesParams = {},
 ): Promise<Countries> {
-  const validatedParams = validateWithSchema(SearchCountriesParamsSchema, params, "search parameters");
+  const validatedParams = validateWithSchema(
+    SearchCountriesParamsSchema,
+    params,
+    "search parameters",
+  );
   const endpoint = "/search/countries";
 
   try {
     return await httpClient.get<Countries>(endpoint, validatedParams);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to search countries");
   }
 }

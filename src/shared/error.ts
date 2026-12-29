@@ -26,12 +26,7 @@ export class SetlistFMError extends Error {
  * Extends {@link SetlistFMError} so callers catching either base class handle all SDK errors.
  */
 export class SetlistFMAPIError extends SetlistFMError {
-  constructor(
-    message: string,
-    statusCode?: number,
-    endpoint?: string,
-    response?: unknown,
-  ) {
+  constructor(message: string, statusCode?: number, endpoint?: string, response?: unknown) {
     super(message, statusCode, response, endpoint);
     this.name = "SetlistFMAPIError";
   }
@@ -56,12 +51,7 @@ export class AuthenticationError extends SetlistFMAPIError {
  * Error thrown when a resource is not found (404).
  */
 export class NotFoundError extends SetlistFMAPIError {
-  constructor(
-    resource: string,
-    identifier: string,
-    endpoint?: string,
-    response?: unknown,
-  ) {
+  constructor(resource: string, identifier: string, endpoint?: string, response?: unknown) {
     super(`${resource} with identifier '${identifier}' not found`, 404, endpoint, response);
     this.name = "NotFoundError";
   }
@@ -165,8 +155,7 @@ function extractNotFoundContext(endpoint?: string): { resource: string; identifi
 function decodePathSegment(value: string): string {
   try {
     return decodeURIComponent(value);
-  }
-  catch {
+  } catch {
     return value;
   }
 }
@@ -233,16 +222,14 @@ export function handleEndpointError(
     throw error;
   }
 
-  const record = typeof error === "object" && error !== null
-    ? error as Record<string, unknown>
-    : {};
+  const record =
+    typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
 
-  const statusCode = typeof record.statusCode === "number"
-    ? record.statusCode
-    : 500;
-  const message = typeof record.message === "string" && record.message.length > 0
-    ? record.message
-    : fallbackMessage;
+  const statusCode = typeof record.statusCode === "number" ? record.statusCode : 500;
+  const message =
+    typeof record.message === "string" && record.message.length > 0
+      ? record.message
+      : fallbackMessage;
 
   throw createErrorFromResponse(statusCode, message, endpoint, record.response);
 }

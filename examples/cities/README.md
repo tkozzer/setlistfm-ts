@@ -55,7 +55,7 @@ const client = createSetlistFMClient({
 const client = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name (your-email@example.com)",
-  rateLimit: { profile: RateLimitProfile.PREMIUM }
+  rateLimit: { profile: RateLimitProfile.PREMIUM },
 });
 ```
 
@@ -65,7 +65,7 @@ const client = createSetlistFMClient({
 const client = createSetlistFMClient({
   apiKey: process.env.SETLISTFM_API_KEY!,
   userAgent: "your-app-name (your-email@example.com)",
-  rateLimit: { profile: RateLimitProfile.DISABLED }
+  rateLimit: { profile: RateLimitProfile.DISABLED },
 });
 ```
 
@@ -184,8 +184,7 @@ async function exampleFunction(): Promise<void> {
     // Show updated rate limiting status
     const updated = client.getRateLimitStatus();
     console.log(`📊 After request: ${updated.requestsThisSecond}/${updated.secondLimit} requests`);
-  }
-  catch (error) {
+  } catch (error) {
     // Error handling including rate limit errors
   }
 }

@@ -9,9 +9,14 @@ import type { HttpClient } from "@utils/http";
 
 import type { Cities, City, SearchCitiesParams } from "./types";
 
-import { AuthenticationError, NotFoundError, SetlistFMAPIError, ValidationError } from "@shared/error";
+import {
+  AuthenticationError,
+  NotFoundError,
+  SetlistFMAPIError,
+  ValidationError,
+} from "@shared/error";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getCityByGeoId } from "./getCityByGeoId";
 import { searchCities } from "./searchCities";
@@ -146,25 +151,21 @@ describe("getCityByGeoId", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for empty geoId", async () => {
-      await expect(getCityByGeoId(mockHttpClient, ""))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getCityByGeoId(mockHttpClient, "")).rejects.toThrow(ValidationError);
 
-      await expect(getCityByGeoId(mockHttpClient, ""))
-        .rejects
-        .toThrow("Invalid city geoId: Value cannot be empty");
+      await expect(getCityByGeoId(mockHttpClient, "")).rejects.toThrow(
+        "Invalid city geoId: Value cannot be empty",
+      );
     });
 
     it("should throw ValidationError for null geoId", async () => {
-      await expect(getCityByGeoId(mockHttpClient, null as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getCityByGeoId(mockHttpClient, null as any)).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for undefined geoId", async () => {
-      await expect(getCityByGeoId(mockHttpClient, undefined as any))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getCityByGeoId(mockHttpClient, undefined as any)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for non-numeric geoId", async () => {
@@ -181,26 +182,18 @@ describe("getCityByGeoId", () => {
       ];
 
       for (const invalidGeoId of invalidGeoIds) {
-        await expect(getCityByGeoId(mockHttpClient, invalidGeoId))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(getCityByGeoId(mockHttpClient, invalidGeoId)).rejects.toThrow(ValidationError);
 
-        await expect(getCityByGeoId(mockHttpClient, invalidGeoId))
-          .rejects
-          .toThrow("Invalid city geoId: GeoId must be a numeric string");
+        await expect(getCityByGeoId(mockHttpClient, invalidGeoId)).rejects.toThrow(
+          "Invalid city geoId: GeoId must be a numeric string",
+        );
       }
     });
 
     it("should accept valid numeric strings", async () => {
       vi.mocked(mockHttpClient.get).mockResolvedValue(mockCity);
 
-      const validGeoIds = [
-        "5357527",
-        "1",
-        "123456789",
-        "0",
-        "999999999999",
-      ];
+      const validGeoIds = ["5357527", "1", "123456789", "0", "999999999999"];
 
       for (const geoId of validGeoIds) {
         const result = await getCityByGeoId(mockHttpClient, geoId);
@@ -215,48 +208,38 @@ describe("getCityByGeoId", () => {
       const notFoundError = new NotFoundError("city", validGeoId);
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(NotFoundError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("city with identifier '5357527' not found");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "city with identifier '5357527' not found",
+      );
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(AuthenticationError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Invalid API key");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow("Invalid API key");
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(SetlistFMAPIError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("API rate limit exceeded");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "API rate limit exceeded",
+      );
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Network error");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -267,9 +250,9 @@ describe("getCityByGeoId", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "Internal server error",
+      );
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -279,9 +262,7 @@ describe("getCityByGeoId", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow("Connection failed");
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -291,9 +272,9 @@ describe("getCityByGeoId", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Failed to retrieve city");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "Failed to retrieve city",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -302,18 +283,18 @@ describe("getCityByGeoId", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Failed to retrieve city");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "Failed to retrieve city",
+      );
     });
 
     it("should handle errors without any properties", async () => {
       const emptyError = {};
       vi.mocked(mockHttpClient.get).mockRejectedValue(emptyError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Failed to retrieve city");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "Failed to retrieve city",
+      );
     });
   });
 
@@ -329,9 +310,7 @@ describe("getCityByGeoId", () => {
       for (const error of knownErrors) {
         vi.mocked(mockHttpClient.get).mockRejectedValue(error);
 
-        await expect(getCityByGeoId(mockHttpClient, validGeoId))
-          .rejects
-          .toThrow(error);
+        await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(error);
       }
     });
 
@@ -339,9 +318,9 @@ describe("getCityByGeoId", () => {
       const unknownError = new TypeError("Cannot read property 'data' of undefined");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unknownError);
 
-      await expect(getCityByGeoId(mockHttpClient, validGeoId))
-        .rejects
-        .toThrow("Cannot read property 'data' of undefined");
+      await expect(getCityByGeoId(mockHttpClient, validGeoId)).rejects.toThrow(
+        "Cannot read property 'data' of undefined",
+      );
     });
   });
 
@@ -359,9 +338,7 @@ describe("getCityByGeoId", () => {
 
     it("should validate geoId before constructing endpoint", async () => {
       // Should not call httpClient.get for invalid geoId
-      await expect(getCityByGeoId(mockHttpClient, "invalid"))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(getCityByGeoId(mockHttpClient, "invalid")).rejects.toThrow(ValidationError);
 
       expect(mockHttpClient.get).not.toHaveBeenCalled();
     });
@@ -523,48 +500,37 @@ describe("searchCities", () => {
 
   describe("validation errors", () => {
     it("should throw ValidationError for invalid pagination", async () => {
-      await expect(searchCities(mockHttpClient, { p: 0 }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { p: 0 })).rejects.toThrow(ValidationError);
 
-      await expect(searchCities(mockHttpClient, { p: -1 }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { p: -1 })).rejects.toThrow(ValidationError);
     });
 
     it("should throw ValidationError for empty string parameters", async () => {
-      const invalidParams = [
-        { name: "" },
-        { country: "" },
-        { state: "" },
-        { stateCode: "" },
-      ];
+      const invalidParams = [{ name: "" }, { country: "" }, { state: "" }, { stateCode: "" }];
 
       for (const params of invalidParams) {
-        await expect(searchCities(mockHttpClient, params))
-          .rejects
-          .toThrow(ValidationError);
+        await expect(searchCities(mockHttpClient, params)).rejects.toThrow(ValidationError);
       }
     });
 
     it("should throw ValidationError for null parameters", async () => {
-      await expect(searchCities(mockHttpClient, { name: null as any }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { name: null as any })).rejects.toThrow(
+        ValidationError,
+      );
 
-      await expect(searchCities(mockHttpClient, { country: null as any }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { country: null as any })).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should throw ValidationError for non-string parameters", async () => {
-      await expect(searchCities(mockHttpClient, { name: 123 as any }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { name: 123 as any })).rejects.toThrow(
+        ValidationError,
+      );
 
-      await expect(searchCities(mockHttpClient, { p: "not-a-number" as any }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { p: "not-a-number" as any })).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it("should accept valid pagination values", async () => {
@@ -575,7 +541,10 @@ describe("searchCities", () => {
       for (const pageNumber of validPageNumbers) {
         const result = await searchCities(mockHttpClient, { name: "Test", p: pageNumber });
         expect(result).toEqual(mockCitiesResponse);
-        expect(mockHttpClient.get).toHaveBeenCalledWith("/search/cities", { name: "Test", p: pageNumber });
+        expect(mockHttpClient.get).toHaveBeenCalledWith("/search/cities", {
+          name: "Test",
+          p: pageNumber,
+        });
       }
     });
   });
@@ -585,36 +554,34 @@ describe("searchCities", () => {
       const notFoundError = new NotFoundError("cities", "search query");
       vi.mocked(mockHttpClient.get).mockRejectedValue(notFoundError);
 
-      await expect(searchCities(mockHttpClient, { name: "NonExistent" }))
-        .rejects
-        .toThrow(NotFoundError);
+      await expect(searchCities(mockHttpClient, { name: "NonExistent" })).rejects.toThrow(
+        NotFoundError,
+      );
     });
 
     it("should handle 401 Authentication error", async () => {
       const authError = new AuthenticationError("Invalid API key");
       vi.mocked(mockHttpClient.get).mockRejectedValue(authError);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow(AuthenticationError);
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        AuthenticationError,
+      );
     });
 
     it("should handle SetlistFM API errors", async () => {
       const apiError = new SetlistFMAPIError("API rate limit exceeded", 429);
       vi.mocked(mockHttpClient.get).mockRejectedValue(apiError);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow(SetlistFMAPIError);
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        SetlistFMAPIError,
+      );
     });
 
     it("should handle unexpected errors", async () => {
       const unexpectedError = new Error("Network error");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unexpectedError);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Network error");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow("Network error");
     });
 
     it("should handle errors with status codes", async () => {
@@ -625,9 +592,9 @@ describe("searchCities", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithStatus);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Internal server error");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Internal server error",
+      );
     });
 
     it("should handle errors without status code (fallback to 500)", async () => {
@@ -637,9 +604,9 @@ describe("searchCities", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutStatus);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Connection failed");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Connection failed",
+      );
     });
 
     it("should handle errors without message (fallback to default)", async () => {
@@ -649,9 +616,9 @@ describe("searchCities", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(errorWithoutMessage);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Failed to search cities");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Failed to search cities",
+      );
     });
 
     it("should handle errors without status code or message", async () => {
@@ -660,18 +627,18 @@ describe("searchCities", () => {
       };
       vi.mocked(mockHttpClient.get).mockRejectedValue(minimalError);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Failed to search cities");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Failed to search cities",
+      );
     });
 
     it("should handle errors without any properties", async () => {
       const emptyError = {};
       vi.mocked(mockHttpClient.get).mockRejectedValue(emptyError);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Failed to search cities");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Failed to search cities",
+      );
     });
   });
 
@@ -687,9 +654,7 @@ describe("searchCities", () => {
       for (const error of knownErrors) {
         vi.mocked(mockHttpClient.get).mockRejectedValue(error);
 
-        await expect(searchCities(mockHttpClient, { name: "Test" }))
-          .rejects
-          .toThrow(error);
+        await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(error);
       }
     });
 
@@ -697,9 +662,9 @@ describe("searchCities", () => {
       const unknownError = new TypeError("Cannot read property 'data' of undefined");
       vi.mocked(mockHttpClient.get).mockRejectedValue(unknownError);
 
-      await expect(searchCities(mockHttpClient, { name: "Test" }))
-        .rejects
-        .toThrow("Cannot read property 'data' of undefined");
+      await expect(searchCities(mockHttpClient, { name: "Test" })).rejects.toThrow(
+        "Cannot read property 'data' of undefined",
+      );
     });
   });
 
@@ -728,9 +693,7 @@ describe("searchCities", () => {
 
     it("should validate parameters before making HTTP request", async () => {
       // Should not call httpClient.get for invalid parameters
-      await expect(searchCities(mockHttpClient, { p: -1 }))
-        .rejects
-        .toThrow(ValidationError);
+      await expect(searchCities(mockHttpClient, { p: -1 })).rejects.toThrow(ValidationError);
 
       expect(mockHttpClient.get).not.toHaveBeenCalled();
     });

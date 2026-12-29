@@ -31,8 +31,7 @@ export async function getUser(httpClient: HttpClient, userId: UserId): Promise<U
 
   try {
     return await httpClient.get<User>(endpoint);
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     handleEndpointError(error, endpoint, "Failed to retrieve user");
   }
 }

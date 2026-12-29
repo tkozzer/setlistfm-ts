@@ -8,7 +8,7 @@
 import type { ExtendedPaginationParams, PaginationInfo } from "../pagination";
 import type { PaginatedResponse, PaginationMetadata } from "../types";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   delay,
@@ -109,8 +109,12 @@ describe("Pagination Utilities", () => {
     it("should accept valid pagination params and reject invalid ones", () => {
       expect(() => validatePaginationParams({ p: 1 })).not.toThrow();
       expect(() => validatePaginationParams({})).not.toThrow();
-      expect(() => validatePaginationParams({ p: 0 })).toThrow("Page number must be greater than 0");
-      expect(() => validatePaginationParams({ p: -1 })).toThrow("Page number must be greater than 0");
+      expect(() => validatePaginationParams({ p: 0 })).toThrow(
+        "Page number must be greater than 0",
+      );
+      expect(() => validatePaginationParams({ p: -1 })).toThrow(
+        "Page number must be greater than 0",
+      );
       expect(() => validatePaginationParams({ p: 1.5 })).toThrow(TypeError);
     });
   });
